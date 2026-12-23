@@ -1,20 +1,49 @@
 import type { ReactNode } from "react";
 import { isNative } from "../lib/platform";
-import { usePlus } from "../lib/plus";
+import { TRIAL_DAYS, currentOffer, startTrial, usePlusAccess } from "../lib/plus";
 import { href } from "../lib/router";
 
-/** Shows its children with Fiala Plus, or a short invitation to unlock it. */
+export const daysLeftText = (days: number) => (days === 1 ? "Last day" : `${days} days left`);
+
+/** Shows its children with Fiala Plus or during the free trial, or a short invitation to unlock it. */
 export function PlusGate({ feature, children }: { feature: string; children: ReactNode }) {
-  const plus = usePlus();
-  if (plus) return <>{children}</>;
+  const access = usePlusAccess();
+  if (access.state === "owned") return <>{children}</>;
+  if (access.state === "trial")
+    return (
+      <>
+        <p className="trial-bar no-print" role="status">
+          <span className="cal-label">Free trial · {daysLeftText(access.daysLeft)}</span>
+          <a href={href("plus")}>Keep Plus</a>
+        </p>
+        {children}
+      </>
+    );
   return (
     <section className="card plus-upsell">
       <span className="plus-badge">✦ Fiala Plus</span>
-      <h2>{feature} is part of Fiala Plus</h2>
-      <p className="cal-p">{isNative ? "Fiala Plus" : "A one-off upgrade that"} adds a clinician report, insights, level curves, a cycle planner and spend tracking. Everything you use now stays free.</p>
-      <a className="button" href={href("plus")}>
-        See Fiala Plus
-      </a>
+      <h2>{access.trialEnded ? "Your free trial has ended" : `${feature} is part of Fiala Plus`}</h2>
+      {access.trialEnded ? (
+        <p className="cal-p">
+          Your log is untouched and still free to use. Anything you made with Plus is saved too, and comes back if you unlock it for {currentOffer().offer.price}, one-off.
+        </p>
+      ) : (
+        <p className="cal-p">{isNative ? "Fiala Plus" : "A one-off upgrade that"} adds a clinician report, insights, level curves, a cycle planner and spend tracking. Everything you use now stays free.</p>
+      )}
+      {access.canTry ? (
+        <>
+          <button type="button" className="button" onClick={startTrial}>
+            Try free for {TRIAL_DAYS} days
+          </button>
+          <p className="cal-fine">
+            No card and no account, so nothing is charged when it ends. <a href={href("plus")}>What's in Plus</a>
+          </p>
+        </>
+      ) : (
+        <a className="button" href={href("plus")}>
+          See Fiala Plus
+        </a>
+      )}
     </section>
   );
 }

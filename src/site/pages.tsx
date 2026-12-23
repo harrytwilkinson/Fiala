@@ -499,7 +499,7 @@ const helpPage = (file: string, title: string, label: string, description: strin
 
 /** The help pages keep the addresses the app, the app stores and Stripe link to. */
 export const helpPages = (): Record<string, string> => ({
-  "privacy.html": helpPage("privacy.html", "Privacy Policy", "Effective 15 October 2026", "Fiala privacy policy: your data stays on your device.", privacyText),
+  "privacy.html": helpPage("privacy.html", "Privacy Policy", "Effective 23 December 2026", "Fiala privacy policy: your data stays on your device.", privacyText),
   "support.html": helpPage("support.html", "Support", "Help & contact", "Help and support for Fiala: installing, backups, reminders and contact.", supportText),
-  "terms.html": helpPage("terms.html", "Terms of Sale", "Effective 8 October 2026", "Fiala Plus terms of sale and refund policy.", termsText),
+  "terms.html": helpPage("terms.html", "Terms of Sale", "Effective 23 December 2026", "Fiala Plus terms of sale and refund policy.", termsText),
 });

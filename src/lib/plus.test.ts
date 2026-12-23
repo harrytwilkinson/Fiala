@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { handle, type Env } from "../../worker/src/index";
+import wrangler from "../../worker/wrangler.toml?raw";
+import { currentOffer, trialLeft } from "./plus";
 import { publicKeyFor, signClaim, verifyCode } from "./plusToken";
+import { PLUS_OFFERS, type PlusOffer } from "./site";
 
 const SECRET = "test-signing-secret-that-is-long-enough-123";
 const PUBLIC = publicKeyFor(SECRET);
@@ -48,6 +51,15 @@ describe("unlock service (worker)", () => {
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://api.stripe.com/v1/checkout/sessions/cs_test_a1b2c3d4e5f6g7h8i9?expand[]=line_items");
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer rk_test_x");
+  });
+
+  it("unlocks purchases from any of the listed Payment Links, and no others", async () => {
+    const e: Env = { ...env, STRIPE_PAYMENT_LINK_ID: "plink_old, plink_new" };
+    const from = async (payment_link: string | null) => (await claim("cs_test_a1b2c3d4e5f6g7h8i9", stripe(200, session({ payment_link })), e)).status;
+    expect(await from("plink_old")).toBe(200);
+    expect(await from("plink_new")).toBe(200);
+    expect(await from("plink_other")).toBe(403);
+    expect(await from(null)).toBe(403);
   });
 
   it("refuses unpaid, unknown, other-product and malformed sessions", async () => {
@@ -115,5 +127,68 @@ describe("app unlock", () => {
     await expect(plus.claimPurchase("cs_test_1", vi.fn(async () => Promise.reject(new TypeError("offline"))))).rejects.toThrow(/Couldn't reach/);
     expect(() => plus.unlockWithCode("FIALA1.nope.nope")).toThrow(plus.LicenceError);
     expect(plus.hasPlus()).toBe(false);
+  });
+
+  it("gives one free trial of 14 full days, remembered on the device, that never counts as buying", async () => {
+    vi.stubEnv("VITE_PLUS_PUBLIC_KEY", PUBLIC);
+    vi.useFakeTimers({ now: new Date("2027-01-01T23:00:00Z") });
+    try {
+      vi.resetModules();
+      const plus = await import("./plus");
+      plus.startTrial();
+      const start = Date.parse(localStorage.getItem("fiala:plus-trial:v1")!);
+      expect(start).toBe(Date.now());
+      expect(plus.hasPlus()).toBe(false); // so a purchase made during the trial still unlocks
+
+      vi.setSystemTime(new Date("2027-03-01T00:00:00Z"));
+      plus.startTrial(); // no second go, now or after a reload
+      vi.resetModules();
+      (await import("./plus")).startTrial();
+      expect(Date.parse(localStorage.getItem("fiala:plus-trial:v1")!)).toBe(start);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("offers no trial while Plus can't be bought", async () => {
+    vi.stubEnv("VITE_PLUS_PUBLIC_KEY", "");
+    vi.resetModules();
+    (await import("./plus")).startTrial();
+    expect(localStorage.getItem("fiala:plus-trial:v1")).toBeNull();
+  });
+});
+
+describe("trial length", () => {
+  const start = Date.parse("2027-01-01T23:00:00Z");
+  const left = (iso: string) => trialLeft(start, Date.parse(iso))?.daysLeft ?? 0;
+  it("counts down from 14 and ends after 14 full days", () => {
+    expect(left("2027-01-01T23:00:00Z")).toBe(14);
+    expect(left("2027-01-02T22:59:59Z")).toBe(14);
+    expect(left("2027-01-02T23:00:00Z")).toBe(13);
+    expect(left("2027-01-15T22:59:59Z")).toBe(1);
+    expect(left("2027-01-15T23:00:00Z")).toBe(0);
+    expect(left("2026-12-01T00:00:00Z")).toBe(14); // clock set back: never more than 14
+  });
+});
+
+describe("prices", () => {
+  const offers: PlusOffer[] = [
+    { price: "£1", checkoutUrl: "a", until: "2027-02-28" },
+    { price: "£2", checkoutUrl: "b" },
+  ];
+  it("switch the day after the last day of an offer", () => {
+    expect(currentOffer("2027-02-28", offers)).toEqual({ offer: offers[0], next: offers[1] });
+    expect(currentOffer("2027-03-01", offers)).toEqual({ offer: offers[1], next: undefined });
+  });
+
+  it("on sale are in date order, end with one that lasts, and can all be unlocked", () => {
+    const untils = PLUS_OFFERS.slice(0, -1).map((o) => o.until ?? "");
+    expect(untils.every((u) => /^\d{4}-\d\d-\d\d$/.test(u))).toBe(true);
+    expect(untils).toEqual([...untils].sort());
+    expect(PLUS_OFFERS.at(-1)?.until).toBeUndefined();
+    // A link the unlock service doesn't know takes the buyer's money and then refuses to unlock Plus.
+    const known = /^STRIPE_PAYMENT_LINK_ID = "([^"]*)"/m.exec(wrangler)![1].split(",").map((id) => id.trim());
+    expect(known.every((id) => /^plink_\w+$/.test(id))).toBe(true);
+    expect(new Set(known).size).toBeGreaterThanOrEqual(new Set(PLUS_OFFERS.map((o) => o.checkoutUrl)).size);
   });
 });

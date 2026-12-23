@@ -2,9 +2,10 @@ import { isNative } from "../lib/platform";
 import { BackHead } from "../components/Calibre";
 import { Icon, type IconName } from "../components/Icon";
 import { useEffect, useState, type FormEvent } from "react";
-import { LicenceError, claimPurchase, hasPlus, plusAvailable, removePlus, unlockWithCode, usePlus } from "../lib/plus";
+import { daysLeftText } from "../components/PlusGate";
+import { formatDateKey, localDateKey } from "../lib/dates";
+import { LicenceError, TRIAL_DAYS, claimPurchase, currentOffer, hasPlus, plusAvailable, removePlus, startTrial, unlockWithCode, usePlus, usePlusAccess } from "../lib/plus";
 import { href } from "../lib/router";
-import { PLUS } from "../lib/site";
 
 const FEATURES: { path: string; icon: IconName; title: string; text: string }[] = [
   { path: "plus/report", icon: "report", title: "Clinician report", text: "A tidy PDF of your doses, schedules, adherence, side effects and weight for any period, ready to print or share at appointments." },
@@ -17,8 +18,12 @@ const FEATURES: { path: string; icon: IconName; title: string; text: string }[] 
   { path: "plus/spend", icon: "coins", title: "Spend tracker", text: "What you spend each month and the cost of each dose, from the vial costs you enter." },
 ];
 
+const DATE: Intl.DateTimeFormatOptions = { day: "numeric", month: "long" };
+
 export function PlusPage({ sessionId }: { sessionId?: string }) {
   const plus = usePlus();
+  const access = usePlusAccess();
+  const { offer, next } = currentOffer();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -64,7 +69,7 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
 
   return (
     <div className="page">
-      <BackHead href={href("tracker")} back="Track" label={plus ? "Unlocked" : undefined} title="Fiala Plus" />
+      <BackHead href={href("tracker")} back="Track" label={plus ? "Unlocked" : access.state === "trial" ? `Trial · ${daysLeftText(access.daysLeft)}` : undefined} title="Fiala Plus" />
       <p className="cal-p">
         {plus
           ? "Thanks for supporting Fiala. Your Plus features are below."
@@ -103,10 +108,34 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
         <section className="card form">
           {plusAvailable() ? (
             <>
+              {access.state === "locked" && access.canTry && (
+                <>
+                  <h2>Try it free for {TRIAL_DAYS} days</h2>
+                  <p className="small">No card and no account, so nothing is charged when it ends. Best started once you've logged a few doses, so there's something to see.</p>
+                  <button type="button" className="button" onClick={startTrial}>
+                    Start free trial
+                  </button>
+                </>
+              )}
+              {access.state === "trial" && (
+                <p className="small" role="status">
+                  <strong>Your free trial is on.</strong> Everything above is open until {formatDateKey(localDateKey(access.endsAt), DATE)}. Nothing is charged when it ends.
+                </p>
+              )}
+              {access.state === "locked" && access.trialEnded && (
+                <p className="small">
+                  <strong>Your free trial has ended.</strong> Your log is untouched and still free to use. Anything you made with Plus is saved too, and comes back when you unlock it.
+                </p>
+              )}
               <p className="lead">
-                <strong>{PLUS.price}</strong> <span className="muted small">one-off · yours to keep</span>
+                <strong>{offer.price}</strong> <span className="muted small">one-off · yours to keep</span>
               </p>
-              <a className="button" href={PLUS.checkoutUrl}>
+              {offer.until && next && (
+                <p className="small">
+                  Launch price until {formatDateKey(offer.until, DATE)}, then {next.price}.
+                </p>
+              )}
+              <a className={access.state === "locked" && access.canTry ? "button secondary" : "button"} href={offer.checkoutUrl}>
                 Buy Fiala Plus
               </a>
               <small className="hint">

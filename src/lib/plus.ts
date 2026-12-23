@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
+import { localDateKey } from "./dates";
+import { isNative } from "./platform";
 import { verifyCode, type PlusClaim } from "./plusToken";
-import { PLUS } from "./site";
+import { PLUS_OFFERS, type PlusOffer } from "./site";
 
 // Fiala Plus unlock. Bought on Stripe Checkout, which sends the buyer back to
 // #/plus?session_id=… . The app swaps that for a signed unlock code from the
@@ -42,19 +44,81 @@ function save(next: PlusLicence | null) {
   listeners.forEach((l) => l());
 }
 
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+/** The bought licence, if there is one. A free trial isn't a licence: see usePlusAccess. */
 export function usePlus(): PlusLicence | null {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => licence,
-  );
+  return useSyncExternalStore(subscribe, () => licence);
 }
 
 export const hasPlus = () => licence !== null;
+
+/** Today's price, and the one that follows it if this one has an end date. */
+export function currentOffer(today = localDateKey(), offers: PlusOffer[] = PLUS_OFFERS): { offer: PlusOffer; next?: PlusOffer } {
+  const i = offers.findIndex((o) => !o.until || today <= o.until);
+  const at = i === -1 ? offers.length - 1 : i;
+  return { offer: offers[at], next: offers[at].until ? offers[at + 1] : undefined };
+}
+
 /** Plus can be bought only once checkout and the public key are both set up. */
-export const plusAvailable = () => PLUS.checkoutUrl !== "" && PLUS_PUBLIC_KEY !== "";
+export const plusAvailable = () => currentOffer().offer.checkoutUrl !== "" && PLUS_PUBLIC_KEY !== "";
+
+// ---- Free trial: once per device, no card or account. It starts when asked for, not on the first visit, because
+// reports and curves have nothing to show until some doses are logged.
+
+export const TRIAL_DAYS = 14;
+const TRIAL_KEY = "fiala:plus-trial:v1";
+const DAY_MS = 86_400_000;
+
+function readTrial(): number | null {
+  try {
+    const t = Date.parse(localStorage.getItem(TRIAL_KEY) ?? "");
+    return Number.isFinite(t) ? t : null;
+  } catch {
+    return null;
+  }
+}
+
+let trialStart = readTrial();
+
+/** Time left on a trial, or null once it's over. */
+export function trialLeft(start: number, now = Date.now()): { daysLeft: number; endsAt: Date } | null {
+  const end = start + TRIAL_DAYS * DAY_MS;
+  if (now >= end) return null;
+  return { daysLeft: Math.min(TRIAL_DAYS, Math.ceil((end - now) / DAY_MS)), endsAt: new Date(end) };
+}
+
+/** The phone apps can't sell Plus yet, so a trial there would lead nowhere. */
+const trialOffered = () => !isNative && plusAvailable();
+
+export function startTrial() {
+  if (trialStart !== null || licence || !trialOffered()) return;
+  trialStart = Date.now();
+  try {
+    localStorage.setItem(TRIAL_KEY, new Date(trialStart).toISOString());
+  } catch {
+    // Storage blocked: the trial lasts for this session.
+  }
+  listeners.forEach((l) => l());
+}
+
+export type PlusAccess =
+  | { state: "owned" }
+  | { state: "trial"; daysLeft: number; endsAt: Date }
+  | { state: "locked"; canTry: boolean; trialEnded: boolean };
+
+/** Whether Plus features are open on this device, and why. */
+export function usePlusAccess(): PlusAccess {
+  const owned = usePlus();
+  const start = useSyncExternalStore(subscribe, () => trialStart);
+  if (owned) return { state: "owned" };
+  const left = start === null ? null : trialLeft(start);
+  if (left) return { state: "trial", ...left };
+  return { state: "locked", canTry: start === null && trialOffered(), trialEnded: start !== null };
+}
 
 export class LicenceError extends Error {}
 

@@ -24,12 +24,17 @@ export const vialGuidePageUrl = (id: string) => `${SITE_URL}/vial-guides/${id}/`
 /** Public, search-friendly page for a stack or blend. */
 export const stackPageUrl = (id: string) => `${SITE_URL}/stacks/${id}/`;
 
+export interface PlusOffer {
+  /** Must match what the Stripe Payment Link charges. */
+  price: string;
+  /** Stripe Payment Link. Set its "After payment" redirect to https://getfiala.com/#/plus?session_id={CHECKOUT_SESSION_ID} */
+  checkoutUrl: string;
+  /** Last day of this price (YYYY-MM-DD). The next offer takes over the day after. */
+  until?: string;
+}
+
 /**
- * Fiala Plus (Stripe). Leave checkoutUrl empty to show Plus as "coming soon".
- * checkoutUrl is the Stripe Payment Link; set its "After payment" redirect to
- * https://getfiala.com/#/plus?session_id={CHECKOUT_SESSION_ID}
+ * What Fiala Plus costs, in order. The last offer has no end date. An empty checkoutUrl shows Plus as "coming soon".
+ * Every Payment Link's id (plink_…) must also be in worker/wrangler.toml, or buyers pay and Plus doesn't unlock.
  */
-export const PLUS = {
-  checkoutUrl: "https://buy.stripe.com/aFa3cudtG2oFbIe1Vc9bO02",
-  price: "£12.99",
-};
+export const PLUS_OFFERS: PlusOffer[] = [{ price: "£12.99", checkoutUrl: "https://buy.stripe.com/aFa3cudtG2oFbIe1Vc9bO02" }];

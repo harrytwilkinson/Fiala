@@ -46,12 +46,12 @@ Delete an entry to remove the post. GitHub pauses scheduled workflows after 60 d
 
 ## Fiala Plus
 
-A one-off upgrade that adds a **clinician report** (print or save as PDF), **insights** (adherence, streaks, missed days, side effects after dose changes) and **spend tracking** (monthly spend and cost per dose from vial costs). Everything else stays free. Plus pages live under `#/plus`.
+A one-off upgrade that adds a **clinician report** (print or save as PDF), **insights** (adherence, streaks, missed days, side effects after dose changes) and **spend tracking** (monthly spend and cost per dose from vial costs). Everything else stays free. Plus pages live under `#/plus`. On the website anyone can try Plus free for 14 days (`startTrial` in [`src/lib/plus.ts`](src/lib/plus.ts)): it starts when they ask for it, needs no card, is remembered on the device, and isn't offered in the phone apps.
 
 How unlocking works:
 
-1. The buyer pays on a **Stripe Payment Link** (`PLUS.checkoutUrl` in [`src/lib/site.ts`](src/lib/site.ts)), whose "After payment" redirect is `https://getfiala.com/#/plus?session_id={CHECKOUT_SESSION_ID}`.
-2. The app sends that session id to the **unlock service** ([`worker/`](worker/), a Cloudflare Worker at `plus.getfiala.com`). It asks Stripe whether the session is paid and came from the Fiala Plus Payment Link (id in [`worker/wrangler.toml`](worker/wrangler.toml)), then returns an **unlock code** signed with Ed25519 ([`src/lib/plusToken.ts`](src/lib/plusToken.ts)). It stores nothing.
+1. The buyer pays on a **Stripe Payment Link** (`PLUS_OFFERS` in [`src/lib/site.ts`](src/lib/site.ts)), whose "After payment" redirect is `https://getfiala.com/#/plus?session_id={CHECKOUT_SESSION_ID}`.
+2. The app sends that session id to the **unlock service** ([`worker/`](worker/), a Cloudflare Worker at `plus.getfiala.com`). It asks Stripe whether the session is paid and came from a Fiala Plus Payment Link (ids in [`worker/wrangler.toml`](worker/wrangler.toml)), then returns an **unlock code** signed with Ed25519 ([`src/lib/plusToken.ts`](src/lib/plusToken.ts)). It stores nothing.
 3. The app checks the code against the public key built into it and keeps Plus unlocked offline. Buyers can copy or email the code to unlock other devices. To re-issue a lost code, find the Checkout session (`cs_…`) in Stripe and send the buyer `https://getfiala.com/#/plus?session_id=cs_…`.
 
 Setup (repository **Settings → Secrets and variables → Actions**):
@@ -61,6 +61,8 @@ Setup (repository **Settings → Secrets and variables → Actions**):
 | `PLUS_SIGNING_SECRET` | A long random password (32+ characters). The worker signs with it; the website and native builds derive the public key from it. Never change it, or existing codes stop working. |
 | `STRIPE_SECRET_KEY` | Stripe **restricted** key with Checkout Sessions: Read |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | To deploy the worker ([`.github/workflows/worker.yml`](.github/workflows/worker.yml)) |
+
+To change the price: create a new Payment Link in Stripe with the same redirect, add it to `PLUS_OFFERS`, and add its `plink_…` id to `worker/wrangler.toml` (keep the old ids). An offer with an `until` date hands over to the next one by itself.
 
 Plus shows as "coming soon" until both the checkout URL and the signing secret are set. Terms of sale: `src/site/help/terms.html`.
 
