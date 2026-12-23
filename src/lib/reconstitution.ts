@@ -36,6 +36,14 @@ export interface ReconstitutionInput {
   syringe: Syringe;
 }
 
+export interface Between {
+  /** The marks either side. `below` is 0 when the draw is under the first mark. */
+  below: number;
+  above: number;
+  /** The smallest syringe with a mark exactly at this draw, if any. */
+  better: Syringe | null;
+}
+
 export interface ReconstitutionResult {
   concentrationMgPerMl: number;
   /** mcg of peptide in each syringe unit (0.01 mL). */
@@ -43,8 +51,8 @@ export interface ReconstitutionResult {
   doseVolumeMl: number;
   /** Exact units to draw. Always show this one: rounding it to a mark would change the prescribed dose. */
   doseUnits: number;
-  /** The marks either side when doseUnits falls between two on the chosen syringe, otherwise null. */
-  between: { below: number; above: number } | null;
+  /** Set when doseUnits falls between two marks on the chosen syringe, otherwise null. */
+  between: Between | null;
   dosesPerVial: number;
   warnings: string[];
 }
@@ -83,6 +91,13 @@ export const unitsText = (units: number): string => fmt(units, units < 1 ? 2 : 1
 /** "1 unit", "5 units", "0.5 units". */
 export const unitsLabel = (units: number): string => `${unitsText(units)} ${unitsText(units) === "1" ? "unit" : "units"}`;
 
+/** What to do when a draw has no mark of its own. It never suggests rounding, which would change the dose. */
+export function marksNote(units: number, { below, above, better }: Between): string {
+  const where = below > 0 ? `Between the ${fmt(below)} and ${fmt(above)} marks.` : `Below the first mark (${fmt(above)}).`;
+  const fix = better ? `A ${better.capacityMl} mL syringe marks ${unitsText(units)} exactly.` : "A different amount of water can put it on a mark.";
+  return `${where} ${fix}`;
+}
+
 export function calculate(input: ReconstitutionInput): ReconstitutionResult {
   const { vialMg, waterMl, doseMg, syringe } = input;
 
@@ -91,7 +106,9 @@ export function calculate(input: ReconstitutionInput): ReconstitutionResult {
   const doseUnits = doseVolumeMl * UNITS_PER_ML;
   const mcgPerUnit = (concentrationMgPerMl * 1000) / UNITS_PER_ML;
   const capacityUnits = syringe.capacityMl * UNITS_PER_ML;
-  const between = doseUnits > capacityUnits ? null : marksAround(doseUnits, syringe.tickUnits);
+  const marks = doseUnits > capacityUnits ? null : marksAround(doseUnits, syringe.tickUnits);
+  const better = SYRINGES.find((s) => s.capacityMl * UNITS_PER_ML >= doseUnits && !marksAround(doseUnits, s.tickUnits)) ?? null;
+  const between = marks && { ...marks, better };
 
   const warnings: string[] = [];
   if (doseUnits > capacityUnits) {
@@ -102,22 +119,6 @@ export function calculate(input: ReconstitutionInput): ReconstitutionResult {
   if (doseUnits < 2) {
     warnings.push(
       "Volumes under ~2 units are hard to measure accurately. Consider adding more water to the vial so each dose is a larger, easier-to-read volume.",
-    );
-  }
-  if (between) {
-    const { below, above } = between;
-    const holds = (mark: number) => `the ${fmt(mark)} mark holds ${fmt(mark * mcgPerUnit, 1)} mcg`;
-    const where =
-      below > 0
-        ? `${unitsLabel(doseUnits)} falls between two marks on this syringe: ${holds(below)} and ${holds(above)}.`
-        : `${unitsLabel(doseUnits)} is below the first mark on this syringe: ${holds(above)}.`;
-    const better = SYRINGES.find((s) => s.capacityMl * UNITS_PER_ML >= doseUnits && !marksAround(doseUnits, s.tickUnits));
-    warnings.push(
-      `${where} ${
-        better
-          ? `A ${better.label} syringe has a mark at ${unitsText(doseUnits)}.`
-          : "A different amount of water can put your dose on a mark."
-      }`,
     );
   }
   if (waterMl > 10) {

@@ -83,10 +83,10 @@ Do this on a Mac with Xcode open, alongside the store submission work.
 - [ ] **Developer accounts**: Apple Developer Program (US$99/year) and Google Play
       Console (US$25 one-time).
 - [x] **Privacy policy URL** (required by both stores):
-      `https://getfiala.com/privacy.html` (source: `public/privacy.html`).
+      `https://getfiala.com/privacy.html` (source: `src/site/help/privacy.html`).
 - [x] **Support URL** (required by Apple):
       `https://getfiala.com/support.html` (source:
-      `public/support.html`; contact is support@getfiala.com, forwarded by
+      `src/site/help/support.html`; contact is support@getfiala.com, forwarded by
       Cloudflare Email Routing, with GitHub Issues as a public alternative).
 - [ ] **Version numbers**: bump `CFBundleShortVersionString` / build number in
       Xcode and `versionName` / `versionCode` in `android/app/build.gradle` for

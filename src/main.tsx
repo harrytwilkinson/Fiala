@@ -1,10 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { startAnalytics } from "./lib/analytics";
 import { startReminderSync } from "./lib/nativeReminders";
 import { isNative } from "./lib/platform";
 import { preloadScreens, whenIdle } from "./lib/screens";
-import { ANALYTICS_TOKEN } from "./lib/site";
 import { applyTheme, currentTheme } from "./lib/theme";
 // Fonts ship with the app (no third-party font requests), so they work offline and keep visits private.
 import "@fontsource-variable/jost";
@@ -49,14 +49,4 @@ if (import.meta.env.PROD) {
       active?.postMessage({ type: "save", urls: urls.filter((u) => u.startsWith(new URL("./assets/", location.href).href)) });
     });
   });
-}
-
-/** Cookie-free Cloudflare page counts, website only (see privacy.html). Never sends anything from the log. */
-function startAnalytics() {
-  if (!ANALYTICS_TOKEN) return;
-  const s = document.createElement("script");
-  s.defer = true;
-  s.src = "https://static.cloudflareinsights.com/beacon.min.js";
-  s.dataset.cfBeacon = JSON.stringify({ token: ANALYTICS_TOKEN });
-  document.head.appendChild(s);
 }

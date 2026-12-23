@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { choiceId, choiceName, emptyChoice } from "../components/PeptideField";
 import { newsTerms } from "../lib/newsBuild";
-import { sitemap, stackPage } from "../lib/sitePages";
+import { sitemap } from "../lib/sitePages";
 import { PEPTIDES, findPeptide } from "./peptides";
 import { STACKS, findStack, stacksWith } from "./stacks";
 
@@ -45,10 +45,7 @@ describe("stacks & blends", () => {
     expect(choiceId(emptyChoice("bpc-157"))).toBe("bpc-157");
   });
 
-  it("get public pages listed in the sitemap", () => {
-    const html = stackPage(findStack("klow")!);
-    expect(html).toContain(`<link rel="canonical" href="https://getfiala.com/stacks/klow/" />`);
-    expect(html).toContain(`href="../../peptides/kpv/"`);
+  it("are listed in the sitemap", () => {
     const map = sitemap(PEPTIDES);
     for (const s of STACKS) expect(map).toContain(`<loc>https://getfiala.com/stacks/${s.id}/</loc>`);
   });

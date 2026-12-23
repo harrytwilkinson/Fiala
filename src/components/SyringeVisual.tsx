@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { UNITS_PER_ML, roundToTick, unitsLabel, unitsText, type Syringe } from "../lib/reconstitution";
+import { UNITS_PER_ML, fmt, marksAround, roundToTick, unitsLabel, unitsText, type Syringe } from "../lib/reconstitution";
 
 interface Props {
   syringe: Syringe;
@@ -32,6 +32,7 @@ export function SyringeVisual({ syringe, units, onUnitsChange }: Props) {
   for (let u = 0; u <= capacity + 1e-9; u += tickStep) ticks.push(Math.round(u * 10) / 10);
 
   const interactive = !!onUnitsChange;
+  const marks = interactive && !dragging && units > 0 && !over ? marksAround(units, syringe.tickUnits) : null;
   // The draggable version is drawn as a measuring scale: no plunger rod, so the barrel can fill the width.
   const viewWidth = interactive ? X0 + BARREL + 14 : VIEW_WIDTH;
   const set = (u: number) => {
@@ -64,7 +65,7 @@ export function SyringeVisual({ syringe, units, onUnitsChange }: Props) {
             "aria-valuemin": 0,
             "aria-valuemax": capacity,
             "aria-valuenow": units,
-            "aria-valuetext": unitsLabel(units),
+            "aria-valuetext": marks ? `${unitsLabel(units)}, between the ${fmt(marks.below)} and ${fmt(marks.above)} marks` : unitsLabel(units),
             onKeyDown,
             onPointerDown: (e: PointerEvent<SVGSVGElement>) => {
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -126,6 +127,17 @@ export function SyringeVisual({ syringe, units, onUnitsChange }: Props) {
           </g>
           <circle cx="0" cy="-27" r="25" className="loupe-ring" />
           <path d="M-16 -41a21 21 0 0 1 19 -8" className="loupe-glint" />
+          {/* Off a mark: name the marks either side, where there's room for both. */}
+          {marks && X0 + fill > 52 && X0 + fill < viewWidth - 52 && (
+            <>
+              <text x="-32" y="-26" textAnchor="end" className="loupe-mark">
+                {fmt(marks.below)}
+              </text>
+              <text x="32" y="-26" className="loupe-mark">
+                {fmt(marks.above)}
+              </text>
+            </>
+          )}
         </g>
       )}
     </svg>

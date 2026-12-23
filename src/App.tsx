@@ -2,13 +2,13 @@ import { Onboarding } from "./components/Onboarding";
 import { Suspense } from "react";
 import { findPeptide } from "./data/peptides";
 import { useOnboardingOpen } from "./lib/onboarding";
-import { href, useRoute } from "./lib/router";
+import { useRoute } from "./lib/router";
 import { ScreenBoundary, lazyScreen } from "./lib/screens";
 import { HomePage } from "./pages/HomePage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { PeptideDetailPage } from "./pages/PeptideDetailPage";
 import { findStack } from "./data/stacks";
-import { Icon, type IconName } from "./components/Icon";
+import { TabBar } from "./components/TabBar";
 
 // Today, the library and each peptide are in the first download. Everything else follows in the background.
 const BackupPage = lazyScreen(() => import("./pages/BackupPage").then((m) => m.BackupPage));
@@ -37,14 +37,6 @@ const VialGuideRoute = __CONVERTER__ ? lazyScreen(() => import("./pages/VialGuid
 // Label dose steps show dose amounts, so they stay out of store builds along with the converter.
 const TitrationPage = __CONVERTER__ ? lazyScreen(() => import("./pages/TitrationPage").then((m) => m.TitrationPage)) : null;
 const MixingPage = __CONVERTER__ ? lazyScreen(() => import("./pages/MixingPage").then((m) => m.MixingPage)) : null;
-
-const TABS = ([
-  { path: "", label: "Today", icon: "dial" },
-  { path: "library", label: "Library", icon: "library" },
-  { path: "calculator", label: "Convert", icon: "syringe" },
-  { path: "news", label: "News", icon: "news" },
-  { path: "tracker", label: "Track", icon: "pulse" },
-] satisfies { path: string; label: string; icon: IconName }[]).filter((t) => t.path !== "calculator" || __CONVERTER__);
 
 export function App() {
   const { path, query } = useRoute();
@@ -121,14 +113,7 @@ export function App() {
           <Suspense fallback={null}>{page}</Suspense>
         </ScreenBoundary>
       </main>
-      <nav className="tabbar no-print" aria-label="Main" inert={onboardingOpen}>
-        {TABS.map((t) => (
-          <a key={t.path} href={href(t.path)} className={tab === t.path ? "active" : ""} aria-current={tab === t.path ? "page" : undefined}>
-            <Icon name={t.icon} />
-            {t.label}
-          </a>
-        ))}
-      </nav>
+      <TabBar active={tab} inert={onboardingOpen} />
       {onboardingOpen && <Onboarding />}
     </>
   );

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Sec } from "../components/Calibre";
 import { Icon } from "../components/Icon";
-import { EmptyBezel, SequenceExplorer, StageLadder, StageMeter } from "../components/Sequence";
+import { PeptideDial, type PeptideDialProps } from "../components/PeptideDial";
+import { StageLadder, StageMeter } from "../components/Sequence";
 import { CATEGORY_SHORT, PEPTIDES, STATUS_LABEL, type Peptide } from "../data/peptides";
 import { STAGE_LABEL, researchStage } from "../data/researchStage";
 import { SEQUENCES } from "../data/sequences";
@@ -17,100 +18,64 @@ import { href } from "../lib/router";
 import { STATUS_SHORT } from "./LibraryPage";
 
 const NEWS_PREVIEW = 4;
-/** Catalogue number: the entry's place in the A to Z library. */
 const REF = new Map([...PEPTIDES].sort((a, b) => a.name.localeCompare(b.name)).map((p, i) => [p.id, i + 1]));
+/** Catalogue number: the entry's place in the A to Z library, e.g. "Ref. 012". */
+export const catalogueRef = (id: string) => `Ref. ${String(REF.get(id) ?? 0).padStart(3, "0")}`;
 
-export function PeptideDetailPage({ peptide }: { peptide: Peptide }) {
-  const { feed } = useNews();
-  const followed = useFollowing();
-  const isFollowing = followed.includes(peptide.id);
-  const news = filterNews(feed?.items ?? [], "all", followed, peptide.id);
-  const [shareMsg, setShareMsg] = useState("");
-  const sequence = SEQUENCES[peptide.id];
+export const dialProps = (p: Peptide): PeptideDialProps => ({
+  name: p.name,
+  status: p.status,
+  badge: p.notPeptide ? "Not a peptide" : STATUS_SHORT[p.status],
+  category: CATEGORY_SHORT[p.category],
+  sequence: SEQUENCES[p.id],
+});
 
-  const share = async () => {
-    const result = await shareLink(peptidePageUrl(peptide.id), `${peptide.name} · Fiala`);
-    setShareMsg(result === "copied" ? "Link copied." : result === "failed" ? "Couldn't share this page." : "");
-  };
-
+/** The facts about a peptide as an instrument's spec sheet. */
+export function PeptideSpecs({ peptide }: { peptide: Peptide }) {
   const stage = researchStage(peptide);
-  const long = peptide.name.length;
-  const header = (
-    <>
-      <span className={`badge badge-${peptide.status}`}>{peptide.notPeptide ? "Not a peptide" : STATUS_SHORT[peptide.status]}</span>
-      <h1 className={long > 22 ? "xs" : long > 12 ? "sm" : ""}>{peptide.name}</h1>
-      <span className="cal-label b">
-        {CATEGORY_SHORT[peptide.category]}
-        {sequence ? ` · ${sequence.seq.length} amino acids` : ""}
-      </span>
-    </>
-  );
-
   return (
-    <div className="page">
-      <header className="pep-nav">
-        <a className="pep-back" href={href("library")}>
-          <Icon name="back" />
-          Library
-        </a>
-        <span className="cal-label">Ref. {String(REF.get(peptide.id) ?? 0).padStart(3, "0")}</span>
-        <button type="button" className="icon-btn" onClick={share} aria-label="Share this page">
-          <Icon name="share" />
-        </button>
-      </header>
-      {shareMsg && (
-        <p className="cal-fine center" role="status">
-          {shareMsg}
-        </p>
+    <dl className="spec">
+      <div>
+        <dt>Status</dt>
+        <dd>{STATUS_LABEL[peptide.status]}</dd>
+      </div>
+      <div>
+        <dt>Research stage</dt>
+        <dd>
+          <StageMeter stage={stage} compact />
+          {STAGE_LABEL[stage]}
+        </dd>
+      </div>
+      <div>
+        <dt>Category</dt>
+        <dd>{peptide.category}</dd>
+      </div>
+      {peptide.halfLife && (
+        <div>
+          <dt>Half-life</dt>
+          <dd>{peptide.halfLife}</dd>
+        </div>
       )}
+      {peptide.route && (
+        <div>
+          <dt>Taken</dt>
+          <dd>{peptide.route}</dd>
+        </div>
+      )}
+      {peptide.aliases.length > 0 && (
+        <div>
+          <dt>Also known as</dt>
+          <dd>{peptide.aliases.join(", ")}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
 
-      {sequence ? <SequenceExplorer sequence={sequence} header={header} /> : <EmptyBezel header={header} />}
-
-      <p className="cal-p lead-in">{peptide.summary}</p>
-
-      <Sec title="Specifications">
-        <dl className="spec">
-          <div>
-            <dt>Status</dt>
-            <dd>{STATUS_LABEL[peptide.status]}</dd>
-          </div>
-          <div>
-            <dt>Research stage</dt>
-            <dd>
-              <StageMeter stage={stage} compact />
-              {STAGE_LABEL[stage]}
-            </dd>
-          </div>
-          <div>
-            <dt>Category</dt>
-            <dd>{peptide.category}</dd>
-          </div>
-          {peptide.halfLife && (
-            <div>
-              <dt>Half-life</dt>
-              <dd>{peptide.halfLife}</dd>
-            </div>
-          )}
-          {peptide.route && (
-            <div>
-              <dt>Taken</dt>
-              <dd>{peptide.route}</dd>
-            </div>
-          )}
-          {peptide.aliases.length > 0 && (
-            <div>
-              <dt>Also known as</dt>
-              <dd>{peptide.aliases.join(", ")}</dd>
-            </div>
-          )}
-        </dl>
-        {peptide.id in HALF_LIFE_HOURS && (
-          <p className="cal-links">
-            <a href={href("plus/levels", { peptide: peptide.id })}>See your estimated level curve ✦</a>
-          </p>
-        )}
-      </Sec>
-
+/** Everything written about a peptide. `named` puts its name in the headings, which is how people search the web. */
+export function PeptideBody({ peptide, named }: { peptide: Peptide; named?: boolean }) {
+  return (
+    <>
       <Sec title="What people use it for">
         <ul className="cal-list">
           {peptide.commonUses.map((u) => (
@@ -119,13 +84,13 @@ export function PeptideDetailPage({ peptide }: { peptide: Peptide }) {
         </ul>
       </Sec>
 
-      <Sec title="What it does">
+      <Sec title={named ? <>What {peptide.name} does in the body</> : "What it does"}>
         <p className="cal-p">{peptide.mechanism}</p>
       </Sec>
 
       <Sec title="Strength of evidence">
         <p className="cal-p">{peptide.evidence}</p>
-        <StageLadder stage={stage} />
+        <StageLadder stage={researchStage(peptide)} />
       </Sec>
 
       <Sec title="Look up the evidence">
@@ -161,7 +126,7 @@ export function PeptideDetailPage({ peptide }: { peptide: Peptide }) {
         <p className="cal-note">Not a complete list. Check with a doctor or pharmacist about your own health and medicines.</p>
       </Sec>
 
-      <Sec title="Regulatory status">
+      <Sec title={named ? <>Is {peptide.name} approved?</> : "Regulatory status"}>
         <p className="cal-p">{peptide.regulatory}</p>
       </Sec>
 
@@ -196,6 +161,54 @@ export function PeptideDetailPage({ peptide }: { peptide: Peptide }) {
           </div>
         </Sec>
       )}
+    </>
+  );
+}
+
+export function PeptideDetailPage({ peptide }: { peptide: Peptide }) {
+  const { feed } = useNews();
+  const followed = useFollowing();
+  const isFollowing = followed.includes(peptide.id);
+  const news = filterNews(feed?.items ?? [], "all", followed, peptide.id);
+  const [shareMsg, setShareMsg] = useState("");
+
+  const share = async () => {
+    const result = await shareLink(peptidePageUrl(peptide.id), `${peptide.name} · Fiala`);
+    setShareMsg(result === "copied" ? "Link copied." : result === "failed" ? "Couldn't share this page." : "");
+  };
+
+  return (
+    <div className="page">
+      <header className="pep-nav">
+        <a className="pep-back" href={href("library")}>
+          <Icon name="back" />
+          Library
+        </a>
+        <span className="cal-label">{catalogueRef(peptide.id)}</span>
+        <button type="button" className="icon-btn" onClick={share} aria-label="Share this page">
+          <Icon name="share" />
+        </button>
+      </header>
+      {shareMsg && (
+        <p className="cal-fine center" role="status">
+          {shareMsg}
+        </p>
+      )}
+
+      <PeptideDial {...dialProps(peptide)} />
+
+      <p className="cal-p lead-in">{peptide.summary}</p>
+
+      <Sec title="Specifications">
+        <PeptideSpecs peptide={peptide} />
+        {peptide.id in HALF_LIFE_HOURS && (
+          <p className="cal-links">
+            <a href={href("plus/levels", { peptide: peptide.id })}>See your estimated level curve ✦</a>
+          </p>
+        )}
+      </Sec>
+
+      <PeptideBody peptide={peptide} />
 
       <Sec
         title="Latest research & news"

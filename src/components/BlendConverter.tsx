@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Sec } from "./Calibre";
 import { BLEND_LABEL_NOTE, STACKS, componentName, findStack } from "../data/stacks";
-import { SYRINGES, calculateBlend, fmt, toMg, validateBlend, unitsText, type MassUnit } from "../lib/reconstitution";
+import { SYRINGES, calculateBlend, doseForUnits, fmt, toMg, validateBlend, type MassUnit } from "../lib/reconstitution";
 import { href } from "../lib/router";
-import { SyringeVisual } from "./SyringeVisual";
+import { Icon } from "./Icon";
+import { Stepper } from "./Instrument";
+import { DoseField, Readout } from "./Readout";
 
-const WATER_PRESETS = [2, 3, 5];
 const PRESETS = STACKS.filter((s) => s.exampleVial);
 
 interface Row {
@@ -52,6 +53,9 @@ export function BlendConverter({ initialStack }: { initialStack?: string }) {
   const result = dose.trim() && errors.length === 0 ? calculateBlend(input) : null;
   const errorFor = (f: string) => errors.find((e) => e.field === f)?.message;
   const stack = stackId ? findStack(stackId) : undefined;
+  const basisMg = input.components[input.basis]?.mg;
+  // An untouched form isn't a mistake, so don't complain about it yet.
+  const touched = rows.some((r) => r.name.trim() || r.mg.trim());
 
   const usePreset = (id: string) => {
     setStackId(id);
@@ -70,64 +74,55 @@ export function BlendConverter({ initialStack }: { initialStack?: string }) {
 
   return (
     <>
-      <p className="muted small">
-        For a vial that holds more than one peptide, such as GLOW. Enter each peptide's amount from the label, then the
-        prescribed dose of one of them.
+      <Readout
+        syringe={syringe}
+        onSyringe={setSyringeId}
+        result={result?.basis ?? null}
+        prompt={errors.some((e) => e.field === "components") ? "fill in the vial below" : errors.length ? "check the numbers below" : "enter a dose below"}
+        onUnitsChange={
+          basisMg > 0 && input.waterMl > 0 ? (u) => setDose(doseForUnits(u, basisMg, input.waterMl, doseUnit)) : undefined
+        }
+      />
+      <p className="cal-fine">
+        For a vial that holds more than one peptide, such as GLOW. Enter each amount from the label, then the prescribed dose of
+        one of them.
       </p>
 
-      <section className="card form">
-        <div>
-          <span className="field-label">Start from a common blend (optional)</span>
-          <div className="chips">
-            {PRESETS.map((s) => (
-              <button type="button" key={s.id} className={stackId === s.id ? "chip active" : "chip"} onClick={() => usePreset(s.id)}>
-                {s.name}
-              </button>
-            ))}
-          </div>
-          {stack && <small className="hint">Example label amounts. {BLEND_LABEL_NOTE}</small>}
+      <Sec title="In the vial">
+        <div className="chips scroll">
+          {PRESETS.map((s) => (
+            <button type="button" key={s.id} className={stackId === s.id ? "chip active" : "chip"} aria-pressed={stackId === s.id} onClick={() => usePreset(s.id)}>
+              {s.name}
+            </button>
+          ))}
         </div>
-
-        <fieldset className="blend-rows">
-          <legend>1. What's in the vial</legend>
+        {stack && <p className="cal-fine">Example label amounts. {BLEND_LABEL_NOTE}</p>}
+        <div className="blend-rows">
           {rows.map((r, i) => (
             <div className="blend-row" key={i}>
               <input value={r.name} onChange={(e) => updateRow(i, { name: e.target.value })} placeholder={`Peptide ${i + 1}`} aria-label={`Peptide ${i + 1} name`} />
-              <div className="input-suffix">
-                <input inputMode="decimal" value={r.mg} onChange={(e) => updateRow(i, { mg: e.target.value })} aria-label={`${r.name || `Peptide ${i + 1}`} amount in mg`} />
-                <em>mg</em>
-              </div>
+              <span className="val">
+                <input inputMode="decimal" value={r.mg} placeholder="–" onChange={(e) => updateRow(i, { mg: e.target.value })} aria-label={`${r.name || `Peptide ${i + 1}`} amount in mg`} />
+                <i>mg</i>
+              </span>
               {rows.length > 2 && (
-                <button type="button" className="link-button" onClick={() => removeRow(i)} aria-label={`Remove ${r.name || `peptide ${i + 1}`}`}>
-                  ✕
+                <button type="button" className="icon-btn" onClick={() => removeRow(i)} aria-label={`Remove ${r.name || `peptide ${i + 1}`}`}>
+                  <Icon name="minus" />
                 </button>
               )}
             </div>
           ))}
-          <button type="button" className="button secondary small" onClick={() => setRows([...rows, { name: "", mg: "" }])}>
-            + Add peptide
-          </button>
-          {errorFor("components") && <small className="error">{errorFor("components")}</small>}
-        </fieldset>
+        </div>
+        <button type="button" className="pusher" onClick={() => setRows([...rows, { name: "", mg: "" }])}>
+          Add peptide
+        </button>
+        {touched && errorFor("components") && <p className="error small">{errorFor("components")}</p>}
+      </Sec>
 
-        <label>
-          <span>2. Bacteriostatic water added</span>
-          <div className="input-suffix">
-            <input inputMode="decimal" value={waterMl} onChange={(e) => setWaterMl(e.target.value)} />
-            <em>mL</em>
-          </div>
-          <div className="chips">
-            {WATER_PRESETS.map((w) => (
-              <button type="button" key={w} className={parseFloat(waterMl) === w ? "chip active" : "chip"} onClick={() => setWaterMl(String(w))}>
-                {w} mL
-              </button>
-            ))}
-          </div>
-          {errorFor("waterMl") && <small className="error">{errorFor("waterMl")}</small>}
-        </label>
-
-        <label>
-          <span>3. Prescribed dose of</span>
+      <div className="step-grid">
+        <Stepper label="Water added" unit="mL" value={waterMl} onChange={setWaterMl} step={0.5} min={0.5} invalid={!!errorFor("waterMl")} />
+        <label className="stepper pick">
+          <span>Dose is for</span>
           <select value={input.basis} onChange={(e) => setBasis(Number(e.target.value))}>
             {rows.map((r, i) => (
               <option key={i} value={i}>
@@ -135,71 +130,14 @@ export function BlendConverter({ initialStack }: { initialStack?: string }) {
               </option>
             ))}
           </select>
-          <div className="input-suffix">
-            <input inputMode="decimal" value={dose} onChange={(e) => setDose(e.target.value)} placeholder="Dose" aria-label="Prescribed dose" />
-            <div className="segmented" role="group" aria-label="Dose unit">
-              {(["mcg", "mg"] as const).map((u) => (
-                <button type="button" key={u} className={doseUnit === u ? "active" : ""} onClick={() => setDoseUnit(u)}>
-                  {u}
-                </button>
-              ))}
-            </div>
-          </div>
-          {errorFor("doseMg") && <small className="error">{errorFor("doseMg")}</small>}
         </label>
+      </div>
+      {errorFor("waterMl") && <p className="error small">{errorFor("waterMl")}</p>}
 
-        <label>
-          <span>4. Syringe size (U-100 insulin)</span>
-          <select value={syringeId} onChange={(e) => setSyringeId(e.target.value)}>
-            {SYRINGES.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </section>
+      <DoseField dose={dose} unit={doseUnit} onDose={setDose} onUnit={setDoseUnit} error={errorFor("doseMg")} />
 
       {result && (
-        <section className="card result" aria-live="polite">
-          <p className="result-label">Draw the syringe to</p>
-          <p className="result-big">
-            {unitsText(result.basis.doseUnits)} <span>units</span>
-          </p>
-          <p className="muted small">
-            = {fmt(result.basis.doseVolumeMl, 3)} mL
-            {result.basis.between && <> · between marks {fmt(result.basis.between.below)} and {fmt(result.basis.between.above)}</>}
-          </p>
-
-          <SyringeVisual syringe={syringe} units={result.basis.doseUnits} />
-
-          <h3>This draw contains</h3>
-          <table className="blend-table">
-            <thead>
-              <tr>
-                <th scope="col">Peptide</th>
-                <th scope="col">Amount</th>
-                <th scope="col">Per unit</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.perDraw.map((c, i) => (
-                <tr key={i} className={i === input.basis ? "basis" : undefined}>
-                  <th scope="row">{c.name}</th>
-                  <td>{amount(c.mg)}</td>
-                  <td className="muted">{fmt((c.mgPerMl * 1000) / 100, 1)} mcg</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <dl className="stats">
-            <div>
-              <dt>Draws per vial</dt>
-              <dd>{fmt(Math.floor(result.basis.dosesPerVial + 1e-9), 0)}</dd>
-            </div>
-          </dl>
-
+        <>
           {result.basis.warnings.length > 0 && (
             <ul className="warnings">
               {result.basis.warnings.map((w) => (
@@ -207,21 +145,39 @@ export function BlendConverter({ initialStack }: { initialStack?: string }) {
               ))}
             </ul>
           )}
-
-          <p className="muted small">
-            Every draw contains all the peptides in the vial, in the same ratio. Double-check the result, and confirm with
-            your pharmacist or clinician if you're unsure.
-          </p>
-
-          <div className="actions">
+          <Sec title="This draw contains" right={<span className="cal-label b">{fmt(Math.floor(result.basis.dosesPerVial + 1e-9), 0)} draws / vial</span>}>
+            <table className="blend-table">
+              <thead>
+                <tr>
+                  <th scope="col">Peptide</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Per unit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.perDraw.map((c, i) => (
+                  <tr key={i} className={i === input.basis ? "basis" : undefined}>
+                    <th scope="row">{c.name}</th>
+                    <td>{amount(c.mg)}</td>
+                    <td className="muted">{fmt((c.mgPerMl * 1000) / 100, 1)} mcg</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="cal-fine">
+              Every draw contains all the peptides in the vial, in the same ratio. Double-check the result, and confirm with your
+              pharmacist or clinician if you're unsure.
+            </p>
+          </Sec>
+          <div className="cal-cta">
             <a
-              className="button"
+              className="button wide"
               href={href("tracker", { peptide: stack ? `stack:${stack.id}` : undefined, amount: String(Math.round(result.basis.doseUnits * 10) / 10), unit: "units" })}
             >
               Log this dose
             </a>
           </div>
-        </section>
+        </>
       )}
 
       <Sec title="How blends work">

@@ -18,12 +18,15 @@ export function SequenceBeads({ sequence }: { sequence: PeptideSequence }) {
 // Approximate residue weights (daltons), used only to vary the length of each mark on a sigil.
 const MASS: Record<string, number> = { G: 57, A: 71, S: 87, P: 97, V: 99, T: 101, C: 103, L: 113, I: 113, N: 114, D: 115, Q: 128, K: 128, E: 129, M: 131, H: 137, F: 147, R: 156, Y: 163, W: 186, X: 85 };
 
+/** Two decimals is finer than any screen; full precision triples the size of the website's pages. */
+const tidy = (n: number) => Math.round(n * 100) / 100;
+
 /** A peptide's "fingerprint": a small dial with one mark per amino acid, coloured by type and sized by weight. */
 export function SequenceSigil({ sequence }: { sequence?: PeptideSequence }) {
   const c = 23;
   const p = (r: number, deg: number) => {
     const a = ((deg - 90) * Math.PI) / 180;
-    return [c + r * Math.cos(a), c + r * Math.sin(a)];
+    return [tidy(c + r * Math.cos(a)), tidy(c + r * Math.sin(a))];
   };
   const residues = sequence ? [...sequence.seq] : [];
   return (
@@ -49,7 +52,7 @@ const C = 160;
 const R = 124;
 const at = (r: number, deg: number): [number, number] => {
   const a = ((deg - 90) * Math.PI) / 180;
-  return [C + r * Math.cos(a), C + r * Math.sin(a)];
+  return [tidy(C + r * Math.cos(a)), tidy(C + r * Math.sin(a))];
 };
 
 /** The sequence as a rotating bezel: spin it (drag, tap a bead or use the arrow keys) to bring any amino acid under the index mark. */

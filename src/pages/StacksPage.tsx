@@ -14,6 +14,26 @@ export function StackBadges({ stack }: { stack: Stack }) {
   );
 }
 
+export function StackRow({ stack: s }: { stack: Stack }) {
+  return (
+    <a className="lib-row stack-row" href={href(`stacks/${s.id}`)}>
+      <span className="lib-main">
+        <strong>{s.name}</strong>
+        <span className="stack-sum">{s.summary}</span>
+        <span className="stack-parts">
+          {s.components.map((c) => (
+            <span key={c.peptideId}>
+              <SequenceSigil sequence={SEQUENCES[c.peptideId]} />
+              {componentName(c.peptideId)}
+            </span>
+          ))}
+        </span>
+      </span>
+      <span className={`badge badge-${s.status.tone}`}>{{ approved: "Approved", investigational: "In trials", "research-only": "Research" }[s.status.tone]}</span>
+    </a>
+  );
+}
+
 export function StacksPage() {
   return (
     <div className="page">
@@ -31,21 +51,7 @@ export function StacksPage() {
       <ul className="lib-list">
         {STACKS.map((s) => (
           <li key={s.id}>
-            <a className="lib-row stack-row" href={href(`stacks/${s.id}`)}>
-              <span className="lib-main">
-                <strong>{s.name}</strong>
-                <span className="stack-sum">{s.summary}</span>
-                <span className="stack-parts">
-                  {s.components.map((c) => (
-                    <span key={c.peptideId}>
-                      <SequenceSigil sequence={SEQUENCES[c.peptideId]} />
-                      {componentName(c.peptideId)}
-                    </span>
-                  ))}
-                </span>
-              </span>
-              <span className={`badge badge-${s.status.tone}`}>{{ approved: "Approved", investigational: "In trials", "research-only": "Research" }[s.status.tone]}</span>
-            </a>
+            <StackRow stack={s} />
           </li>
         ))}
       </ul>

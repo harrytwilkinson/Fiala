@@ -2,8 +2,8 @@ import { useState } from "react";
 import { BlendConverter } from "../components/BlendConverter";
 import { ConverterNav } from "../components/ConverterNav";
 import { Head, Sec } from "../components/Calibre";
-import { Odometer, Stepper, Thumbwheel } from "../components/Instrument";
-import { SyringeVisual } from "../components/SyringeVisual";
+import { Stepper } from "../components/Instrument";
+import { DoseField, Readout } from "../components/Readout";
 import {
   SYRINGES,
   calculate,
@@ -13,8 +13,6 @@ import {
   validate,
   waterForTargetUnits,
   type MassUnit,
-  unitsLabel,
-  unitsText,
 } from "../lib/reconstitution";
 import { href } from "../lib/router";
 
@@ -73,37 +71,16 @@ function SingleConverter() {
       : NaN;
 
   const logHref = result ? href("tracker", { amount: dose, unit: doseUnit }) : undefined;
-  const units = result ? unitsText(result.doseUnits) : "0";
 
   return (
     <>
-      <section className="readout" aria-live="polite">
-        <div className="readout-row">
-          <span className="cal-label">Draw to</span>
-          <span className="cal-label b">{result ? `= ${fmt(result.doseVolumeMl, 3)} mL` : "check the numbers below"}</span>
-        </div>
-        <p className={result ? "result-big" : "result-big off"}>
-          <Odometer value={units} label={result ? unitsLabel(result.doseUnits) : "No result yet"} /> <span>units</span>
-        </p>
-        {result ? (
-          <SyringeVisual syringe={syringe} units={result.doseUnits} onUnitsChange={(u) => setDose(doseForUnits(u, input.vialMg, input.waterMl, doseUnit))} />
-        ) : (
-          <SyringeVisual syringe={syringe} units={0} />
-        )}
-        <div className="readout-row">
-          <label className="syr-pick">
-            <span className="sr-only">Syringe size (U-100 insulin)</span>
-            <select value={syringeId} onChange={(e) => setSyringeId(e.target.value)}>
-              {SYRINGES.map((s) => (
-                <option key={s.id} value={s.id}>
-                  U-100 · {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {result?.between && <span className="cal-label warn">Between {fmt(result.between.below)} &amp; {fmt(result.between.above)}</span>}
-        </div>
-      </section>
+      <Readout
+        syringe={syringe}
+        onSyringe={setSyringeId}
+        result={result}
+        prompt="check the numbers below"
+        onUnitsChange={result ? (u) => setDose(doseForUnits(u, input.vialMg, input.waterMl, doseUnit)) : undefined}
+      />
       <p className="cal-fine">
         Drag along the scale to see the dose at any mark. Enter the dose your clinician has prescribed: this tool only
         converts units and doesn't recommend doses.
@@ -115,27 +92,7 @@ function SingleConverter() {
       </div>
       {(errorFor("vialMg") || errorFor("waterMl")) && <p className="error small">{errorFor("vialMg") ?? errorFor("waterMl")}</p>}
 
-      <div className="dose-set">
-        <span className="cal-label">Prescribed dose</span>
-        <span className="val">
-          <input inputMode="decimal" value={dose} onChange={(e) => setDose(e.target.value)} aria-label={`Prescribed dose per injection (${doseUnit})`} aria-invalid={!!errorFor("doseMg")} />
-          <span className="segmented" role="group" aria-label="Dose unit">
-            {(["mcg", "mg"] as const).map((u) => (
-              <button type="button" key={u} className={doseUnit === u ? "active" : ""} aria-pressed={doseUnit === u} onClick={() => setDoseUnit(u)}>
-                {u}
-              </button>
-            ))}
-          </span>
-        </span>
-      </div>
-      <Thumbwheel
-        label={`Prescribed dose in ${doseUnit}`}
-        value={parseFloat(dose)}
-        step={doseUnit === "mcg" ? 10 : 0.05}
-        min={doseUnit === "mcg" ? 10 : 0.05}
-        onChange={(v) => setDose(String(Math.round(v * 100) / 100))}
-      />
-      {errorFor("doseMg") && <p className="error small">{errorFor("doseMg")}</p>}
+      <DoseField dose={dose} unit={doseUnit} onDose={setDose} onUnit={setDoseUnit} error={errorFor("doseMg")} />
 
       <dl className="stats three">
         <div>
@@ -183,32 +140,40 @@ function SingleConverter() {
       <p className="cal-fine">Double-check the result, and confirm with your pharmacist or clinician if you're unsure.</p>
 
       <Sec title="Prefer a round number?">
-        <p className="muted small">Pick how many units you'd like each dose to be, and we'll tell you how much water to add.</p>
-        <div className="inline-form">
-          <div className="input-suffix">
-            <input inputMode="decimal" value={targetUnits} onChange={(e) => setTargetUnits(e.target.value)} aria-label="Target units per dose" />
-            <em>units</em>
+        <p className="cal-fine">Pick how many units you'd like each dose to be, and this shows how much water puts it there.</p>
+        <div className="step-grid">
+          <Stepper label="Units per dose" unit="units" value={targetUnits} onChange={setTargetUnits} presets={[5, 10, 15, 20, 25, 30, 40, 50]} />
+          <div className="stepper">
+            <span className="cal-label">Water to add</span>
+            <div className="water-to">
+              <span className="val">
+                <b>{Number.isFinite(suggestedWater) ? fmt(suggestedWater) : "–"}</b>
+                <i>mL</i>
+              </span>
+              <button type="button" className="pusher" disabled={!Number.isFinite(suggestedWater)} onClick={() => setWaterMl(String(Math.round(suggestedWater * 100) / 100))}>
+                Use
+              </button>
+            </div>
           </div>
-          <span>→</span>
-          <strong>{Number.isFinite(suggestedWater) ? `${fmt(suggestedWater)} mL water` : "—"}</strong>
         </div>
-        {Number.isFinite(suggestedWater) && (
-          <button type="button" className="button secondary" onClick={() => setWaterMl(String(Math.round(suggestedWater * 100) / 100))}>
-            Use {fmt(suggestedWater)} mL
-          </button>
-        )}
       </Sec>
 
-      <Sec title="How the math works">
+      <Sec title="How the maths works">
         <ol className="steps">
           <li>
-            <strong>Concentration</strong> = peptide in vial ÷ water added. 5 mg ÷ 2 mL = 2.5 mg/mL.
+            <span>
+              <strong>Concentration</strong> = peptide in vial ÷ water added. 5 mg ÷ 2 mL = 2.5 mg/mL.
+            </span>
           </li>
           <li>
-            <strong>Volume per dose</strong> = dose ÷ concentration. 0.25 mg ÷ 2.5 mg/mL = 0.1 mL.
+            <span>
+              <strong>Volume per dose</strong> = dose ÷ concentration. 0.25 mg ÷ 2.5 mg/mL = 0.1 mL.
+            </span>
           </li>
           <li>
-            <strong>Syringe units</strong> = volume × 100 on a U-100 syringe. 0.1 mL = 10 units.
+            <span>
+              <strong>Syringe units</strong> = volume × 100 on a U-100 syringe. 0.1 mL = 10 units.
+            </span>
           </li>
         </ol>
         <p className="muted small">

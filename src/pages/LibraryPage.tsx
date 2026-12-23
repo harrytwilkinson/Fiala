@@ -27,6 +27,23 @@ export function StatusBadge({ peptide }: { peptide: Peptide }) {
   );
 }
 
+/** One entry in a list of peptides: its sequence as a small dial, name, status and research stage. */
+export function LibraryRow({ peptide: p }: { peptide: Peptide }) {
+  return (
+    <a className="lib-row" href={href(`library/${p.id}`)}>
+      <SequenceSigil sequence={SEQUENCES[p.id]} />
+      <span className="lib-main">
+        <strong>{p.name}</strong>
+        <span className="lib-alias">{p.aliases.length > 0 ? p.aliases.join(" · ") : p.category}</span>
+      </span>
+      <span className="lib-side">
+        <span className={`badge badge-${p.status}`}>{p.notPeptide ? "Not a peptide" : STATUS_SHORT[p.status]}</span>
+        <StageMeter stage={researchStage(p)} compact />
+      </span>
+    </a>
+  );
+}
+
 export function LibraryPage() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category | "all">("all");
@@ -73,17 +90,7 @@ export function LibraryPage() {
       <ul className="lib-list">
         {results.map((p) => (
           <li key={p.id}>
-            <a className="lib-row" href={href(`library/${p.id}`)}>
-              <SequenceSigil sequence={SEQUENCES[p.id]} />
-              <span className="lib-main">
-                <strong>{p.name}</strong>
-                <span className="lib-alias">{p.aliases.length > 0 ? p.aliases.join(" · ") : p.category}</span>
-              </span>
-              <span className="lib-side">
-                <span className={`badge badge-${p.status}`}>{p.notPeptide ? "Not a peptide" : STATUS_SHORT[p.status]}</span>
-                <StageMeter stage={researchStage(p)} compact />
-              </span>
-            </a>
+            <LibraryRow peptide={p} />
           </li>
         ))}
         {results.length === 0 && (

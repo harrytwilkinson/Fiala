@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SYRINGES, calculate, calculateBlend, doseForUnits, roundToTick, toMg, unitsText, validate, validateBlend, waterForTargetUnits } from "./reconstitution";
+import { SYRINGES, calculate, calculateBlend, doseForUnits, marksNote, roundToTick, toMg, unitsText, validate, validateBlend, waterForTargetUnits } from "./reconstitution";
 
 const [syr30, syr50, syr100] = SYRINGES;
 
@@ -38,10 +38,9 @@ describe("calculate", () => {
     // 10 mg / 2 mL, 250 mcg => exactly 5 units, but a 1 mL syringe only has marks at 4 and 6
     const r = calculate({ vialMg: 10, waterMl: 2, doseMg: 0.25, syringe: syr100 });
     expect(r.doseUnits).toBeCloseTo(5);
-    expect(r.between).toEqual({ below: 4, above: 6 });
-    expect(r.warnings).toEqual([
-      "5 units falls between two marks on this syringe: the 4 mark holds 200 mcg and the 6 mark holds 300 mcg. A 0.3 mL (30 units) syringe has a mark at 5.",
-    ]);
+    expect(r.between).toEqual({ below: 4, above: 6, better: SYRINGES[0] });
+    expect(marksNote(r.doseUnits, r.between!)).toBe("Between the 4 and 6 marks. A 0.3 mL syringe marks 5 exactly.");
+    expect(r.warnings).toEqual([]);
   });
 
   it("says nothing about marks when the dose sits on one, or doesn't fit the syringe", () => {
@@ -52,7 +51,11 @@ describe("calculate", () => {
   it("shows a tiny draw as it is instead of rounding it to zero", () => {
     const r = calculate({ vialMg: 10, waterMl: 1, doseMg: 0.05, syringe: syr100 });
     expect(unitsText(r.doseUnits)).toBe("0.5");
-    expect(r.warnings.some((w) => w.startsWith("0.5 units is below the first mark on this syringe"))).toBe(true);
+    expect(marksNote(r.doseUnits, r.between!)).toBe("Below the first mark (2). A 0.3 mL syringe marks 0.5 exactly.");
+    // 2.13 units: no U-100 syringe has that mark, so the answer is more or less water, never a nearby mark
+    const odd = calculate({ vialMg: 10, waterMl: 1, doseMg: 0.213, syringe: SYRINGES[0] });
+    expect(odd.between).toMatchObject({ below: 2, above: 2.5, better: null });
+    expect(marksNote(odd.doseUnits, odd.between!)).toContain("A different amount of water");
   });
 });
 

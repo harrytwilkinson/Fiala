@@ -1,5 +1,4 @@
-// Site-wide settings shared by the app and the static page builder (scripts/build-pages.ts).
-// Kept free of app imports so Node can run it directly.
+// Site-wide settings shared by the app and the website's pages (src/site/pages.tsx).
 
 /** The public website; used for canonical links, the sitemap and share links. */
 export const SITE_URL = "https://getfiala.com";
@@ -15,12 +14,6 @@ export const SHARE_IMAGE = `${SITE_URL}/og-image.png`;
  * website only (never the native apps). Not secret. Leave empty to turn it off.
  */
 export const ANALYTICS_TOKEN: string = "";
-
-/** The Cloudflare Web Analytics script tag, or "" when analytics is off. */
-export const analyticsTag = () =>
-  ANALYTICS_TOKEN
-    ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${JSON.stringify({ token: ANALYTICS_TOKEN })}'></script>`
-    : "";
 
 /** Public, search-friendly page for a peptide. */
 export const peptidePageUrl = (id: string) => `${SITE_URL}/peptides/${id}/`;

@@ -40,7 +40,8 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     // The app shell lives at the scope root; other pages (privacy, support) are cached under their own URL
     // so visiting them never replaces the app shell.
-    const isShell = new URL(request.url).pathname === new URL("./", self.registration.scope).pathname || request.url.endsWith("/index.html");
+    const { pathname } = new URL(request.url);
+    const isShell = ["./", "index.html"].some((p) => pathname === new URL(p, self.registration.scope).pathname);
     event.respondWith(
       fetch(request)
         .then((response) => {

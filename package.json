@@ -10,13 +10,13 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "build:store": "tsc -b && vite build --mode store && FIALA_STORE=1 npm run pages",
+    "build:store": "tsc -b && vite build --mode store && npm run pages -- --mode store",
     "native:sync": "npm run build && cap sync",
     "native:sync:store": "npm run build:store && cap sync",
     "ios": "cap open ios",
     "android": "cap open android",
     "news": "node --experimental-strip-types --no-warnings scripts/build-news.ts",
-    "pages": "node --experimental-strip-types --no-warnings scripts/build-pages.ts",
+    "pages": "sh scripts/pages.sh",
     "plus-key": "node --experimental-strip-types --no-warnings scripts/plus-public-key.ts"
   },
   "dependencies": {

@@ -81,14 +81,4 @@ export function guidesFor(peptideId: string): VialGuide[] {
   return VIAL_GUIDES.filter((g) => g.peptide.id === peptideId);
 }
 
-/** "0.1 mg (100 mcg)" for tiny vials, otherwise "10 mg". */
-export function vialLabel(mg: number): string {
-  return mg < 1 ? `${mg} mg (${Math.round(mg * 1000)} mcg)` : `${mg} mg`;
-}
-
-/** Water amounts worth showing for a vial: enough to keep doses measurable without huge volumes. */
-export function waterOptions(vialMg: number): number[] {
-  if (vialMg >= 50) return [3, 5, 6, 10];
-  if (vialMg >= 20) return [2, 3, 5];
-  return [1, 2, 3, 5];
-}
+export { vialLabel, waterOptions } from "../lib/vialGuide.ts";

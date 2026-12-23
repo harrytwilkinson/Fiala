@@ -56,5 +56,23 @@ export function describeDays(days: number): string {
   return `about ${Math.round(days / 30)} months`;
 }
 
+/** The same as describeDays, split for a readout: { value: "~6", unit: "weeks" }. */
+export function daysParts(days: number): { value: string; unit: string } {
+  const [, about, n, unit] = /^(about )?(\d+) (\w+)$/.exec(describeDays(days)) ?? [];
+  return n ? { value: `${about ? "~" : ""}${n}`, unit } : { value: "<1", unit: "day" };
+}
+
 /** Mixed peptides are often only good for about four weeks; flag vials that would outlast that. */
 export const MIXED_SHELF_DAYS = 28;
+
+/** "0.1 mg (100 mcg)" for tiny vials, otherwise "10 mg". */
+export function vialLabel(mg: number): string {
+  return mg < 1 ? `${mg} mg (${Math.round(mg * 1000)} mcg)` : `${mg} mg`;
+}
+
+/** Water amounts worth showing for a vial: enough to keep doses measurable without huge volumes. */
+export function waterOptions(vialMg: number): number[] {
+  if (vialMg >= 50) return [3, 5, 6, 10];
+  if (vialMg >= 20) return [2, 3, 5];
+  return [1, 2, 3, 5];
+}
