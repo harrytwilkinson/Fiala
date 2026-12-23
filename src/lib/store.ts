@@ -47,6 +47,40 @@ export function migrateKey(fromKey: string, toKey: string) {
   }
 }
 
+// ---------- Changes that couldn't be saved ----------
+// A full or blocked storage must never pass for a saved dose, so failed saves are
+// remembered here until they succeed and the app shows a warning meanwhile.
+
+const unsaved = new Map<string, () => boolean>();
+const unsavedListeners = new Set<() => void>();
+
+function noteSave(key: string, ok: boolean, retry: () => boolean) {
+  const before = unsaved.size;
+  if (ok) unsaved.delete(key);
+  else unsaved.set(key, retry);
+  if (unsaved.size !== before) unsavedListeners.forEach((l) => l());
+}
+
+/** True while something the user changed exists only on screen, not on the device. */
+export const hasUnsaved = () => unsaved.size > 0;
+
+/** Try every failed save again; true once nothing is left unsaved. */
+export function retryUnsaved(): boolean {
+  for (const [key, retry] of [...unsaved]) noteSave(key, retry(), retry);
+  return !hasUnsaved();
+}
+
+export function useUnsaved(): boolean {
+  return useSyncExternalStore(
+    (l) => {
+      unsavedListeners.add(l);
+      return () => unsavedListeners.delete(l);
+    },
+    hasUnsaved,
+    hasUnsaved,
+  );
+}
+
 export function createCollection<T extends { id: string }>(
   key: string,
   normalize: (items: T[]) => T[] = (items) => items,
@@ -57,26 +91,38 @@ export function createCollection<T extends { id: string }>(
 
   const read = (): T[] => {
     if (!hasStorage()) return [];
+    let raw: string | null = null;
     try {
-      const raw = localStorage.getItem(key);
+      raw = localStorage.getItem(key);
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? normalize(parsed) : [];
+      if (!Array.isArray(parsed)) throw new Error("not a list");
+      return normalize(parsed);
     } catch {
+      // Unreadable. Keep a copy, because the next save writes over the original.
+      try {
+        if (raw) localStorage.setItem(`${key}:unreadable`, raw);
+      } catch {
+        // No room for a copy.
+      }
       return [];
     }
   };
 
   let items = read();
 
+  const save = (): boolean => {
+    if (!hasStorage()) return false;
+    try {
+      localStorage.setItem(key, JSON.stringify(items));
+      return true;
+    } catch {
+      return false; // Storage full or blocked (private mode).
+    }
+  };
+
   const set = (next: T[]) => {
     items = normalize(next);
-    if (hasStorage()) {
-      try {
-        localStorage.setItem(key, JSON.stringify(items));
-      } catch {
-        // Storage full or blocked (private mode); in-memory state still works.
-      }
-    }
+    noteSave(key, save(), save);
     listeners.forEach((l) => l());
   };
 

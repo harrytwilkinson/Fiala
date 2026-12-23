@@ -10,6 +10,7 @@ import { isNative } from "../lib/platform";
 import { SUPPORT_URL } from "../lib/site";
 import { href, navigate } from "../lib/router";
 import { formatTime, isDueOn, takenOn, useSchedules, type Schedule } from "../lib/schedules";
+import { hasUnsaved } from "../lib/store";
 import { doseStreak, weekProgress } from "../lib/streak";
 import { defaultVialFor, runsOutOn, useVials, vialStatus, vials } from "../lib/vials";
 import { vialAlert } from "./VialsPage";
@@ -78,7 +79,7 @@ export function HomePage() {
   }, [justLogged]);
 
   const markTaken = (s: Schedule) => {
-    const vial = defaultVialFor(vials.get(), s.peptideName);
+    const vial = defaultVialFor(vials.get(), s.peptideName, doses.get());
     if (s.unit === "units" && !vial) return navigate("tracker", { schedule: s.id });
     const added = doses.add({
       peptideId: s.peptideId,
@@ -89,11 +90,12 @@ export function HomePage() {
       vialId: vial?.id,
       scheduleId: s.id,
     });
+    if (hasUnsaved()) return; // the warning at the top says so
     tapFeedback("success");
     setJustLogged({ id: added.id, name: s.peptideName });
   };
 
-  const todayItems = dueToday.map((s) => ({ s, taken: takenOn(s, entries, today) }));
+  const todayItems = dueToday.map((s) => ({ s, taken: takenOn(s, entries, today, allSchedules) }));
   const pending = todayItems.filter((t) => !t.taken);
   const nowDate = new Date();
   const nowHour = nowDate.getHours() + nowDate.getMinutes() / 60;

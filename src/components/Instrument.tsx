@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { isSideways, parseAmount } from "../lib/numbers";
 import { Icon } from "./Icon";
 
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -32,6 +33,7 @@ interface WheelProps {
   step: number;
   min: number;
   label: string;
+  /** NaN puts an empty field back to empty. */
   onChange: (value: number) => void;
 }
 
@@ -39,7 +41,8 @@ const PX_PER_STEP = 7;
 
 /** Knurled thumbwheel: drag sideways (or use the arrow keys) to nudge a number up or down in fixed steps. */
 export function Thumbwheel({ value, step, min, label, onChange }: WheelProps) {
-  const drag = useRef<{ x: number; base: number } | null>(null);
+  // Like the syringe, it only turns once the finger clearly moves sideways, so scrolling past can't nudge a dose.
+  const drag = useRef<{ x: number; y: number; base: number; before: number; turning: boolean } | null>(null);
   const snap = (v: number) => Math.max(min, Math.round(v / step) * step);
   const safe = Number.isFinite(value) ? value : min;
   return (
@@ -49,19 +52,30 @@ export function Thumbwheel({ value, step, min, label, onChange }: WheelProps) {
       tabIndex={0}
       aria-label={label}
       aria-valuemin={min}
+      aria-valuemax={Math.max(100, safe)}
       aria-valuenow={safe}
+      aria-valuetext={Number.isFinite(value) ? String(value) : "Nothing entered"}
       style={{ ["--off" as string]: `${(safe / step) * PX_PER_STEP}px` }}
       onPointerDown={(e: PointerEvent<HTMLDivElement>) => {
         e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { x: e.clientX, base: safe };
+        drag.current = { x: e.clientX, y: e.clientY, base: safe, before: value, turning: false };
       }}
       onPointerMove={(e: PointerEvent<HTMLDivElement>) => {
-        if (!drag.current) return;
-        const next = snap(drag.current.base + ((e.clientX - drag.current.x) / PX_PER_STEP) * step);
+        const d = drag.current;
+        if (!d) return;
+        if (!d.turning) {
+          if (!isSideways(e.clientX - d.x, e.clientY - d.y)) return;
+          d.turning = true;
+          d.x = e.clientX;
+        }
+        const next = snap(d.base + ((e.clientX - d.x) / PX_PER_STEP) * step);
         if (next !== safe) onChange(next);
       }}
       onPointerUp={() => (drag.current = null)}
-      onPointerCancel={() => (drag.current = null)}
+      onPointerCancel={() => {
+        if (drag.current?.turning) onChange(drag.current.before);
+        drag.current = null;
+      }}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
         const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
         if (d === undefined) return;
@@ -91,11 +105,12 @@ interface StepperProps {
 
 /** A number you can type or nudge with round minus and plus buttons. */
 export function Stepper({ label, unit, value, onChange, presets, step = 1, min = 0, invalid }: StepperProps) {
-  const n = parseFloat(value);
+  const n = parseAmount(value);
   const move = (dir: 1 | -1) => {
     const from = Number.isFinite(n) ? n : min;
     let next: number;
-    if (presets) next = dir > 0 ? (presets.find((p) => p > from + 1e-9) ?? from) : ([...presets].reverse().find((p) => p < from - 1e-9) ?? from);
+    if (!Number.isFinite(n)) next = presets ? presets[0] : Math.max(min, step);
+    else if (presets) next = dir > 0 ? (presets.find((p) => p > from + 1e-9) ?? from) : ([...presets].reverse().find((p) => p < from - 1e-9) ?? from);
     else next = Math.max(min, Math.round((from + dir * step) / step) * step);
     onChange(String(Math.round(next * 100) / 100));
   };
@@ -106,8 +121,8 @@ export function Stepper({ label, unit, value, onChange, presets, step = 1, min =
         <button type="button" onClick={() => move(-1)} aria-label={`Less: ${label}`}>
           <Icon name="minus" />
         </button>
-        <span className="val">
-          <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} aria-label={`${label} (${unit})`} aria-invalid={invalid} />
+        <span className={value.length > 5 ? "val longer" : value.length > 3 ? "val long" : "val"}>
+          <input inputMode="decimal" value={value} placeholder="–" style={{ width: `${Math.max(2, value.length)}ch` }} onChange={(e) => onChange(e.target.value)} aria-label={`${label} (${unit})`} aria-invalid={invalid} />
           <i>{unit}</i>
         </span>
         <button type="button" onClick={() => move(1)} aria-label={`More: ${label}`}>

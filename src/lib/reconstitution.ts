@@ -44,6 +44,13 @@ export interface Between {
   better: Syringe | null;
 }
 
+export interface TooBig {
+  /** Units the chosen syringe holds. */
+  holds: number;
+  /** The smallest syringe that holds the draw, if any. */
+  fits: Syringe | null;
+}
+
 export interface ReconstitutionResult {
   concentrationMgPerMl: number;
   /** mcg of peptide in each syringe unit (0.01 mL). */
@@ -53,6 +60,8 @@ export interface ReconstitutionResult {
   doseUnits: number;
   /** Set when doseUnits falls between two marks on the chosen syringe, otherwise null. */
   between: Between | null;
+  /** Set when the draw is more than the chosen syringe holds, otherwise null. */
+  tooBig: TooBig | null;
   dosesPerVial: number;
   warnings: string[];
 }
@@ -80,7 +89,7 @@ export function roundToTick(units: number, tickUnits: number): number {
 
 /** The marks either side of `units`, or null when it sits on a mark (to within what anyone could see). */
 export function marksAround(units: number, tickUnits: number): { below: number; above: number } | null {
-  if (Math.abs(roundToTick(units, tickUnits) - units) < 0.05) return null;
+  if (Math.abs(roundToTick(units, tickUnits) - units) < 0.04) return null;
   const below = Math.floor(units / tickUnits) * tickUnits;
   return { below, above: below + tickUnits };
 }
@@ -94,8 +103,17 @@ export const unitsLabel = (units: number): string => `${unitsText(units)} ${unit
 /** What to do when a draw has no mark of its own. It never suggests rounding, which would change the dose. */
 export function marksNote(units: number, { below, above, better }: Between): string {
   const where = below > 0 ? `Between the ${fmt(below)} and ${fmt(above)} marks.` : `Below the first mark (${fmt(above)}).`;
-  const fix = better ? `A ${better.capacityMl} mL syringe marks ${unitsText(units)} exactly.` : "A different amount of water can put it on a mark.";
+  // 0.3 mL syringes are sold with whole-unit or half-unit marks, so say which one a half unit needs.
+  const half = better !== null && !Number.isInteger(roundToTick(units, better.tickUnits));
+  const fix = better
+    ? `A ${better.capacityMl} mL syringe ${half ? "with half-unit marks shows" : "marks"} ${unitsText(units)} exactly.`
+    : "A different amount of water can put it on a mark.";
   return `${where} ${fix}`;
+}
+
+/** Said beside the answer, where it can't be missed, when the draw doesn't fit the syringe. */
+export function tooBigNote(units: number, { holds, fits }: TooBig): string {
+  return `${unitsLabel(units)} won't fit: this syringe holds ${holds}. ${fits ? "Use a larger syringe, or less water." : "Use less water, or ask your pharmacist."}`;
 }
 
 export function calculate(input: ReconstitutionInput): ReconstitutionResult {
@@ -106,16 +124,14 @@ export function calculate(input: ReconstitutionInput): ReconstitutionResult {
   const doseUnits = doseVolumeMl * UNITS_PER_ML;
   const mcgPerUnit = (concentrationMgPerMl * 1000) / UNITS_PER_ML;
   const capacityUnits = syringe.capacityMl * UNITS_PER_ML;
-  const marks = doseUnits > capacityUnits ? null : marksAround(doseUnits, syringe.tickUnits);
-  const better = SYRINGES.find((s) => s.capacityMl * UNITS_PER_ML >= doseUnits && !marksAround(doseUnits, s.tickUnits)) ?? null;
+  // A draw that exactly fills the syringe can come out a hair over, e.g. 30.000000000000004.
+  const holds = (s: Syringe) => doseUnits <= s.capacityMl * UNITS_PER_ML + 1e-6;
+  const tooBig = holds(syringe) ? null : { holds: capacityUnits, fits: SYRINGES.find(holds) ?? null };
+  const marks = tooBig ? null : marksAround(doseUnits, syringe.tickUnits);
+  const better = SYRINGES.find((s) => holds(s) && !marksAround(doseUnits, s.tickUnits)) ?? null;
   const between = marks && { ...marks, better };
 
   const warnings: string[] = [];
-  if (doseUnits > capacityUnits) {
-    warnings.push(
-      `This dose (${fmt(doseUnits)} units) is more than the syringe holds (${capacityUnits} units). Use a larger syringe or less water.`,
-    );
-  }
   if (doseUnits < 2) {
     warnings.push(
       "Volumes under ~2 units are hard to measure accurately. Consider adding more water to the vial so each dose is a larger, easier-to-read volume.",
@@ -131,6 +147,7 @@ export function calculate(input: ReconstitutionInput): ReconstitutionResult {
     doseVolumeMl,
     doseUnits,
     between,
+    tooBig,
     dosesPerVial: vialMg / doseMg,
     warnings,
   };
@@ -144,8 +161,9 @@ export function waterForTargetUnits(vialMg: number, doseMg: number, targetUnits:
   return (targetUnits / UNITS_PER_ML) * (vialMg / doseMg);
 }
 
-/** The dose held by `units` on a U-100 syringe, as a plain number string for a dose input (no grouping). */
+/** The dose held by `units` on a U-100 syringe, as a plain number string for a dose input (no grouping); blank for none. */
 export function doseForUnits(units: number, vialMg: number, waterMl: number, unit: MassUnit): string {
+  if (!(units > 0)) return "";
   const mg = (units / UNITS_PER_ML) * (vialMg / waterMl);
   const value = unit === "mcg" ? mg * 1000 : mg;
   const decimals = unit === "mcg" ? 1 : 4; // fine enough that a dose picked at a mark converts back to that mark

@@ -8,7 +8,7 @@ const LOOK_BACK_DAYS = 366;
 function dayProgress(schedules: Schedule[], entries: DoseEntry[], day: string): number | null {
   const due = schedules.filter((s) => isDueOn(s, day));
   if (due.length === 0) return null;
-  return due.filter((s) => takenOn(s, entries, day)).length / due.length;
+  return due.filter((s) => takenOn(s, entries, day, schedules)).length / due.length;
 }
 
 /** Days in a row on which every scheduled dose was logged. An unfinished today doesn't break the run; days with nothing scheduled are skipped. */

@@ -29,6 +29,8 @@ describe("body measurements", () => {
       { date: "2026-09-02", kg: 83 },
       { date: "2026-10-01", kg: 80 },
     ]);
+    // Two on one day: the store lists the newest first, and that one counts.
+    expect(weightSeries([{ id: "2", date: "2026-10-01", weightKg: 79.5 }, { id: "1", date: "2026-10-01", weightKg: 82 }])).toEqual([{ date: "2026-10-01", kg: 79.5 }]);
     const s = weightSummary(series)!;
     expect(s.latest.kg).toBe(80);
     expect(s.sinceStart).toBe(-6);

@@ -22,6 +22,8 @@ import { formatDateKey, localDateKey } from "../lib/dates";
 import { useDoseLog } from "../lib/doseLog";
 import { href } from "../lib/router";
 import { tapFeedback } from "../lib/haptics";
+import { amountProblem, parseAmount } from "../lib/numbers";
+import { hasUnsaved } from "../lib/store";
 
 const RANGES: { value: Range; label: string }[] = [
   { value: "1m", label: "1 month" },
@@ -53,9 +55,12 @@ export function BodyPage() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const w = parseFloat(weight);
-    const extraLb = parseFloat(pounds) || 0;
-    const wc = parseFloat(waist);
+    const unclear = amountProblem(weight) ?? amountProblem(pounds) ?? amountProblem(waist);
+    if (unclear) return setError(unclear);
+    if (!date) return setError("Enter a date.");
+    const w = parseAmount(weight);
+    const extraLb = parseAmount(pounds) || 0;
+    const wc = parseAmount(waist);
     let weightKg: number | undefined;
     if (weight.trim()) {
       if (!Number.isFinite(w) || w <= 0) return setError("Enter a weight greater than 0.");
@@ -74,7 +79,7 @@ export function BodyPage() {
     setPounds("");
     setWaist("");
     setNotes("");
-    setSaved(true);
+    setSaved(!hasUnsaved());
     setTimeout(() => setSaved(false), 2500);
   };
 

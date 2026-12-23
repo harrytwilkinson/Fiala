@@ -7,7 +7,7 @@ import { schedules } from "./schedules";
 import { symptoms } from "./symptoms";
 import { cycles } from "./cycles";
 import { titrations } from "./titration";
-import { migrateKey } from "./store";
+import { hasUnsaved, migrateKey } from "./store";
 import { vials } from "./vials";
 
 // Browser side of backup/restore: reading and writing the live collections,
@@ -73,15 +73,25 @@ export async function exportBackup(preferShare: boolean): Promise<ExportResult> 
 
 export { canShareFiles };
 
-export function restoreBackup(incoming: BackupData, mode: "merge" | "replace"): number {
-  const next = mode === "replace" ? { data: incoming, added: countRecords(incoming) } : mergeData(currentData(), incoming);
-  doses.replaceAll(next.data.doses);
-  vials.replaceAll(next.data.vials);
-  schedules.replaceAll(next.data.schedules);
-  measurements.replaceAll(next.data.measurements);
-  symptoms.replaceAll(next.data.symptoms);
-  cycles.replaceAll(next.data.cycles);
-  titrations.replaceAll(next.data.titrations);
+function writeAll(data: BackupData) {
+  doses.replaceAll(data.doses);
+  vials.replaceAll(data.vials);
+  schedules.replaceAll(data.schedules);
+  measurements.replaceAll(data.measurements);
+  symptoms.replaceAll(data.symptoms);
+  cycles.replaceAll(data.cycles);
+  titrations.replaceAll(data.titrations);
+}
+
+/** Returns how many records were added, or null if the device had no room: everything is then put back as it was. */
+export function restoreBackup(incoming: BackupData, mode: "merge" | "replace"): number | null {
+  const before = currentData();
+  const next = mode === "replace" ? { data: incoming, added: countRecords(incoming) } : mergeData(before, incoming);
+  writeAll(next.data);
+  if (hasUnsaved()) {
+    writeAll(before);
+    return null;
+  }
   return next.added;
 }
 

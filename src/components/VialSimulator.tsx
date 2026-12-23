@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { SYRINGES, calculate, doseForUnits, fmt, toMg, validate, type MassUnit } from "../lib/reconstitution";
+import { SYRINGES, calculate, doseForUnits, fmt, toMg, unitsText, validate, type MassUnit } from "../lib/reconstitution";
+import { amountProblem, parseAmount } from "../lib/numbers";
 import { href } from "../lib/router";
 import { FREQUENCIES, MIXED_SHELF_DAYS, daysParts, mixRow, vialDuration, vialLabel, waterOptions } from "../lib/vialGuide";
 import { Figures, Sec } from "./Calibre";
@@ -16,20 +17,21 @@ export function VialSimulator({ peptideId, vialMg }: { peptideId: string; vialMg
   const [dose, setDose] = useState("");
   const [doseUnit, setDoseUnit] = useState<MassUnit>(vialMg < 1 ? "mcg" : "mg");
   const [syringeId, setSyringeId] = useState(SYRINGES[2].id);
-  const [frequencyId, setFrequencyId] = useState("daily");
+  // Not chosen for the reader: many of these are taken weekly, and a default could be read as advice.
+  const [frequencyId, setFrequencyId] = useState("");
 
   const syringe = SYRINGES.find((s) => s.id === syringeId) ?? SYRINGES[2];
-  const water = parseFloat(waterMl);
-  const doseMg = toMg(parseFloat(dose), doseUnit);
+  const water = parseAmount(waterMl);
+  const doseMg = toMg(parseAmount(dose), doseUnit);
   const hasDose = dose.trim() !== "";
   const input = { vialMg, waterMl: water, doseMg, syringe };
   const errors = validate(input).filter((e) => hasDose || e.field !== "doseMg");
-  const waterError = errors.find((e) => e.field === "waterMl")?.message;
-  const doseError = hasDose ? errors.find((e) => e.field === "doseMg")?.message : undefined;
+  const waterError = amountProblem(waterMl) ?? errors.find((e) => e.field === "waterMl")?.message;
+  const doseError = amountProblem(dose) ?? (hasDose ? errors.find((e) => e.field === "doseMg")?.message : undefined);
   const result = hasDose && errors.length === 0 ? calculate(input) : null;
-  const frequency = FREQUENCIES.find((f) => f.id === frequencyId) ?? FREQUENCIES[1];
-  const duration = result ? vialDuration(vialMg, doseMg, frequency.perDay) : null;
-  const lasts = duration ? daysParts(duration.days) : null;
+  const frequency = FREQUENCIES.find((f) => f.id === frequencyId);
+  const duration = result ? vialDuration(vialMg, doseMg, frequency?.perDay ?? 1) : null;
+  const lasts = duration && frequency ? daysParts(duration.days) : null;
   const mix = Number.isFinite(water) && water > 0 ? mixRow(vialMg, water) : null;
 
   return (
@@ -47,6 +49,7 @@ export function VialSimulator({ peptideId, vialMg }: { peptideId: string; vialMg
         <label className="stepper pick">
           <span>How often</span>
           <select value={frequencyId} onChange={(e) => setFrequencyId(e.target.value)}>
+            <option value="">Choose</option>
             {FREQUENCIES.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.label}
@@ -67,12 +70,12 @@ export function VialSimulator({ peptideId, vialMg }: { peptideId: string; vialMg
         ]}
       />
 
-      {result && (result.warnings.length > 0 || (duration && duration.days > MIXED_SHELF_DAYS)) && (
+      {result && (result.warnings.length > 0 || (frequency && duration && duration.days > MIXED_SHELF_DAYS)) && (
         <ul className="warnings">
           {result.warnings.map((w) => (
             <li key={w}>{w}</li>
           ))}
-          {duration && duration.days > MIXED_SHELF_DAYS && (
+          {frequency && duration && duration.days > MIXED_SHELF_DAYS && (
             <li>
               At this rate the vial lasts longer than about 4 weeks. Mixed peptides often aren't stable that long, so check the
               supplier's use-by guidance for mixed vials.
@@ -83,7 +86,7 @@ export function VialSimulator({ peptideId, vialMg }: { peptideId: string; vialMg
 
       <div className="cal-cta">
         {result ? (
-          <a className="button" href={href("tracker", { peptide: peptideId, amount: dose, unit: doseUnit })}>
+          <a className="button" href={href("tracker", { peptide: peptideId, amount: String(parseAmount(dose)), unit: doseUnit })}>
             Log this dose
           </a>
         ) : (
@@ -91,7 +94,7 @@ export function VialSimulator({ peptideId, vialMg }: { peptideId: string; vialMg
             Log this dose
           </button>
         )}
-        <a className="button secondary" href={href("tracker/vials", { peptide: peptideId, vialMg, waterMl })}>
+        <a className="button secondary" href={href("tracker/vials", { peptide: peptideId, vialMg, waterMl: water > 0 ? water : undefined })}>
           Save vial
         </a>
       </div>
@@ -116,7 +119,7 @@ export function VialSimulator({ peptideId, vialMg }: { peptideId: string; vialMg
                   <td>{fmt(row.mgPerMl, 3)} mg/mL</td>
                   <td>{fmt(row.mcgPerUnit)} mcg</td>
                   <td>{row.mgPer10Units < 1 ? `${fmt(row.mgPer10Units * 1000)} mcg` : `${fmt(row.mgPer10Units)} mg`}</td>
-                  {result && <td>{fmt((doseMg / row.mgPerMl) * 100, 1)} u</td>}
+                  {result && <td>{unitsText((doseMg / row.mgPerMl) * 100)} u</td>}
                 </tr>
               );
             })}

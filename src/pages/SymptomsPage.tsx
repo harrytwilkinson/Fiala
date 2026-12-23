@@ -7,6 +7,7 @@ import { useDoseLog } from "../lib/doseLog";
 import { href } from "../lib/router";
 import { COMMON_SYMPTOMS, SEVERITY_LABEL, summarise, symptoms, useSymptoms, type Severity } from "../lib/symptoms";
 import { tapFeedback } from "../lib/haptics";
+import { hasUnsaved } from "../lib/store";
 
 const OTHER = "__other__";
 const RECENT_DAYS = 14;
@@ -17,7 +18,7 @@ export function SymptomsPage() {
   const [choice, setChoice] = useState("");
   const [custom, setCustom] = useState("");
   const [severity, setSeverity] = useState<Severity>(1);
-  const [at, setAt] = useState(localDateTimeValue());
+  const [at, setAt] = useState<string | null>(null); // null = now, worked out when it's saved
   const [relatedTo, setRelatedTo] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
@@ -32,15 +33,16 @@ export function SymptomsPage() {
     e.preventDefault();
     const symptom = choice === OTHER ? custom.trim() : choice;
     if (!symptom) return setError("Choose what you noticed, or describe it under Other.");
-    symptoms.add({ at: new Date(at).toISOString(), symptom, severity, relatedTo: relatedTo || undefined, notes: notes.trim() || undefined });
+    if (at === "") return setError("Enter when you noticed it.");
+    symptoms.add({ at: (at === null ? new Date() : new Date(at)).toISOString(), symptom, severity, relatedTo: relatedTo || undefined, notes: notes.trim() || undefined });
     tapFeedback();
     setError("");
     setChoice("");
     setCustom("");
     setSeverity(1);
     setNotes("");
-    setAt(localDateTimeValue());
-    setSaved(true);
+    setAt(null);
+    setSaved(!hasUnsaved());
     setTimeout(() => setSaved(false), 2500);
   };
 
@@ -87,7 +89,7 @@ export function SymptomsPage() {
 
         <label>
           <span>When</span>
-          <input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
+          <input type="datetime-local" value={at ?? localDateTimeValue()} onChange={(e) => setAt(e.target.value)} />
         </label>
 
         {recentPeptides.length > 0 && (

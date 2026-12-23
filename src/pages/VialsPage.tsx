@@ -12,6 +12,7 @@ import { fmt } from "../lib/reconstitution";
 import { href } from "../lib/router";
 import { DEFAULT_DISCARD_DAYS, concentrationMgPerMl, useVials, vialStatus, vials, type Vial, type VialStatus, runsOutOn } from "../lib/vials";
 import { tapFeedback } from "../lib/haptics";
+import { amountProblem, parseAmount, parseWhole } from "../lib/numbers";
 
 export interface VialPrefill {
   peptide?: string;
@@ -153,7 +154,7 @@ function VialCard({ vial, status, runsOut }: { vial: Vial; status: VialStatus; r
 
       <div className="card-tools">
         {!vial.finished && (
-          <a className="pusher on" href={href("tracker", { peptide: vial.peptideId ?? undefined })}>
+          <a className="pusher on" href={href("tracker", { vial: vial.id })}>
             Log dose
           </a>
         )}
@@ -189,15 +190,17 @@ function VialForm({ prefill, onDone, canCancel }: { prefill: VialPrefill; onDone
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const name = choiceName(peptide);
-    const mg = parseFloat(vialMg);
-    const ml = parseFloat(waterMl);
-    const days = parseInt(discardAfterDays, 10);
+    const mg = parseAmount(vialMg);
+    const ml = parseAmount(waterMl);
+    const days = parseWhole(discardAfterDays);
     if (!name) return setError("Choose a peptide or enter a name.");
+    const unclear = amountProblem(vialMg) ?? amountProblem(waterMl) ?? amountProblem(cost);
+    if (unclear) return setError(unclear);
     if (!(mg > 0)) return setError("Enter the amount of peptide in the vial.");
     if (!(ml > 0)) return setError("Enter how much water you added.");
-    if (!(days > 0)) return setError("Enter how many days to keep the vial after mixing.");
+    if (!(days > 0)) return setError("Enter how many days to keep the vial after mixing, as a whole number.");
     if (!mixedOn) return setError("Enter the date you mixed the vial.");
-    const price = cost.trim() ? parseFloat(cost) : undefined;
+    const price = cost.trim() ? parseAmount(cost) : undefined;
     if (price !== undefined && !(price > 0)) return setError("Enter a cost greater than 0, or leave it blank.");
     vials.add({ peptideId: choiceId(peptide), peptideName: name, vialMg: mg, waterMl: ml, mixedOn, discardAfterDays: days, finished: false, notes: notes.trim() || undefined, cost: price });
     tapFeedback();
@@ -253,7 +256,11 @@ function VialForm({ prefill, onDone, canCancel }: { prefill: VialPrefill; onDone
         <span>Notes</span>
         <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Batch number, supplier, etc." />
       </label>
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="actions">
         <button className="button" type="submit">
           Save vial

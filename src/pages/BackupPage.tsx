@@ -82,6 +82,7 @@ export function BackupPage() {
     if (!pending) return;
     if (mode === "replace" && total > 0 && !confirm(`Replace everything on this device (${summary(all)}) with this backup? This can't be undone.`)) return;
     const added = restoreBackup(pending.data, mode);
+    if (added === null) return setRestoreMsg({ tone: "error", text: "This device had no room for that backup, so nothing was changed. Free up some space, then try again." });
     setPending(null);
     setRestoreMsg({
       tone: "ok",

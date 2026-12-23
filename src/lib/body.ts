@@ -111,10 +111,10 @@ export interface WeightPoint {
   kg: number;
 }
 
-/** Weight readings, oldest first; one per day (the latest entry that day wins). */
+/** Weight readings, oldest first; one per day (the latest entry that day wins: the store keeps newest first). */
 export function weightSeries(list: Measurement[]): WeightPoint[] {
   const byDay = new Map<string, number>();
-  for (const m of [...list].sort((a, b) => a.date.localeCompare(b.date))) if (m.weightKg) byDay.set(m.date, m.weightKg);
+  for (const m of [...list].sort((a, b) => a.date.localeCompare(b.date))) if (m.weightKg && !byDay.has(m.date)) byDay.set(m.date, m.weightKg);
   return [...byDay].map(([date, kg]) => ({ date, kg }));
 }
 

@@ -48,8 +48,57 @@ export function isDueOn(schedule: Schedule, dateKey: string): boolean {
   return frequency.everyDays > 0 && sinceStart % frequency.everyDays === 0;
 }
 
-export function takenOn(schedule: Schedule, entries: DoseEntry[], dateKey: string): DoseEntry | undefined {
-  return entries.find((e) => e.scheduleId === schedule.id && localDateKey(new Date(e.takenAt)) === dateKey);
+// Each log is a new array when it changes, so its days can be sorted out once and reused.
+const dayIndex = new WeakMap<DoseEntry[], Map<string, DoseEntry[]>>();
+
+function dosesOn(entries: DoseEntry[], dateKey: string): DoseEntry[] {
+  let days = dayIndex.get(entries);
+  if (!days) {
+    days = new Map();
+    for (const e of entries) {
+      const day = localDateKey(new Date(e.takenAt));
+      const list = days.get(day);
+      if (list) list.push(e);
+      else days.set(day, [e]);
+    }
+    dayIndex.set(entries, days);
+  }
+  return days.get(dateKey) ?? [];
+}
+
+const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/**
+ * The dose that covers this schedule on a day. A dose logged for the schedule counts first. One logged any other
+ * way (the dose log, the converter) also counts, or Today would still call it due and invite a second injection.
+ * Each dose covers one schedule only, the one nearest in time, so a morning dose never ticks off the evening's.
+ */
+export function takenOn(schedule: Schedule, entries: DoseEntry[], dateKey: string, all: Schedule[]): DoseEntry | undefined {
+  const day = dosesOn(entries, dateKey);
+  const linked = day.find((e) => e.scheduleId === schedule.id);
+  if (linked) return linked;
+
+  const own = day.filter((e) => e.peptideName === schedule.peptideName);
+  // A dose linked to a schedule that has since been deleted is free to count for another.
+  const free = own.filter((e) => !e.scheduleId || !all.some((s) => s.id === e.scheduleId));
+  if (free.length === 0) return undefined;
+  const open = all.filter((s) => s.peptideName === schedule.peptideName && isDueOn(s, dateKey) && !day.some((e) => e.scheduleId === s.id));
+  const pairs = open
+    .flatMap((s) => free.map((e) => ({ s, e, gap: Math.abs(minutesOf(s.time) - minutesOfDay(e.takenAt)) })))
+    .sort((a, b) => a.gap - b.gap || a.s.time.localeCompare(b.s.time) || a.e.takenAt.localeCompare(b.e.takenAt));
+  const covered = new Map<string, DoseEntry>();
+  const used = new Set<DoseEntry>();
+  for (const { s, e } of pairs) {
+    if (covered.has(s.id) || used.has(e)) continue;
+    covered.set(s.id, e);
+    used.add(e);
+  }
+  return covered.get(schedule.id);
+}
+
+function minutesOfDay(iso: string): number {
+  const d = new Date(iso);
+  return d.getHours() * 60 + d.getMinutes();
 }
 
 export function describeFrequency(f: Frequency): string {

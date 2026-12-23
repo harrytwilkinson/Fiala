@@ -20,7 +20,7 @@ describe("adherence", () => {
 
   it("counts due days, doses logged, misses and the current streak", () => {
     const entries = [dose("d4", "2026-10-05T09:00:00"), dose("d3", "2026-09-28T09:00:00"), dose("d1", "2026-09-07T09:00:00")];
-    const a = adherence(weekly, entries, "2026-09-07", "2026-10-05", "2026-10-06");
+    const a = adherence(weekly, entries, "2026-09-07", "2026-10-05", [weekly], "2026-10-06");
     expect(a.due).toBe(5); // 7, 14, 21, 28 Sep and 5 Oct
     expect(a.taken).toBe(3);
     expect(a.rate).toBeCloseTo(0.6);
@@ -29,9 +29,18 @@ describe("adherence", () => {
   });
 
   it("doesn't count today as missed before it's logged", () => {
-    const a = adherence(weekly, [], "2026-10-05", "2026-10-05", "2026-10-05");
+    const a = adherence(weekly, [], "2026-10-05", "2026-10-05", [weekly], "2026-10-05");
     expect(a.due).toBe(0);
     expect(a.rate).toBeNull();
+  });
+
+  it("doesn't let one dose a day count for a morning and an evening schedule", () => {
+    const morning: Schedule = { ...weekly, id: "am", frequency: { kind: "interval", everyDays: 1 }, startDate: "2026-10-01" };
+    const evening: Schedule = { ...morning, id: "pm", time: "20:00" };
+    const mornings = ["2026-10-03", "2026-10-02", "2026-10-01"].map((d) => dose(d, `${d}T08:10:00`));
+    const rate = (s: Schedule) => adherence(s, mornings, "2026-10-01", "2026-10-03", [morning, evening], "2026-10-04").rate;
+    expect(rate(morning)).toBe(1);
+    expect(rate(evening)).toBe(0);
   });
 });
 

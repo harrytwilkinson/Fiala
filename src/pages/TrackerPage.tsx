@@ -8,13 +8,17 @@ import { addDays, formatDateKey, localDateKey, localDateTimeValue } from "../lib
 import { doses, lastSiteFor, siteLastUsed, toCsv, useDoseLog, type DoseEntry, type DoseUnit } from "../lib/doseLog";
 import { SiteMap } from "../components/SiteMap";
 import { saveFile } from "../lib/files";
+import { amountProblem, parseAmount } from "../lib/numbers";
 import { href } from "../lib/router";
 import { schedules, useSchedules } from "../lib/schedules";
+import { hasUnsaved } from "../lib/store";
 import { doseStreak } from "../lib/streak";
 import { defaultVialFor, useVials } from "../lib/vials";
 import { tapFeedback } from "../lib/haptics";
 
 const NO_VIAL = "";
+/** Saving the same dose again within this long is probably a second tap, so check first. */
+const REPEAT_MS = 10 * 60_000;
 
 function groupByDay(entries: DoseEntry[]): [string, DoseEntry[]][] {
   const groups = new Map<string, DoseEntry[]>();
@@ -30,48 +34,66 @@ export interface TrackerPrefill {
   amount?: string;
   unit?: string;
   schedule?: string;
+  /** The vial the dose is coming from. */
+  vial?: string;
 }
 
 export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
   const entries = useDoseLog();
   const allVials = useVials();
-  const schedule = prefill.schedule ? schedules.get().find((s) => s.id === prefill.schedule) : undefined;
+  const allSchedules = useSchedules();
+  // Only until its dose is saved: anything logged after that is a separate dose.
+  const [schedule, setSchedule] = useState(() => (prefill.schedule ? schedules.get().find((s) => s.id === prefill.schedule) : undefined));
+  const fromVial = prefill.vial ? allVials.find((v) => v.id === prefill.vial) : undefined;
 
   const [peptide, setPeptide] = useState<PeptideChoice>(() => {
-    if (schedule && !schedule.peptideId) return { selected: "__custom__", customName: schedule.peptideName };
-    return emptyChoice(schedule?.peptideId ?? prefill.peptide);
+    const known = schedule ?? fromVial;
+    if (known && !known.peptideId) return { selected: "__custom__", customName: known.peptideName };
+    return emptyChoice(known?.peptideId ?? prefill.peptide);
   });
   const [amount, setAmount] = useState(schedule ? String(schedule.amount) : (prefill.amount ?? ""));
-  const [unit, setUnit] = useState<DoseUnit>(() => {
+  // Null until it's known: "0.25" saved as mcg when mg was meant is a thousand times out, so it's never assumed.
+  const [chosenUnit, setChosenUnit] = useState<DoseUnit | null>(() => {
     const u = schedule?.unit ?? prefill.unit;
-    return u === "mg" || u === "units" ? u : "mcg";
+    return u === "mcg" || u === "mg" || u === "units" ? u : null;
   });
   const [site, setSite] = useState("");
-  const [takenAt, setTakenAt] = useState(localDateTimeValue());
+  // Null = now, worked out when it's saved, so a form left open overnight doesn't log yesterday's time.
+  const [takenAt, setTakenAt] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
 
   const peptideName = choiceName(peptide);
+  const unit = chosenUnit ?? entries.find((e) => e.peptideName === peptideName)?.unit ?? allSchedules.find((s) => s.peptideName === peptideName)?.unit ?? null;
   const previousSite = peptideName ? lastSiteFor(entries, peptideName) : undefined;
   const vialOptions = allVials.filter((v) => !v.finished && v.peptideName === peptideName);
   // undefined = follow the default for the chosen peptide; "" = explicitly no vial
-  const [vialChoice, setVialChoice] = useState<string | undefined>(undefined);
-  const vialId = vialChoice ?? defaultVialFor(allVials, peptideName)?.id ?? NO_VIAL;
+  const [vialChoice, setVialChoice] = useState<string | undefined>(fromVial?.id);
+  // A vial picked for one peptide must never be charged for another, so the choice only stands while it matches.
+  const choiceFits = vialChoice === NO_VIAL || vialOptions.some((v) => v.id === vialChoice);
+  const vialId = (choiceFits ? vialChoice : undefined) ?? defaultVialFor(allVials, peptideName, entries)?.id ?? NO_VIAL;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const value = parseFloat(amount);
+    const value = parseAmount(amount);
     if (!peptideName) return setError("Choose a peptide or enter a name.");
+    const unclear = amountProblem(amount);
+    if (unclear) return setError(unclear);
     if (!Number.isFinite(value) || value <= 0) return setError("Enter a dose greater than 0.");
     if (unit === "units" && !vialId) return setError("To log in syringe units, pick the vial it came from so the dose can be worked out.");
+    if (!unit) return setError("Choose mcg, mg or units.");
+    if (takenAt === "") return setError("Enter when you took it.");
+    const when = takenAt === null ? new Date() : new Date(takenAt);
+    const twin = entries.find((e) => e.peptideName === peptideName && e.amount === value && e.unit === unit && Math.abs(Date.parse(e.takenAt) - when.getTime()) < REPEAT_MS);
+    if (twin && !confirm(`You've already logged ${value} ${unit} of ${peptideName} around this time. Log it again?`)) return;
     doses.add({
       peptideId: choiceId(peptide),
       peptideName,
       amount: value,
       unit,
       site: site || undefined,
-      takenAt: new Date(takenAt).toISOString(),
+      takenAt: when.toISOString(),
       notes: notes.trim() || undefined,
       vialId: vialId || undefined,
       scheduleId: schedule && schedule.peptideName === peptideName ? schedule.id : undefined,
@@ -80,15 +102,16 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
     setError("");
     setNotes("");
     setSite("");
-    setTakenAt(localDateTimeValue());
-    setSaved(true);
+    setTakenAt(null);
+    setSchedule(undefined);
+    setSaved(!hasUnsaved());
     setTimeout(() => setSaved(false), 2500);
   };
 
   const today = localDateKey();
   const weekStart = addDays(today, -6);
   const weekCount = entries.filter((e) => localDateKey(new Date(e.takenAt)) >= weekStart).length;
-  const streak = doseStreak(useSchedules(), entries, today);
+  const streak = doseStreak(allSchedules, entries, today);
   const sinceLast = entries[0] ? (Date.now() - new Date(entries[0].takenAt).getTime()) / 3_600_000 : undefined;
   const lastAgo = sinceLast === undefined ? "nothing logged yet" : sinceLast < 1 ? "last dose under 1 h ago" : sinceLast < 48 ? `last dose ${Math.round(sinceLast)} h ago` : `last dose ${Math.round(sinceLast / 24)} d ago`;
 
@@ -160,7 +183,7 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
             <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
             <div className="segmented" role="group" aria-label="Dose unit">
               {(["mcg", "mg", "units"] as const).map((u) => (
-                <button type="button" key={u} className={unit === u ? "active" : ""} onClick={() => setUnit(u)}>
+                <button type="button" key={u} className={unit === u ? "active" : ""} aria-pressed={unit === u} onClick={() => setChosenUnit(u)}>
                   {u}
                 </button>
               ))}
@@ -195,7 +218,7 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
 
         <label>
           <span>When</span>
-          <input type="datetime-local" value={takenAt} onChange={(e) => setTakenAt(e.target.value)} />
+          <input type="datetime-local" value={takenAt ?? localDateTimeValue()} onChange={(e) => setTakenAt(e.target.value)} />
         </label>
 
         <label>
@@ -203,7 +226,11 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
           <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="How you felt, side effects, etc." />
         </label>
 
-        {error && <p className="error">{error}</p>}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
         <button className="button" type="submit">
           {saved ? "Saved ✓" : "Save dose"}
         </button>

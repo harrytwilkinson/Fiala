@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { migrateKey } from "./store";
+import { createCollection, hasUnsaved, migrateKey, retryUnsaved } from "./store";
 
 function stubStorage(initial: Record<string, string>) {
   const data = new Map(Object.entries(initial));
@@ -37,5 +37,62 @@ describe("migrateKey (app rename)", () => {
       },
     });
     expect(() => migrateKey("a", "b")).not.toThrow();
+  });
+});
+
+describe("changes the device won't store", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is reported until a retry works, and nothing is lost meanwhile", () => {
+    const data = stubStorage({});
+    const list = createCollection<{ id: string }>("t:full");
+    list.replaceAll([{ id: "a" }]);
+    expect(hasUnsaved()).toBe(false);
+
+    const working = localStorage.setItem;
+    localStorage.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+    list.replaceAll([{ id: "b" }, { id: "a" }]);
+    expect(hasUnsaved()).toBe(true);
+    expect(list.get()).toHaveLength(2);
+    expect(data.get("t:full")).toBe('[{"id":"a"}]');
+    expect(retryUnsaved()).toBe(false);
+
+    localStorage.setItem = working;
+    expect(retryUnsaved()).toBe(true);
+    expect(hasUnsaved()).toBe(false);
+    expect(JSON.parse(data.get("t:full")!)).toHaveLength(2);
+  });
+
+  it("keeps a copy of saved data it can't read before anything writes over it", () => {
+    const data = stubStorage({ "t:bad": '[{"id":"a"},{"id"' });
+    const list = createCollection<{ id: string }>("t:bad");
+    expect(list.get()).toEqual([]);
+    list.replaceAll([{ id: "new" }]);
+    expect(data.get("t:bad:unreadable")).toBe('[{"id":"a"},{"id"');
+  });
+});
+
+describe("a saved list", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("stores every add, edit and delete, and only touches the record asked for", () => {
+    const data = stubStorage({});
+    const list = createCollection<{ id: string; n: number }>("t:list");
+    const saved = () => JSON.parse(data.get("t:list")!) as { id: string; n: number }[];
+    const a = list.add({ n: 1 });
+    const b = list.add({ n: 2 });
+    const c = list.add({ n: 3 });
+    expect(saved().map((x) => x.n)).toEqual([3, 2, 1]);
+    expect(new Set([a.id, b.id, c.id]).size).toBe(3);
+
+    list.update(b.id, { n: 20 });
+    expect(saved().map((x) => x.n)).toEqual([3, 20, 1]);
+    list.remove(b.id);
+    expect(saved().map((x) => x.n)).toEqual([3, 1]);
+
+    // Opening the app again reads back the same list.
+    expect(createCollection<{ id: string; n: number }>("t:list").get()).toEqual(list.get());
   });
 });

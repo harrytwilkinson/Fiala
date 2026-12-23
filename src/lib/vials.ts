@@ -97,11 +97,19 @@ export function vialStatus(vial: Vial, entries: DoseEntry[], today = localDateKe
   };
 }
 
-/** The active vial a new dose of this peptide should come from: the oldest one, so vials are used up in order. */
-export function defaultVialFor(all: Vial[], peptideName: string): Vial | undefined {
+/**
+ * The active vial a new dose of this peptide should come from: the oldest one, so vials are used up in order.
+ * Empty vials and ones past their discard date come last, so a forgotten old vial doesn't take the new one's doses.
+ */
+export function defaultVialFor(all: Vial[], peptideName: string, entries: DoseEntry[], today = localDateKey()): Vial | undefined {
+  const worse = (v: Vial) => {
+    const s = vialStatus(v, entries, today);
+    return s.empty ? 2 : s.expired ? 1 : 0;
+  };
   return all
     .filter((v) => !v.finished && v.peptideName === peptideName)
-    .sort((a, b) => a.mixedOn.localeCompare(b.mixedOn))[0];
+    .map((v) => ({ v, rank: worse(v) }))
+    .sort((a, b) => a.rank - b.rank || a.v.mixedOn.localeCompare(b.v.mixedOn))[0]?.v;
 }
 
 /**
@@ -124,7 +132,7 @@ export function runsOutOn(
   for (let i = 0; i <= horizonDays; i++) {
     const day = addDays(today, i);
     for (const s of own) {
-      if (!isDueOn(s, day) || (i === 0 && takenOn(s, entries, day))) continue;
+      if (!isDueOn(s, day) || (i === 0 && takenOn(s, entries, day, allSchedules))) continue;
       left -= 1;
       if (left === 0) return day;
     }
