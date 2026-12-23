@@ -2,9 +2,10 @@
 // - Page loads: network first, falling back to the cached app shell.
 // - news.json: left to the network; the app keeps its own offline copy.
 // - Other same-origin files (hashed JS/CSS, icons): serve from cache, refresh in the background.
+// - On request from the page ("save"): keep the files it has already downloaded, so one visit is enough.
 // Bump CACHE when this file's caching strategy changes.
 
-const CACHE = "fiala-v10";
+const CACHE = "fiala-v11";
 // Paths are relative to this file, so the app works under a subpath (GitHub Pages).
 const SHELL = ["./", "manifest.webmanifest", "fiala.svg", "icons/icon-192.png", "icons/apple-touch-icon.png", "privacy.html", "support.html", "terms.html"];
 
@@ -19,6 +20,15 @@ self.addEventListener("activate", (event) => {
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "save") return;
+  event.waitUntil(
+    caches.open(CACHE).then((cache) =>
+      Promise.allSettled(event.data.urls.map(async (url) => (await cache.match(url)) ?? cache.add(url))),
+    ),
   );
 });
 
