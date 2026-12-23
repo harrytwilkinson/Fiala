@@ -1125,6 +1125,7 @@ input::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .stat-row dd { font: 300 1.3rem/1.2 var(--f-display); }
 
 /* Printing (the clinician report): always black on white, whatever theme the app is in. Keep this block last. */
+.readout-row { flex-wrap: wrap; row-gap: 0.3rem; }
 @media print {
   :root {
     --bg: #fff; --bg-2: #f3f3f3; --surface: #fff; --glass: #fff; --glass-strong: #fff; --glass-line: #ccc; --text: #000; --muted: #333; --dim: #444; --border: #bbb;

@@ -13,6 +13,8 @@ import {
   validate,
   waterForTargetUnits,
   type MassUnit,
+  unitsLabel,
+  unitsText,
 } from "../lib/reconstitution";
 import { href } from "../lib/router";
 
@@ -71,7 +73,7 @@ function SingleConverter() {
       : NaN;
 
   const logHref = result ? href("tracker", { amount: dose, unit: doseUnit }) : undefined;
-  const units = result ? fmt(result.doseUnitsRounded, 1) : "0";
+  const units = result ? unitsText(result.doseUnits) : "0";
 
   return (
     <>
@@ -81,10 +83,10 @@ function SingleConverter() {
           <span className="cal-label b">{result ? `= ${fmt(result.doseVolumeMl, 3)} mL` : "check the numbers below"}</span>
         </div>
         <p className={result ? "result-big" : "result-big off"}>
-          <Odometer value={units} label={result ? `${units} units` : "No result yet"} /> <span>units</span>
+          <Odometer value={units} label={result ? unitsLabel(result.doseUnits) : "No result yet"} /> <span>units</span>
         </p>
         {result ? (
-          <SyringeVisual syringe={syringe} units={result.doseUnitsRounded} onUnitsChange={(u) => setDose(doseForUnits(u, input.vialMg, input.waterMl, doseUnit))} />
+          <SyringeVisual syringe={syringe} units={result.doseUnits} onUnitsChange={(u) => setDose(doseForUnits(u, input.vialMg, input.waterMl, doseUnit))} />
         ) : (
           <SyringeVisual syringe={syringe} units={0} />
         )}
@@ -99,7 +101,7 @@ function SingleConverter() {
               ))}
             </select>
           </label>
-          {result && result.doseUnitsRounded !== result.doseUnits && <span className="cal-label">exact {fmt(result.doseUnits)}</span>}
+          {result?.between && <span className="cal-label warn">Between {fmt(result.between.below)} &amp; {fmt(result.between.above)}</span>}
         </div>
       </section>
       <p className="cal-fine">

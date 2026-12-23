@@ -36,12 +36,16 @@ function run(){
   $("s-strength").textContent="Makes "+f(mgml,3)+" mg/mL: each unit on the syringe holds "+f(mgml*10)+" mcg.";
   if(!raw||!(dose>0)){out.innerHTML='<p class="muted">Enter your dose to see where to draw to and how long the vial lasts.</p>'+syringe(cap,0);return}
   if(dose>vial){out.innerHTML='<p class="warnings">That dose is more than the whole vial holds.</p>';return}
-  var exact=dose/mgml*100,tick=SY[String(cap)]||1,units=Math.round(exact/tick)*tick,doses=Math.floor(vial/dose+1e-9),d=doses/per;
+  var exact=dose/mgml*100,tick=SY[String(cap)]||1,off=function(t){return Math.abs(Math.round(exact/t)*t-exact)>=0.05},shown=f(exact,exact<1?2:1),doses=Math.floor(vial/dose+1e-9),d=doses/per;
   if(exact>cap)warn.push("This is more than the syringe holds ("+cap+" units). Use a bigger syringe or less water.");
   if(exact<2)warn.push("Under about 2 units is hard to measure. More water makes each dose a bigger, easier-to-read volume.");
-  if(units>0&&Math.abs(units-exact)/exact>0.05)warn.push("The exact amount falls between the marks. Drawing to "+f(units,1)+" units gives "+f(units/100*mgml*1000)+" mcg.");
+  if(exact<=cap&&off(tick)){
+    var lo=Math.floor(exact/tick)*tick,hi=lo+tick,holds=function(m){return "the "+f(m)+" mark holds "+f(m*mgml*10,1)+" mcg"},better="";
+    ["30","50","100"].forEach(function(c){if(!better&&exact<=+c&&!off(SY[c]))better=c});
+    warn.push(shown+(shown==="1"?" unit ":" units ")+(lo>0?"falls between two marks on this syringe: "+holds(lo)+" and "+holds(hi):"is below the first mark on this syringe: "+holds(hi))+". "+(better?"A "+f(better/100,1)+" mL ("+better+" units) syringe has a mark at "+shown+".":"A different amount of water can put your dose on a mark."));
+  }
   if(d>shelf)warn.push("At this rate the vial lasts longer than about 4 weeks. Mixed peptides often aren't stable that long, so check the supplier's use-by guidance.");
-  html='<p class="muted" style="margin:0">Draw the syringe to</p><p class="big">'+f(units,1)+' <small>units</small></p><p class="muted" style="margin:0">= '+f(exact/100,3)+' mL'+(units!==exact?' (exact: '+f(exact)+' units)':'')+'</p>'+syringe(cap,units)+
+  html='<p class="muted" style="margin:0">Draw the syringe to</p><p class="big">'+shown+' <small>units</small></p><p class="muted" style="margin:0">= '+f(exact/100,3)+' mL</p>'+syringe(cap,exact)+
     '<p><strong>'+doses+'</strong> doses in the vial · lasts <strong>'+days(d)+'</strong></p>';
   if(warn.length)html+='<ul class="warnings"><li>'+warn.join("</li><li>")+'</li></ul>';
   out.innerHTML=html;

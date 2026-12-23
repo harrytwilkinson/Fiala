@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { UNITS_PER_ML, roundToTick, type Syringe } from "../lib/reconstitution";
+import { UNITS_PER_ML, roundToTick, unitsLabel, unitsText, type Syringe } from "../lib/reconstitution";
 
 interface Props {
   syringe: Syringe;
@@ -47,7 +47,9 @@ export function SyringeVisual({ syringe, units, onUnitsChange }: Props) {
     const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
     if (step === undefined) return;
     e.preventDefault();
-    set(units + step * syringe.tickUnits);
+    // Between marks, step to the next mark in that direction rather than jumping past it.
+    const at = units / syringe.tickUnits;
+    set((step > 0 ? Math.floor(at + 0.02) + 1 : Math.ceil(at - 0.02) - 1) * syringe.tickUnits);
   };
 
   return (
@@ -62,7 +64,7 @@ export function SyringeVisual({ syringe, units, onUnitsChange }: Props) {
             "aria-valuemin": 0,
             "aria-valuemax": capacity,
             "aria-valuenow": units,
-            "aria-valuetext": `${units} units`,
+            "aria-valuetext": unitsLabel(units),
             onKeyDown,
             onPointerDown: (e: PointerEvent<SVGSVGElement>) => {
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -75,7 +77,7 @@ export function SyringeVisual({ syringe, units, onUnitsChange }: Props) {
             onPointerUp: () => setDragging(false),
             onPointerCancel: () => setDragging(false),
           }
-        : { role: "img", "aria-label": `Syringe filled to ${units} of ${capacity} units` })}
+        : { role: "img", "aria-label": `Syringe filled to ${unitsText(units)} of ${capacity} units` })}
     >
       {/* plunger rod + thumb press */}
       {!interactive && (

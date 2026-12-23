@@ -3,7 +3,7 @@ import { BackHead, Sec } from "../components/Calibre";
 import { Odometer } from "../components/Instrument";
 import { SyringeVisual } from "../components/SyringeVisual";
 import { guidesFor, vialLabel, waterOptions, type VialGuide } from "../data/vialGuides";
-import { SYRINGES, calculate, doseForUnits, fmt, toMg, validate, type MassUnit } from "../lib/reconstitution";
+import { SYRINGES, calculate, doseForUnits, fmt, toMg, validate, unitsLabel, unitsText, type MassUnit } from "../lib/reconstitution";
 import { href } from "../lib/router";
 import { FREQUENCIES, MIXED_SHELF_DAYS, describeDays, mixRow, vialDuration } from "../lib/vialGuide";
 import { StatusBadge } from "./LibraryPage";
@@ -111,13 +111,13 @@ export function VialGuidePage({ guide }: { guide: VialGuide }) {
           <>
             <p className="result-label">Draw the syringe to</p>
             <p className="result-big">
-              <Odometer value={fmt(result.doseUnitsRounded, 1)} label={`${fmt(result.doseUnitsRounded, 1)} units`} /> <span>units</span>
+              <Odometer value={unitsText(result.doseUnits)} label={unitsLabel(result.doseUnits)} /> <span>units</span>
             </p>
             <p className="muted small">
               = {fmt(result.doseVolumeMl, 3)} mL
-              {result.doseUnitsRounded !== result.doseUnits && <> (exact: {fmt(result.doseUnits)} units)</>}
+              {result.between && <> · between marks {fmt(result.between.below)} and {fmt(result.between.above)}</>}
             </p>
-            <SyringeVisual syringe={syringe} units={result.doseUnitsRounded} onUnitsChange={(u) => setDose(doseForUnits(u, vialMg, water, doseUnit))} />
+            <SyringeVisual syringe={syringe} units={result.doseUnits} onUnitsChange={(u) => setDose(doseForUnits(u, vialMg, water, doseUnit))} />
             <p className="muted small syringe-hint">Drag along the scale to see the dose at any mark.</p>
             <dl className="stats">
               <div>

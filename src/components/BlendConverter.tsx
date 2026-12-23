@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Sec } from "./Calibre";
 import { BLEND_LABEL_NOTE, STACKS, componentName, findStack } from "../data/stacks";
-import { SYRINGES, calculateBlend, fmt, toMg, validateBlend, type MassUnit } from "../lib/reconstitution";
+import { SYRINGES, calculateBlend, fmt, toMg, validateBlend, unitsText, type MassUnit } from "../lib/reconstitution";
 import { href } from "../lib/router";
 import { SyringeVisual } from "./SyringeVisual";
 
@@ -164,14 +164,14 @@ export function BlendConverter({ initialStack }: { initialStack?: string }) {
         <section className="card result" aria-live="polite">
           <p className="result-label">Draw the syringe to</p>
           <p className="result-big">
-            {fmt(result.basis.doseUnitsRounded, 1)} <span>units</span>
+            {unitsText(result.basis.doseUnits)} <span>units</span>
           </p>
           <p className="muted small">
             = {fmt(result.basis.doseVolumeMl, 3)} mL
-            {result.basis.doseUnitsRounded !== result.basis.doseUnits && <> (exact: {fmt(result.basis.doseUnits)} units)</>}
+            {result.basis.between && <> · between marks {fmt(result.basis.between.below)} and {fmt(result.basis.between.above)}</>}
           </p>
 
-          <SyringeVisual syringe={syringe} units={result.basis.doseUnitsRounded} />
+          <SyringeVisual syringe={syringe} units={result.basis.doseUnits} />
 
           <h3>This draw contains</h3>
           <table className="blend-table">
@@ -216,7 +216,7 @@ export function BlendConverter({ initialStack }: { initialStack?: string }) {
           <div className="actions">
             <a
               className="button"
-              href={href("tracker", { peptide: stack ? `stack:${stack.id}` : undefined, amount: fmt(result.basis.doseUnitsRounded, 1), unit: "units" })}
+              href={href("tracker", { peptide: stack ? `stack:${stack.id}` : undefined, amount: String(Math.round(result.basis.doseUnits * 10) / 10), unit: "units" })}
             >
               Log this dose
             </a>
