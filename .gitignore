@@ -4,3 +4,6 @@ dist
 .DS_Store
 public/news.json
 .wrangler
+# local state written by the Ruflo / claude-flow tools
+.claude-flow
+.swarm
