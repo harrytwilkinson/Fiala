@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from "react";
+import { useId, useRef, useState, type PointerEvent } from "react";
 import { formatWeight, weightIn, type WeightPoint, type WeightUnit } from "../lib/body";
 import { formatDateKey, parseDateKey } from "../lib/dates";
 
@@ -28,6 +28,7 @@ interface Props {
 export function WeightChart({ points, unit, doseDates = [], doseLabel }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const fill = `wf-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`; // ids with ":" break url(#…) references
 
   const t = (d: string) => parseDateKey(d).getTime();
   const values = points.map((p) => weightIn(p.kg, unit));
@@ -93,7 +94,15 @@ export function WeightChart({ points, unit, doseDates = [], doseLabel }: Props) 
           {rug.map((d, i) => (
             <line key={`${d}-${i}`} className="chart-rug" x1={x(d)} x2={x(d)} y1={RUG_Y - 5} y2={RUG_Y + 5} />
           ))}
+          <defs>
+            <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" className="level-stop-top" />
+              <stop offset="1" className="level-stop-bottom" />
+            </linearGradient>
+          </defs>
+          <path d={`${path} L${x(last.date).toFixed(1)},${H - PAD.bottom} L${x(first.date).toFixed(1)},${H - PAD.bottom} Z`} fill={`url(#${fill})`} />
           <path className="chart-line" d={path} />
+          <circle cx={x(last.date)} cy={y(values[values.length - 1])} r="7" className="chart-halo" />
           {points.map((p, i) => (
             <circle key={p.date} className={hover === i ? "chart-dot active" : "chart-dot"} cx={x(p.date)} cy={y(values[i])} r={hover === i ? 5 : 3.5} />
           ))}

@@ -247,7 +247,7 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
                     if (confirm(`Delete this ${e.peptideName} entry?`)) doses.remove(e.id);
                   }}
                 >
-                  <Icon name="minus" />
+                  <Icon name="trash" />
                 </button>
               </li>
             ))}

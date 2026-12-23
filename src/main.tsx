@@ -4,6 +4,7 @@ import { App } from "./App";
 import { startReminderSync } from "./lib/nativeReminders";
 import { isNative } from "./lib/platform";
 import { ANALYTICS_TOKEN } from "./lib/site";
+import { applyTheme, currentTheme } from "./lib/theme";
 // Fonts ship with the app (no third-party font requests), so they work offline and keep visits private.
 import "@fontsource-variable/jost";
 import "@fontsource/ibm-plex-sans/latin-400.css";
@@ -12,6 +13,8 @@ import "@fontsource/ibm-plex-sans/latin-600.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./styles.css";
+
+if (currentTheme() !== "system") applyTheme(currentTheme());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

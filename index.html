@@ -25,6 +25,8 @@
     <link rel="icon" href="/fiala.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Paint a chosen light or dark theme straight away, before the app loads (see src/lib/theme.ts). -->
+    <script>try{var t=localStorage.getItem("fiala:theme:v1");if(t==="dark"||t==="light")document.documentElement.style.background=t==="dark"?"#070b0c":"#e4e9e8"}catch(e){}</script>
     <title>Fiala: peptide library, dose converter and private tracker</title>
   </head>
   <body>

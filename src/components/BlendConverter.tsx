@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Sec } from "./Calibre";
 import { BLEND_LABEL_NOTE, STACKS, componentName, findStack } from "../data/stacks";
 import { SYRINGES, calculateBlend, fmt, toMg, validateBlend, type MassUnit } from "../lib/reconstitution";
 import { href } from "../lib/router";
@@ -223,14 +224,13 @@ export function BlendConverter({ initialStack }: { initialStack?: string }) {
         </section>
       )}
 
-      <section className="card">
-        <h2>How blends work</h2>
+      <Sec title="How blends work">
         <p className="small">
           All the peptides share the same water, so each one's concentration is its own amount ÷ the water. For GLOW (50 mg
           GHK-Cu, 10 mg BPC-157, 10 mg TB-500) in 3 mL, BPC-157 is 3.33 mg/mL. A 0.5 mg BPC-157 dose is 0.15 mL (15 units),
           and that same draw also contains 0.5 mg of TB-500 and 2.5 mg of GHK-Cu.
         </p>
-      </section>
+      </Sec>
     </>
   );
 }

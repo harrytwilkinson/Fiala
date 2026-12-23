@@ -6,6 +6,7 @@ import { CATEGORIES, CATEGORY_SHORT, PEPTIDES, STATUS_LABEL, type Category, type
 import { researchStage } from "../data/researchStage";
 import { SEQUENCES } from "../data/sequences";
 import { href } from "../lib/router";
+import { searchItems } from "../lib/search";
 
 /** Short status wording for the compact library rows; the full label is on each peptide's page. */
 export const STATUS_SHORT: Record<Peptide["status"], string> = {
@@ -30,15 +31,10 @@ export function LibraryPage() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category | "all">("all");
 
-  const q = query.trim().toLowerCase();
-  const results = PEPTIDES.filter(
-    (p) =>
-      (category === "all" || p.category === category) &&
-      (!q ||
-        p.name.toLowerCase().includes(q) ||
-        p.aliases.some((a) => a.toLowerCase().includes(q)) ||
-        p.commonUses.some((u) => u.toLowerCase().includes(q))),
-  ).sort((a, b) => a.name.localeCompare(b.name));
+  const results = searchItems(
+    PEPTIDES.filter((p) => category === "all" || p.category === category),
+    query,
+  );
 
   return (
     <div className="page">
@@ -90,7 +86,21 @@ export function LibraryPage() {
             </a>
           </li>
         ))}
-        {results.length === 0 && <li className="muted lib-empty">No peptides match that search.</li>}
+        {results.length === 0 && (
+          <li className="muted lib-empty">
+            Nothing matches “{query.trim()}”{category !== "all" && ` in ${category}`}.
+            <button
+              type="button"
+              className="pusher"
+              onClick={() => {
+                setQuery("");
+                setCategory("all");
+              }}
+            >
+              Show all
+            </button>
+          </li>
+        )}
       </ul>
     </div>
   );

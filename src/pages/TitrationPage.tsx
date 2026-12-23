@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { BackHead } from "../components/Calibre";
 import { PlusGate } from "../components/PlusGate";
 import { TITRATION_PRODUCTS, findTitrationProduct, type TitrationProduct } from "../data/titration";
 import { formatDateKey, localDateKey } from "../lib/dates";
@@ -8,10 +9,7 @@ import { moveToStep, titrationStatus, titrations, useTitrations, type TitrationP
 export function TitrationPage() {
   return (
     <div className="page">
-      <a className="back" href={href("plus")}>
-        ← Fiala Plus
-      </a>
-      <h1>Dose steps</h1>
+      <BackHead href={href("plus")} back="Fiala Plus" title="Dose steps" />
       <PlusGate feature="Dose steps">
         <Titration />
       </PlusGate>
@@ -26,7 +24,7 @@ function Titration() {
   const [adding, setAdding] = useState(plans.length === 0);
   return (
     <>
-      <p className="notice small">
+      <p className="cal-fine">
         Shows where you are on your product's official label schedule. It never tells you to change dose: only move to a
         new step when your prescriber has told you to. Many people stay on a step longer or keep a lower dose.
       </p>

@@ -5,7 +5,7 @@ const ITEMS = [
   { path: "tracker/vials", label: "Vials" },
   { path: "tracker/schedules", label: "Schedules" },
   { path: "tracker/body", label: "Body" },
-  { path: "tracker/symptoms", label: "Side effects" },
+  { path: "tracker/symptoms", label: "Effects" },
 ];
 
 export function TrackerNav({ current }: { current: string }) {
@@ -19,7 +19,7 @@ export function TrackerNav({ current }: { current: string }) {
       ))}
     </nav>
     <a className="plus-link small" href={href("plus")}>
-      <span className="plus-badge">✦ Plus</span> Reports, insights, level curves and planning
+      <span className="plus-badge">✦ Plus</span> Reports, insights, level curves
     </a>
     </>
   );

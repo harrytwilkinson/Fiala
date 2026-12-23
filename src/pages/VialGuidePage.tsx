@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { BackHead, Sec } from "../components/Calibre";
+import { Odometer } from "../components/Instrument";
 import { SyringeVisual } from "../components/SyringeVisual";
 import { guidesFor, vialLabel, waterOptions, type VialGuide } from "../data/vialGuides";
 import { SYRINGES, calculate, doseForUnits, fmt, toMg, validate, type MassUnit } from "../lib/reconstitution";
@@ -33,19 +35,14 @@ export function VialGuidePage({ guide }: { guide: VialGuide }) {
 
   return (
     <div className="page">
-      <a className="back" href={href("guides")}>
-        ← Vial guides
-      </a>
-      <h1>
-        {peptide.name} {vialLabel(vialMg)} vial
-      </h1>
+      <BackHead href={href("guides")} back="Vial guides" label="Vial guide" title={<>{peptide.name} {vialLabel(vialMg)}</>} />
       <div className="row wrap">
         <StatusBadge peptide={peptide} />
         <span className="badge">{peptide.category}</span>
       </div>
-      <p className="muted">How to mix a {vialLabel(vialMg)} vial and read the syringe, worked out for your own dose.</p>
-      {guide.note && <p className="notice small">{guide.note}</p>}
-      <p className="notice small">Enter the dose your clinician has prescribed. This guide only converts units. It doesn't recommend doses.</p>
+      <p className="cal-p">How to mix a {vialLabel(vialMg)} vial and read the syringe, worked out for your own dose.</p>
+      {guide.note && <p className="cal-note">{guide.note}</p>}
+      <p className="cal-fine">Enter the dose your clinician has prescribed. This guide only converts units. It doesn't recommend doses.</p>
 
       <section className="card form">
         <label>
@@ -114,14 +111,14 @@ export function VialGuidePage({ guide }: { guide: VialGuide }) {
           <>
             <p className="result-label">Draw the syringe to</p>
             <p className="result-big">
-              {fmt(result.doseUnitsRounded, 1)} <span>units</span>
+              <Odometer value={fmt(result.doseUnitsRounded, 1)} label={`${fmt(result.doseUnitsRounded, 1)} units`} /> <span>units</span>
             </p>
             <p className="muted small">
               = {fmt(result.doseVolumeMl, 3)} mL
               {result.doseUnitsRounded !== result.doseUnits && <> (exact: {fmt(result.doseUnits)} units)</>}
             </p>
             <SyringeVisual syringe={syringe} units={result.doseUnitsRounded} onUnitsChange={(u) => setDose(doseForUnits(u, vialMg, water, doseUnit))} />
-            <p className="muted small syringe-hint">Drag the plunger to see the dose at any mark.</p>
+            <p className="muted small syringe-hint">Drag along the scale to see the dose at any mark.</p>
             <dl className="stats">
               <div>
                 <dt>Doses in the vial</dt>
@@ -163,8 +160,7 @@ export function VialGuidePage({ guide }: { guide: VialGuide }) {
         )}
       </section>
 
-      <section className="card">
-        <h2>Mixing table for a {vialLabel(vialMg)} vial</h2>
+      <Sec title={<>Mixing table for a {vialLabel(vialMg)} vial</>}>
         <p className="muted small">What each mark on a U-100 insulin syringe holds, depending on how much water you add.</p>
         <table className="blend-table">
           <thead>
@@ -193,10 +189,9 @@ export function VialGuidePage({ guide }: { guide: VialGuide }) {
           </tbody>
         </table>
         <p className="muted small">More water doesn't change the dose, only how much liquid holds it. It makes small doses easier to measure.</p>
-      </section>
+      </Sec>
 
-      <section className="card tips">
-        <h2>How to mix it</h2>
+      <Sec title="How to mix it">
         <ol className="steps">
           <li>Wash your hands. Wipe the tops of the peptide vial and the water vial with an alcohol swab and let them dry.</li>
           <li>Draw up {mix ? `${fmt(water)} mL` : "your chosen amount"} of bacteriostatic water with a fresh syringe.</li>
@@ -206,29 +201,32 @@ export function VialGuidePage({ guide }: { guide: VialGuide }) {
           <li>Use a new sterile syringe for every dose, and never share needles.</li>
         </ol>
         <p className="muted small">If the liquid is cloudy or has bits in it when it shouldn't, don't use it.</p>
-      </section>
+      </Sec>
 
-      <section className="card">
-        <h2>About {peptide.name}</h2>
-        <p className="small">
-          <strong>How it's taken:</strong> {peptide.route}
-        </p>
-        <p className="small">
-          <strong>How long it lasts:</strong> {peptide.halfLife}
-        </p>
-        {peptide.storage && (
-          <p className="small">
-            <strong>Storage:</strong> {peptide.storage}
-          </p>
-        )}
+      <Sec title={<>About {peptide.name}</>}>
+        <dl className="spec">
+          <div>
+            <dt>Taken</dt>
+            <dd>{peptide.route}</dd>
+          </div>
+          <div>
+            <dt>Half-life</dt>
+            <dd>{peptide.halfLife}</dd>
+          </div>
+          {peptide.storage && (
+            <div>
+              <dt>Storage</dt>
+              <dd>{peptide.storage}</dd>
+            </div>
+          )}
+        </dl>
         <a className="button secondary small" href={href(`library/${peptide.id}`)}>
           Uses, evidence &amp; side effects
         </a>
-      </section>
+      </Sec>
 
       {otherSizes.length > 0 && (
-        <section className="card">
-          <h2>Other {peptide.name} vial sizes</h2>
+        <Sec title={<>Other {peptide.name} vial sizes</>}>
           <div className="chips">
             {otherSizes.map((g) => (
               <a key={g.id} className="chip" href={href(`guides/${g.id}`)}>
@@ -236,7 +234,7 @@ export function VialGuidePage({ guide }: { guide: VialGuide }) {
               </a>
             ))}
           </div>
-        </section>
+        </Sec>
       )}
 
       <p className="muted small">Double-check every result, and confirm with your pharmacist or clinician if you're unsure.</p>

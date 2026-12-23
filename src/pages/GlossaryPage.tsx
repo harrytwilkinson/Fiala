@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BackHead } from "../components/Calibre";
 import { sortedGlossary } from "../data/glossary";
 import { href } from "../lib/router";
 
@@ -11,18 +12,15 @@ export function GlossaryPage() {
 
   return (
     <div className="page">
-      <a className="back" href={href("library")}>
-        ← Library
-      </a>
-      <h1>Glossary</h1>
-      <p className="muted">Plain-English meanings of the terms used in Fiala.</p>
+      <BackHead href={href("library")} back="Library" title="Glossary" />
+      <p className="cal-p">Plain-English meanings of the terms used in Fiala.</p>
       <input type="search" className="search" placeholder="Search terms" value={query} onChange={(e) => setQuery(e.target.value)} />
       <dl className="glossary">
         {terms.map((t) => (
-          <div key={t.id} id={`term-${t.id}`} className="card">
+          <div key={t.id} id={`term-${t.id}`}>
             <dt>
               {t.term}
-              {t.aka?.length ? <span className="muted small"> · {t.aka.join(", ")}</span> : null}
+              {t.aka?.length ? <span>{t.aka.join(" · ")}</span> : null}
             </dt>
             <dd>{t.definition}</dd>
           </div>

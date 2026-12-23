@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from "react";
+import { Head, MiniDial } from "../components/Calibre";
+import { Icon } from "../components/Icon";
 import { PeptideField, choiceId, choiceName, emptyChoice, type PeptideChoice } from "../components/PeptideField";
 import { TrackerNav } from "../components/TrackerNav";
-import { formatDateKey, localDateKey } from "../lib/dates";
-import type { DoseUnit } from "../lib/doseLog";
+import { addDays, formatDateKey, localDateKey, parseDateKey } from "../lib/dates";
+import { useDoseLog, type DoseEntry, type DoseUnit } from "../lib/doseLog";
 import { saveFile } from "../lib/files";
 import { requestReminderPermission, useReminderPermission, type ReminderPermission } from "../lib/nativeReminders";
 import { isNative } from "../lib/platform";
-import { WEEKDAYS, describeFrequency, formatTime, schedules, toIcs, useSchedules, type Frequency, type Schedule } from "../lib/schedules";
+import { WEEKDAYS, describeFrequency, formatTime, isDueOn, schedules, takenOn, toIcs, useSchedules, type Frequency, type Schedule } from "../lib/schedules";
 
 export function SchedulesPage({ prefill }: { prefill: { peptide?: string } }) {
   const all = useSchedules();
@@ -14,12 +16,17 @@ export function SchedulesPage({ prefill }: { prefill: { peptide?: string } }) {
 
   return (
     <div className="page">
-      <h1>Tracker</h1>
+      <Head label="Tracker" title="Schedules">
+        <div className="cal-count">
+          <b>{all.filter((s) => s.active).length}</b>
+          <span className="cal-label">active</span>
+        </div>
+      </Head>
       <TrackerNav current="tracker/schedules" />
       {isNative ? (
         <ReminderStatus />
       ) : (
-        <p className="muted small">
+        <p className="cal-fine">
           Set up a routine and it will show on your Today screen. Tap <strong>Add to calendar</strong> to get reminders
           on your phone, even when the app is closed.
         </p>
@@ -29,7 +36,7 @@ export function SchedulesPage({ prefill }: { prefill: { peptide?: string } }) {
         <ScheduleForm prefill={prefill} onDone={() => setShowForm(false)} canCancel={all.length > 0} />
       ) : (
         <button type="button" className="button" onClick={() => setShowForm(true)}>
-          + New schedule
+          New schedule
         </button>
       )}
 
@@ -65,41 +72,86 @@ function ReminderStatus() {
   );
 }
 
+/** The next day this schedule is due, from today (skipping today once its dose is logged), looking up to two months ahead. */
+function nextDue(s: Schedule, entries: DoseEntry[], today: string): string | undefined {
+  for (let i = 0; i <= 62; i++) {
+    const day = addDays(today, i);
+    if (isDueOn(s, day) && !(i === 0 && takenOn(s, entries, today))) return day;
+  }
+  return undefined;
+}
+
 function ScheduleCard({ schedule: s }: { schedule: Schedule }) {
+  const entries = useDoseLog();
+  const today = localDateKey();
   const fileName = `${s.peptideName.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-schedule.ics`;
+  const next = nextDue(s, entries, today);
+  const monday = addDays(today, -((parseDateKey(today).getDay() + 6) % 7));
+  const [h, m] = s.time.split(":").map(Number);
   return (
     <li className={`card schedule-card${s.active ? "" : " finished"}`}>
-      <div className="row">
-        <strong>{s.peptideName}</strong>
-        <span>
-          {s.amount} {s.unit}
+      <div className="vial-top">
+        <MiniDial hour={h + m / 60} muted={!s.active} />
+        <span className="lib-main">
+          <strong>{s.peptideName}</strong>
+          <span className="lib-alias">
+            {describeFrequency(s.frequency)} · {formatTime(s.time)}
+          </span>
+        </span>
+        <span className="vial-left">
+          <b>{s.amount}</b>
+          <span className="cal-label">{s.unit}</span>
         </span>
       </div>
-      <div className="muted small">
-        {describeFrequency(s.frequency)} at {formatTime(s.time)}
-        <br />
-        From {formatDateKey(s.startDate, { month: "short", day: "numeric", year: "numeric" })}
-        {s.endDate && <> to {formatDateKey(s.endDate, { month: "short", day: "numeric", year: "numeric" })}</>}
-        {!s.active && <> · Paused</>}
+
+      <div className="week-row" role="img" aria-label={`This week: due on ${WEEKDAYS.filter((_, d) => isDueOn(s, addDays(monday, (d + 6) % 7))).join(", ") || "no days"}`}>
+        {Array.from({ length: 7 }, (_, i) => {
+          const day = addDays(monday, i);
+          const due = isDueOn(s, day);
+          const state = !due ? "" : takenOn(s, entries, day) ? " on" : day < today ? " miss" : " due";
+          return (
+            <span key={day} className={`week-day${state}${day === today ? " now" : ""}`}>
+              <i />
+              {WEEKDAYS[(i + 1) % 7].slice(0, 1)}
+            </span>
+          );
+        })}
       </div>
-      {s.notes && <p className="small">{s.notes}</p>}
-      <div className="actions">
+
+      <dl className="spec">
+        <div>
+          <dt>{s.active ? "Next" : "Status"}</dt>
+          <dd>{!s.active ? "Paused" : next ? `${next === today ? "Today" : formatDateKey(next, { weekday: "short", month: "short", day: "numeric" })}, ${formatTime(s.time)}` : "None planned"}</dd>
+        </div>
+        <div>
+          <dt>Runs</dt>
+          <dd>
+            from {formatDateKey(s.startDate, { month: "short", day: "numeric", year: "numeric" })}
+            {s.endDate && <> to {formatDateKey(s.endDate, { month: "short", day: "numeric", year: "numeric" })}</>}
+          </dd>
+        </div>
+      </dl>
+      {s.notes && <p className="cal-fine">{s.notes}</p>}
+
+      <div className="card-tools">
         {!isNative && (
-          <button type="button" className="button small" onClick={() => saveFile(fileName, toIcs(s), "text/calendar", { title: `${s.peptideName} schedule` })}>
-            📅 Add to calendar
+          <button type="button" className="pusher" onClick={() => saveFile(fileName, toIcs(s), "text/calendar", { title: `${s.peptideName} schedule` })}>
+            <Icon name="calendar" />
+            Add to calendar
           </button>
         )}
-        <button type="button" className="button secondary small" onClick={() => schedules.update(s.id, { active: !s.active })}>
+        <button type="button" className="pusher" onClick={() => schedules.update(s.id, { active: !s.active })}>
           {s.active ? "Pause" : "Resume"}
         </button>
         <button
           type="button"
-          className="link-button"
+          className="log-del"
+          aria-label={`Delete the ${s.peptideName} schedule`}
           onClick={() => {
             if (confirm(`Delete the ${s.peptideName} schedule? Calendar events you already added need to be removed in your calendar app.`)) schedules.remove(s.id);
           }}
         >
-          Delete
+          <Icon name="trash" />
         </button>
       </div>
     </li>

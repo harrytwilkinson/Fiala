@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { BackHead, Sec } from "../components/Calibre";
 import { BackupError, countRecords, parseBackup, type BackupData, type ParsedBackup } from "../lib/backup";
 import { canShareFiles, exportBackup, requestPersistentStorage, restoreBackup, useLastBackupAt, type PersistState } from "../lib/backupDevice";
 import { useDoseLog } from "../lib/doseLog";
@@ -89,27 +90,15 @@ export function BackupPage() {
 
   return (
     <div className="page">
-      <a className="back" href={href("")}>
-        ← Home
-      </a>
-      <h1>Backup &amp; restore</h1>
-      <p className="muted">
+      <BackHead href={href("")} back="Today" title="Backup &amp; restore" />
+      <p className="cal-p">
         Your log lives only on this device. Save a backup regularly so you can restore it if you clear your browser,
         lose your phone or switch to a new one.
       </p>
 
-      <section className="card">
-        <dl className="stats">
-          <div>
-            <dt>On this device</dt>
-            <dd>{total === 0 ? "Nothing yet" : summary(all)}</dd>
-          </div>
-          <div>
-            <dt>Last backup</dt>
-            <dd>{lastBackupAt ? formatWhen(lastBackupAt) : "Never"}</dd>
-          </div>
-        </dl>
-      </section>
+      <Sec title="On this device" right={<span className="cal-label b">Last backup · {lastBackupAt ? formatWhen(lastBackupAt) : "never"}</span>}>
+        {total === 0 ? <p className="cal-empty">Nothing yet.</p> : <p className="cal-p">{summary(all)}.</p>}
+      </Sec>
 
       <section className="card form">
         <h2>Back up</h2>
@@ -167,9 +156,8 @@ export function BackupPage() {
         )}
       </section>
 
-      <section className="card">
-        <h2>Keeping your data safe</h2>
-        <ul className="small">
+      <Sec title="Keeping your data safe">
+        <ul className="cal-list">
           <li>
             <strong>Add Fiala to your home screen.</strong> Some browsers, including Safari, may clear data
             for websites you haven't opened in a while. Apps on the home screen are kept.
@@ -190,7 +178,7 @@ export function BackupPage() {
             Backups contain your health records. Store them somewhere private. See the <a href="privacy.html">privacy policy</a>.
           </li>
         </ul>
-      </section>
+      </Sec>
     </div>
   );
 }

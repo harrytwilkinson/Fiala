@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { Head, Sec } from "../components/Calibre";
+import { Icon } from "../components/Icon";
 import { TrackerNav } from "../components/TrackerNav";
 import { localDateTimeValue } from "../lib/dates";
 import { useDoseLog } from "../lib/doseLog";
@@ -44,9 +46,9 @@ export function SymptomsPage() {
 
   return (
     <div className="page">
-      <h1>Tracker</h1>
+      <Head label="Tracker" title="Side effects" />
       <TrackerNav current="tracker/symptoms" />
-      <p className="muted small">Note side effects as they happen to spot patterns and show your doctor. This is a journal, not a diagnosis.</p>
+      <p className="cal-fine">Note side effects as they happen to spot patterns and show your doctor. This is a journal, not a diagnosis.</p>
 
       <form className="card form" onSubmit={submit}>
         <div>
@@ -114,8 +116,7 @@ export function SymptomsPage() {
       </form>
 
       {summary.length > 0 && (
-        <section className="card">
-          <h2>Last 30 days</h2>
+        <Sec title="Last 30 days">
           <table className="blend-table">
             <thead>
               <tr>
@@ -134,38 +135,49 @@ export function SymptomsPage() {
               ))}
             </tbody>
           </table>
-        </section>
+        </Sec>
       )}
 
-      <h2>History</h2>
-      <p className="muted small">
+      <div className="cal-sec-h log-h">
+        <h2>History</h2>
+        <i aria-hidden />
+      </div>
+      <p className="cal-fine">
         Saved only on this device. <a href={href("backup")}>Back it up</a> so you don't lose it.
       </p>
-      {list.length === 0 && <p className="muted">Nothing noted yet.</p>}
-      <ul className="list">
-        {list.map((s) => (
-          <li key={s.id} className="card history-item">
-            <div className="row">
-              <strong>{s.symptom}</strong>
-              <span className={s.severity === 3 ? "severity-3" : "muted"}>{SEVERITY_LABEL[s.severity]}</span>
-            </div>
-            <div className="muted small">
-              {new Date(s.at).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
-              {s.relatedTo && <> · {s.relatedTo}</>}
-            </div>
-            {s.notes && <p className="small">{s.notes}</p>}
-            <button
-              type="button"
-              className="link-button"
-              onClick={() => {
-                if (confirm(`Delete this ${s.symptom} note?`)) symptoms.remove(s.id);
-              }}
-            >
-              Delete
-            </button>
-          </li>
-        ))}
-      </ul>
+      {list.length === 0 && <p className="cal-empty">Nothing noted yet.</p>}
+      {list.length > 0 && (
+        <ul className="dose-list">
+          {list.map((s) => (
+            <li key={s.id} className="log-row">
+              <span className={`sevmark lvl-${s.severity}`} role="img" aria-label={SEVERITY_LABEL[s.severity]}>
+                <i />
+                <i />
+                <i />
+              </span>
+              <span className="dose-main">
+                <strong>{s.symptom}</strong>
+                <span>
+                  {new Date(s.at).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+                  {s.relatedTo && <> · {s.relatedTo}</>}
+                </span>
+                {s.notes && <em>{s.notes}</em>}
+              </span>
+              <span className="cal-label b">{SEVERITY_LABEL[s.severity]}</span>
+              <button
+                type="button"
+                className="log-del"
+                aria-label={`Delete this ${s.symptom} note`}
+                onClick={() => {
+                  if (confirm(`Delete this ${s.symptom} note?`)) symptoms.remove(s.id);
+                }}
+              >
+                <Icon name="trash" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

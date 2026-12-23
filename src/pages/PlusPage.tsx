@@ -1,3 +1,5 @@
+import { isNative } from "../lib/platform";
+import { BackHead } from "../components/Calibre";
 import { Icon, type IconName } from "../components/Icon";
 import { useEffect, useState, type FormEvent } from "react";
 import { LicenceError, claimPurchase, hasPlus, plusAvailable, removePlus, unlockWithCode, usePlus } from "../lib/plus";
@@ -62,12 +64,13 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
 
   return (
     <div className="page">
-      <span className="plus-badge">✦ Fiala Plus</span>
-      <h1>{plus ? "Fiala Plus" : "Get more from your log"}</h1>
-      <p className="muted">
+      <BackHead href={href("tracker")} back="Track" label={plus ? "Unlocked" : undefined} title="Fiala Plus" />
+      <p className="cal-p">
         {plus
           ? "Thanks for supporting Fiala. Your Plus features are below."
-          : "A one-off upgrade for reports, insights and spend tracking. No subscription, no account, and your data still never leaves your phone."}
+          : isNative
+            ? "Reports, insights and spend tracking for people who want more from their log. Your data still never leaves your phone."
+            : "A one-off upgrade for reports, insights and spend tracking. No subscription, no account, and your data still never leaves your phone."}
       </p>
 
       {busy && (
@@ -81,21 +84,22 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
         </p>
       )}
 
-      <ul className="list">
+      <ul className="lib-list">
         {FEATURES.map((f) => (
           <li key={f.path}>
-            <a className="card link-card plus-feature" href={href(f.path)}>
+            <a className="lib-row plus-feature" href={href(f.path)}>
               <Icon name={f.icon} className="tile-icon" />
-              <div>
+              <span className="lib-main">
                 <strong>{f.title}</strong>
-                <p className="small">{f.text}</p>
-              </div>
+                <span className="stack-sum">{f.text}</span>
+              </span>
             </a>
           </li>
         ))}
       </ul>
 
-      {!plus && (
+      {/* Website only: the app stores require their own billing for anything unlocked inside an app. */}
+      {!plus && !isNative && (
         <section className="card form">
           {plusAvailable() ? (
             <>

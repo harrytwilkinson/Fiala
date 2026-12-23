@@ -10,7 +10,7 @@ export function NewsList({ items, showPeptides = true }: { items: NewsItem[]; sh
         <li key={item.id} className="news-item">
           <div className="news-meta">
             <span className={`badge news-${item.kind}`}>{KIND_LABEL[item.kind]}</span>
-            {item.label && <span className="muted small">{item.label}</span>}
+            {item.label && <span className="cal-label">{item.label}</span>}
           </div>
           {item.url ? (
             <a className="news-title" href={item.url} target="_blank" rel="noopener noreferrer">
@@ -21,7 +21,7 @@ export function NewsList({ items, showPeptides = true }: { items: NewsItem[]; sh
             <strong className="news-title">{item.title}</strong>
           )}
           {item.summary && <p className="small">{item.summary}</p>}
-          <div className="muted small">
+          <div className="cal-label news-src">
             {item.source} · {formatDateKey(item.date, { day: "numeric", month: "short", year: "numeric" })}
           </div>
           {showPeptides && item.peptides.length > 0 && (
@@ -44,7 +44,7 @@ export function NewsList({ items, showPeptides = true }: { items: NewsItem[]; sh
 
 export function NewsDisclaimer() {
   return (
-    <p className="muted small">
+    <p className="cal-fine">
       Headlines are picked automatically from PubMed, ClinicalTrials.gov and the FDA. They aren't advice or an endorsement.
       Early, lab and animal studies often don't carry over to people.
     </p>

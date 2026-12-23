@@ -1,42 +1,46 @@
 import { useState } from "react";
 import { ConverterNav } from "../components/ConverterNav";
-import { VIAL_GUIDES, vialLabel } from "../data/vialGuides";
+import { Head } from "../components/Calibre";
+import { SequenceSigil } from "../components/Sequence";
+import { SEQUENCES } from "../data/sequences";
+import { VIAL_GUIDES, guidesFor, vialLabel } from "../data/vialGuides";
+import { searchItems } from "../lib/search";
 import { href } from "../lib/router";
+
+const GUIDED = [...new Map(VIAL_GUIDES.map((g) => [g.peptide.id, g.peptide])).values()];
 
 /** Index of vial guides, grouped by peptide. */
 export function VialGuidesPage() {
   const [query, setQuery] = useState("");
-  const q = query.trim().toLowerCase();
-  const byPeptide = new Map<string, typeof VIAL_GUIDES>();
-  for (const g of VIAL_GUIDES) {
-    const haystack = [g.peptide.name, ...g.peptide.aliases].join(" ").toLowerCase();
-    if (q && !haystack.includes(q)) continue;
-    byPeptide.set(g.peptide.id, [...(byPeptide.get(g.peptide.id) ?? []), g]);
-  }
-  const groups = [...byPeptide.values()].sort((a, b) => a[0].peptide.name.localeCompare(b[0].peptide.name));
+  const groups = searchItems(GUIDED, query).map((p) => guidesFor(p.id));
 
   return (
     <div className="page">
-      <h1>Vial guides</h1>
+      <Head label="Converter" title="Vial guides">
+        <div className="cal-count">
+          <b>{VIAL_GUIDES.length}</b>
+          <span className="cal-label">vial sizes</span>
+        </div>
+      </Head>
       <ConverterNav active="guides" />
-      <p className="muted">
+      <p className="cal-p">
         Pick your peptide and the amount on the vial label. Each guide shows how much water to add, what every mark on
         the syringe holds, and how long the vial lasts at your dose.
       </p>
-      <p className="muted small">
-        {new Set(VIAL_GUIDES.map((g) => g.peptide.id)).size} peptides · {VIAL_GUIDES.length} vial sizes
-      </p>
       <input type="search" className="search" placeholder="Search peptides" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search vial guides" />
       {groups.length === 0 && <p className="muted">No guides match. The <a href={href("calculator")}>converter</a> works for any vial.</p>}
-      <ul className="list">
+      <ul className="lib-list">
         {groups.map((guides) => (
-          <li key={guides[0].peptide.id} className="card">
-            <strong>{guides[0].peptide.name}</strong>
-            {guides[0].peptide.aliases.length > 0 && <span className="muted small"> · {guides[0].peptide.aliases.slice(0, 3).join(", ")}</span>}
-            <div className="chips" style={{ marginTop: "0.5rem" }}>
+          <li key={guides[0].peptide.id} className="guide-row">
+            <SequenceSigil sequence={SEQUENCES[guides[0].peptide.id]} />
+            <span className="lib-main">
+              <strong>{guides[0].peptide.name}</strong>
+              <span className="lib-alias">{guides[0].peptide.aliases.join(" · ") || guides[0].peptide.category}</span>
+            </span>
+            <div className="chips">
               {guides.map((g) => (
-                <a key={g.id} className="chip" href={href(`guides/${g.id}`)}>
-                  {vialLabel(g.vialMg)} vial
+                <a key={g.id} className="chip" aria-label={`${g.peptide.name} ${vialLabel(g.vialMg)} vial`} href={href(`guides/${g.id}`)}>
+                  {vialLabel(g.vialMg)}
                 </a>
               ))}
             </div>

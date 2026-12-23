@@ -19,6 +19,7 @@ import { LibraryPage } from "./pages/LibraryPage";
 import { NewsPage } from "./pages/NewsPage";
 import { PeptideDetailPage } from "./pages/PeptideDetailPage";
 import { SchedulesPage } from "./pages/SchedulesPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { StackDetailPage } from "./pages/StackDetailPage";
 import { StacksPage } from "./pages/StacksPage";
 import { findStack } from "./data/stacks";
@@ -48,7 +49,7 @@ export function App() {
   const [section = "", id] = path;
   // Stacks live under the Library tab.
   const tab =
-    section === "stacks" || section === "glossary" ? "library" : section === "plus" ? "tracker" : section === "guides" || section === "mixing" ? "calculator" : section;
+    section === "stacks" || section === "glossary" ? "library" : section === "plus" ? "tracker" : section === "guides" || section === "mixing" ? "calculator" : section === "settings" || section === "backup" ? "" : section;
   // Remount pages when the query changes so prefilled values are applied.
   const key = `${path.join("/")}?${query.toString()}`;
 
@@ -101,6 +102,9 @@ export function App() {
       break;
     case "backup":
       page = <BackupPage />;
+      break;
+    case "settings":
+      page = <SettingsPage />;
       break;
     default:
       page = <HomePage />;
