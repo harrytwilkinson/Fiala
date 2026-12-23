@@ -201,7 +201,7 @@ export function PeptideDetailPage({ peptide }: { peptide: Peptide }) {
 
       <Sec title="Specifications">
         <PeptideSpecs peptide={peptide} />
-        {peptide.id in HALF_LIFE_HOURS && (
+        {__PLUS__ && peptide.id in HALF_LIFE_HOURS && (
           <p className="cal-links">
             <a href={href("plus/levels", { peptide: peptide.id })}>See your estimated level curve ✦</a>
           </p>

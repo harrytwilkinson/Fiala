@@ -247,7 +247,7 @@ function VialForm({ prefill, onDone, canCancel }: { prefill: VialPrefill; onDone
           <input inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} />
           <em>{currency}</em>
         </div>
-        <small className="hint">What you paid for this vial. Fiala Plus turns this into spend and cost-per-dose insights.</small>
+        <small className="hint">What you paid for this vial.{__PLUS__ && " Fiala Plus turns this into spend and cost-per-dose insights."}</small>
       </label>
       <label>
         <span>Notes</span>

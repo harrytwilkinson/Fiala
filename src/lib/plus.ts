@@ -30,8 +30,9 @@ function read(): PlusLicence | null {
   }
 }
 
-let licence = read();
-const listeners = new Set<() => void>();
+// Marked pure so builds without Plus (see __PLUS__) drop this file completely.
+let licence = /* @__PURE__ */ read();
+const listeners = /* @__PURE__ */ new Set<() => void>();
 
 function save(next: PlusLicence | null) {
   licence = next;
@@ -82,7 +83,7 @@ function readTrial(): number | null {
   }
 }
 
-let trialStart = readTrial();
+let trialStart = /* @__PURE__ */ readTrial();
 
 /** Time left on a trial, or null once it's over. */
 export function trialLeft(start: number, now = Date.now()): { daysLeft: number; endsAt: Date } | null {

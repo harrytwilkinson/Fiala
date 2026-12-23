@@ -14,16 +14,10 @@ import { TabBar } from "./components/TabBar";
 const BackupPage = lazyScreen(() => import("./pages/BackupPage").then((m) => m.BackupPage));
 const BodyPage = lazyScreen(() => import("./pages/BodyPage").then((m) => m.BodyPage));
 const ComparePage = lazyScreen(() => import("./pages/ComparePage").then((m) => m.ComparePage));
-const CyclesPage = lazyScreen(() => import("./pages/CyclesPage").then((m) => m.CyclesPage));
 const GlossaryPage = lazyScreen(() => import("./pages/GlossaryPage").then((m) => m.GlossaryPage));
-const InsightsPage = lazyScreen(() => import("./pages/InsightsPage").then((m) => m.InsightsPage));
-const LevelsPage = lazyScreen(() => import("./pages/LevelsPage").then((m) => m.LevelsPage));
 const NewsPage = lazyScreen(() => import("./pages/NewsPage").then((m) => m.NewsPage));
-const PlusPage = lazyScreen(() => import("./pages/PlusPage").then((m) => m.PlusPage));
-const ReportPage = lazyScreen(() => import("./pages/ReportPage").then((m) => m.ReportPage));
 const SchedulesPage = lazyScreen(() => import("./pages/SchedulesPage").then((m) => m.SchedulesPage));
 const SettingsPage = lazyScreen(() => import("./pages/SettingsPage").then((m) => m.SettingsPage));
-const SpendPage = lazyScreen(() => import("./pages/SpendPage").then((m) => m.SpendPage));
 const StackDetailPage = lazyScreen(() => import("./pages/StackDetailPage").then((m) => m.StackDetailPage));
 const StacksPage = lazyScreen(() => import("./pages/StacksPage").then((m) => m.StacksPage));
 const SymptomsPage = lazyScreen(() => import("./pages/SymptomsPage").then((m) => m.SymptomsPage));
@@ -34,8 +28,14 @@ const VialsPage = lazyScreen(() => import("./pages/VialsPage").then((m) => m.Via
 const CalculatorPage = __CONVERTER__ ? lazyScreen(() => import("./pages/CalculatorPage").then((m) => m.CalculatorPage)) : null;
 const VialGuidesPage = __FULL__ ? lazyScreen(() => import("./pages/VialGuidesPage").then((m) => m.VialGuidesPage)) : null;
 const VialGuideRoute = __FULL__ ? lazyScreen(() => import("./pages/VialGuideRoute").then((m) => m.VialGuideRoute)) : null;
-const TitrationPage = __FULL__ ? lazyScreen(() => import("./pages/TitrationPage").then((m) => m.TitrationPage)) : null;
+const TitrationPage = __PLUS__ && __FULL__ ? lazyScreen(() => import("./pages/TitrationPage").then((m) => m.TitrationPage)) : null;
 const MixingPage = __FULL__ ? lazyScreen(() => import("./pages/MixingPage").then((m) => m.MixingPage)) : null;
+const CyclesPage = __PLUS__ ? lazyScreen(() => import("./pages/CyclesPage").then((m) => m.CyclesPage)) : null;
+const InsightsPage = __PLUS__ ? lazyScreen(() => import("./pages/InsightsPage").then((m) => m.InsightsPage)) : null;
+const LevelsPage = __PLUS__ ? lazyScreen(() => import("./pages/LevelsPage").then((m) => m.LevelsPage)) : null;
+const PlusPage = __PLUS__ ? lazyScreen(() => import("./pages/PlusPage").then((m) => m.PlusPage)) : null;
+const ReportPage = __PLUS__ ? lazyScreen(() => import("./pages/ReportPage").then((m) => m.ReportPage)) : null;
+const SpendPage = __PLUS__ ? lazyScreen(() => import("./pages/SpendPage").then((m) => m.SpendPage)) : null;
 
 export function App() {
   const { path, query } = useRoute();
@@ -86,7 +86,13 @@ export function App() {
       break;
     }
     case "plus":
-      page = id === "report" ? <ReportPage /> : id === "insights" ? <InsightsPage /> : id === "spend" ? <SpendPage /> : id === "levels" ? <LevelsPage peptideId={query.get("peptide") ?? undefined} /> : id === "cycles" ? <CyclesPage /> : id === "steps" && TitrationPage ? <TitrationPage /> : <PlusPage sessionId={query.get("session_id") ?? undefined} />;
+      if (id === "report" && ReportPage) page = <ReportPage />;
+      else if (id === "insights" && InsightsPage) page = <InsightsPage />;
+      else if (id === "spend" && SpendPage) page = <SpendPage />;
+      else if (id === "levels" && LevelsPage) page = <LevelsPage peptideId={query.get("peptide") ?? undefined} />;
+      else if (id === "cycles" && CyclesPage) page = <CyclesPage />;
+      else if (id === "steps" && TitrationPage) page = <TitrationPage />;
+      else page = PlusPage ? <PlusPage sessionId={query.get("session_id") ?? undefined} /> : <HomePage />;
       break;
     case "glossary":
       page = <GlossaryPage />;
