@@ -65,4 +65,27 @@ describe("planReminders", () => {
       expect(id).toBeLessThanOrEqual(0x7fffffff);
     }
   });
+
+  it("plans a dose that's more than two weeks away", () => {
+    const monthly: Schedule = { ...weekly, frequency: { kind: "interval", everyDays: 30 }, startDate: "2026-10-04" };
+    const plan = planReminders([monthly], [], at(2026, 10, 5));
+    expect(plan[0].at).toEqual(at(2026, 11, 3, 8, 30));
+    expect(plan).toHaveLength(12); // a year ahead
+  });
+
+  it("keeps a daily dose going for 60 days, and the last one asks for Fiala to be opened", () => {
+    const daily: Schedule = { ...weekly, frequency: { kind: "interval", everyDays: 1 } };
+    const plan = planReminders([daily], [], at(2026, 10, 5));
+    expect(plan).toHaveLength(60);
+    expect(plan[59].at).toEqual(at(2026, 12, 3, 8, 30));
+    expect(plan[59].body).toContain("Open Fiala");
+    expect(plan.slice(0, 59).every((r) => r.body === "BPC-157 · 250 mcg")).toBe(true);
+  });
+
+  it("doesn't ask for Fiala to be opened when nothing follows the last reminder", () => {
+    const ending: Schedule = { ...weekly, frequency: { kind: "interval", everyDays: 1 }, endDate: "2026-12-03" };
+    const plan = planReminders([ending], [], at(2026, 10, 5));
+    expect(plan).toHaveLength(60);
+    expect(plan[59].body).toBe("BPC-157 · 250 mcg");
+  });
 });

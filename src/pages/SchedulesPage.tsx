@@ -7,7 +7,7 @@ import { addDays, formatDateKey, localDateKey, parseDateKey } from "../lib/dates
 import { amountProblem, parseAmount, parseWhole } from "../lib/numbers";
 import { useDoseLog, type DoseEntry, type DoseUnit } from "../lib/doseLog";
 import { saveFile } from "../lib/files";
-import { requestReminderPermission, useReminderPermission, type ReminderPermission } from "../lib/nativeReminders";
+import { allowRemindersOnTime, requestReminderPermission, useReminderPermission, useRemindersOnTime, type ReminderPermission } from "../lib/nativeReminders";
 import { isNative } from "../lib/platform";
 import { WEEKDAYS, describeFrequency, formatTime, isDueOn, schedules, takenOn, toIcs, useSchedules, type Frequency, type Schedule } from "../lib/schedules";
 
@@ -59,9 +59,21 @@ const PERMISSION_TEXT: Record<ReminderPermission, string> = {
 
 function ReminderStatus() {
   const permission = useReminderPermission();
+  const onTime = useRemindersOnTime();
   return (
     <div className={permission === "granted" ? "notice small" : "alert warn"}>
       {PERMISSION_TEXT[permission]}
+      {permission === "granted" && !onTime && (
+        <>
+          {" "}
+          They can arrive up to an hour late on this phone. To get them on time, allow <strong>Alarms &amp; reminders</strong> for Fiala.
+          <div style={{ marginTop: "0.5rem" }}>
+            <button type="button" className="button secondary small" onClick={() => void allowRemindersOnTime()}>
+              Open the setting
+            </button>
+          </div>
+        </>
+      )}
       {permission === "prompt" && (
         <div style={{ marginTop: "0.5rem" }}>
           <button type="button" className="button small" onClick={() => void requestReminderPermission()}>

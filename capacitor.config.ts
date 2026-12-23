@@ -17,6 +17,8 @@ const config: CapacitorConfig = {
     },
     LocalNotifications: {
       iconColor: "#0d9488",
+      // iPhone: show and sound a reminder that arrives while Fiala is open (the default only sets the icon badge).
+      presentationOptions: ["banner", "list", "sound"],
     },
   },
 };
