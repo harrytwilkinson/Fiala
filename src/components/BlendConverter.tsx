@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Sec } from "./Calibre";
 import { BLEND_LABEL_NOTE, STACKS, componentName, findStack } from "../data/stacks";
+import { UNREADABLE_NUMBER, isUnreadable, parseDecimal } from "../lib/decimal";
 import { SYRINGES, calculateBlend, doseForUnits, fmt, toMg, validateBlend, type MassUnit } from "../lib/reconstitution";
 import { href } from "../lib/router";
 import { Icon } from "./Icon";
@@ -42,16 +43,17 @@ export function BlendConverter({ initialStack }: { initialStack?: string }) {
 
   const syringe = SYRINGES.find((s) => s.id === syringeId) ?? SYRINGES[2];
   const input = {
-    components: rows.map((r) => ({ name: r.name, mg: parseFloat(r.mg) })),
-    waterMl: parseFloat(waterMl),
+    components: rows.map((r) => ({ name: r.name, mg: parseDecimal(r.mg) })),
+    waterMl: parseDecimal(waterMl),
     basis: Math.min(basis, rows.length - 1),
-    doseMg: toMg(parseFloat(dose), doseUnit),
+    doseMg: toMg(parseDecimal(dose), doseUnit),
     syringe,
   };
   // Don't nag about the dose until one has been typed.
   const errors = validateBlend(input).filter((e) => dose.trim() || e.field !== "doseMg");
   const result = dose.trim() && errors.length === 0 ? calculateBlend(input) : null;
-  const errorFor = (f: string) => errors.find((e) => e.field === f)?.message;
+  const unreadable: Record<string, boolean> = { components: rows.some((r) => isUnreadable(r.mg)), waterMl: isUnreadable(waterMl), doseMg: isUnreadable(dose) };
+  const errorFor = (f: string) => (unreadable[f] ? UNREADABLE_NUMBER : errors.find((e) => e.field === f)?.message);
   const stack = stackId ? findStack(stackId) : undefined;
   const basisMg = input.components[input.basis]?.mg;
   // An untouched form isn't a mistake, so don't complain about it yet.

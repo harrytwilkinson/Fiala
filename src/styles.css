@@ -512,7 +512,7 @@ a.news-title:hover { text-decoration: underline; }
 .vial-cap { fill: var(--accent); stroke: var(--text); stroke-width: 2; }
 .vial-liquid { fill: var(--brand-1); opacity: 0.85; transition: y 0.5s ease, height 0.5s ease; }
 .vial-liquid.low { fill: #fb923c; }
-.syringe.interactive { cursor: ew-resize; touch-action: none; -webkit-user-select: none; user-select: none; border-radius: 12px; }
+.syringe.interactive { cursor: ew-resize; touch-action: pan-y; -webkit-user-select: none; user-select: none; border-radius: 12px; }
 .syringe.interactive:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .syringe-grip { fill: var(--accent); stroke: var(--surface); stroke-width: 2; filter: drop-shadow(0 0 4px var(--glow)); }
 .syringe-hint { margin-top: -0.4rem; }

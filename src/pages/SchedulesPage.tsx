@@ -3,6 +3,7 @@ import { Head, MiniDial } from "../components/Calibre";
 import { Icon } from "../components/Icon";
 import { PeptideField, choiceId, choiceName, emptyChoice, type PeptideChoice } from "../components/PeptideField";
 import { TrackerNav } from "../components/TrackerNav";
+import { UNREADABLE_NUMBER, isUnreadable, parseDecimal, parseWhole } from "../lib/decimal";
 import { addDays, formatDateKey, localDateKey, parseDateKey } from "../lib/dates";
 import { useDoseLog, type DoseEntry, type DoseUnit } from "../lib/doseLog";
 import { saveFile } from "../lib/files";
@@ -176,12 +177,13 @@ function ScheduleForm({ prefill, onDone, canCancel }: { prefill: { peptide?: str
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const name = choiceName(peptide);
-    const value = parseFloat(amount);
-    const n = parseInt(everyDays, 10);
+    const value = parseDecimal(amount);
+    const n = parseWhole(everyDays);
     if (!name) return setError("Choose a peptide or enter a name.");
+    if (isUnreadable(amount)) return setError(UNREADABLE_NUMBER);
     if (!(value > 0)) return setError("Enter a dose greater than 0.");
     if (kind === "weekly" && days.length === 0) return setError("Pick at least one day.");
-    if (kind === "interval" && !(n > 0)) return setError("Enter how many days apart doses are.");
+    if (kind === "interval" && !(n > 0)) return setError("Enter how many days apart doses are, as a whole number.");
     if (!time) return setError("Enter a time.");
     if (endDate && endDate < startDate) return setError("End date is before the start date.");
     schedules.add({

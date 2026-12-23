@@ -1,3 +1,4 @@
+import { parseDecimal } from "../lib/decimal";
 import { SYRINGES, fmt, marksNote, unitsLabel, unitsText, type MassUnit, type ReconstitutionResult, type Syringe } from "../lib/reconstitution";
 import { Odometer, Thumbwheel } from "./Instrument";
 import { SyringeVisual } from "./SyringeVisual";
@@ -79,7 +80,7 @@ export function DoseField({ label = "Prescribed dose", dose, unit, onDose, onUni
           </span>
         </span>
       </div>
-      <Thumbwheel label={`Prescribed dose in ${unit}`} value={parseFloat(dose)} step={step} min={step} onChange={(v) => onDose(String(Math.round(v * 100) / 100))} />
+      <Thumbwheel label={`Prescribed dose in ${unit}`} value={parseDecimal(dose)} step={step} min={step} onChange={(v) => onDose(String(Math.round(v * 100) / 100))} />
       {error && <p className="error small">{error}</p>}
     </>
   );

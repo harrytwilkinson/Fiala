@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { UNREADABLE_NUMBER, isUnreadable, parseDecimal, parseWhole } from "../lib/decimal";
 import { useSchedules } from "../lib/schedules";
 import { Head, ReserveGauge } from "../components/Calibre";
 import { Icon } from "../components/Icon";
@@ -189,15 +190,16 @@ function VialForm({ prefill, onDone, canCancel }: { prefill: VialPrefill; onDone
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const name = choiceName(peptide);
-    const mg = parseFloat(vialMg);
-    const ml = parseFloat(waterMl);
-    const days = parseInt(discardAfterDays, 10);
+    const mg = parseDecimal(vialMg);
+    const ml = parseDecimal(waterMl);
+    const days = parseWhole(discardAfterDays);
     if (!name) return setError("Choose a peptide or enter a name.");
+    if ([vialMg, waterMl, cost].some(isUnreadable)) return setError(UNREADABLE_NUMBER);
     if (!(mg > 0)) return setError("Enter the amount of peptide in the vial.");
     if (!(ml > 0)) return setError("Enter how much water you added.");
-    if (!(days > 0)) return setError("Enter how many days to keep the vial after mixing.");
+    if (!(days > 0)) return setError("Enter how many days to keep the vial after mixing, as a whole number.");
     if (!mixedOn) return setError("Enter the date you mixed the vial.");
-    const price = cost.trim() ? parseFloat(cost) : undefined;
+    const price = cost.trim() ? parseDecimal(cost) : undefined;
     if (price !== undefined && !(price > 0)) return setError("Enter a cost greater than 0, or leave it blank.");
     vials.add({ peptideId: choiceId(peptide), peptideName: name, vialMg: mg, waterMl: ml, mixedOn, discardAfterDays: days, finished: false, notes: notes.trim() || undefined, cost: price });
     tapFeedback();

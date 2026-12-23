@@ -4,6 +4,7 @@ import { ConverterNav } from "../components/ConverterNav";
 import { Head, Sec } from "../components/Calibre";
 import { Stepper } from "../components/Instrument";
 import { DoseField, Readout } from "../components/Readout";
+import { UNREADABLE_NUMBER, isUnreadable, parseDecimal } from "../lib/decimal";
 import {
   SYRINGES,
   calculate,
@@ -67,16 +68,17 @@ function SingleConverter() {
 
   const syringe = SYRINGES.find((s) => s.id === syringeId) ?? SYRINGES[2];
   const input = {
-    vialMg: parseFloat(vialMg),
-    waterMl: parseFloat(waterMl),
-    doseMg: toMg(parseFloat(dose), doseUnit),
+    vialMg: parseDecimal(vialMg),
+    waterMl: parseDecimal(waterMl),
+    doseMg: toMg(parseDecimal(dose), doseUnit),
     syringe,
   };
   const errors = validate(input);
   const result = errors.length ? null : calculate(input);
-  const errorFor = (f: string) => errors.find((e) => e.field === f)?.message;
+  const typed: Record<string, string> = { vialMg, waterMl, doseMg: dose };
+  const errorFor = (f: string) => (isUnreadable(typed[f]) ? UNREADABLE_NUMBER : errors.find((e) => e.field === f)?.message);
 
-  const target = parseFloat(targetUnits);
+  const target = parseDecimal(targetUnits);
   const suggestedWater =
     Number.isFinite(input.vialMg) && input.vialMg > 0 && input.doseMg > 0 && target > 0
       ? waterForTargetUnits(input.vialMg, input.doseMg, target)

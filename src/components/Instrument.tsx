@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { Icon } from "./Icon";
+import { parseDecimal } from "../lib/decimal";
 
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -36,10 +37,12 @@ interface WheelProps {
 }
 
 const PX_PER_STEP = 7;
+/** How far a finger moves, in px, before it counts as a drag or a scroll rather than a tap. */
+export const TOUCH_SLOP = 6;
 
 /** Knurled thumbwheel: drag sideways (or use the arrow keys) to nudge a number up or down in fixed steps. */
 export function Thumbwheel({ value, step, min, label, onChange }: WheelProps) {
-  const drag = useRef<{ x: number; base: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; base: number; live: boolean } | null>(null);
   const snap = (v: number) => Math.max(min, Math.round(v / step) * step);
   const safe = Number.isFinite(value) ? value : min;
   return (
@@ -52,11 +55,21 @@ export function Thumbwheel({ value, step, min, label, onChange }: WheelProps) {
       aria-valuenow={safe}
       style={{ ["--off" as string]: `${(safe / step) * PX_PER_STEP}px` }}
       onPointerDown={(e: PointerEvent<HTMLDivElement>) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { x: e.clientX, base: safe };
+        if (!e.isPrimary) return;
+        const live = e.pointerType === "mouse"; // a finger may only be starting to scroll the page
+        if (live) e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { x: e.clientX, y: e.clientY, base: safe, live };
       }}
       onPointerMove={(e: PointerEvent<HTMLDivElement>) => {
-        if (!drag.current) return;
+        if (!drag.current || !e.isPrimary) return;
+        if (!drag.current.live) {
+          const dx = Math.abs(e.clientX - drag.current.x);
+          const dy = Math.abs(e.clientY - drag.current.y);
+          if (Math.max(dx, dy) < TOUCH_SLOP) return;
+          if (dx <= dy) return void (drag.current = null); // moving up or down the page: leave the dose alone
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current.live = true;
+        }
         const next = snap(drag.current.base + ((e.clientX - drag.current.x) / PX_PER_STEP) * step);
         if (next !== safe) onChange(next);
       }}
@@ -91,7 +104,7 @@ interface StepperProps {
 
 /** A number you can type or nudge with round minus and plus buttons. */
 export function Stepper({ label, unit, value, onChange, presets, step = 1, min = 0, invalid }: StepperProps) {
-  const n = parseFloat(value);
+  const n = parseDecimal(value);
   const move = (dir: 1 | -1) => {
     const from = Number.isFinite(n) ? n : min;
     let next: number;

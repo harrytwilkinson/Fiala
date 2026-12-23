@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { UNREADABLE_NUMBER, isUnreadable, parseDecimal } from "../lib/decimal";
 import { SYRINGES, calculate, doseForUnits, fmt, toMg, validate, type MassUnit } from "../lib/reconstitution";
 import { href } from "../lib/router";
 import { FREQUENCIES, MIXED_SHELF_DAYS, daysParts, mixRow, vialDuration, vialLabel, waterOptions } from "../lib/vialGuide";
@@ -19,13 +20,13 @@ export function VialSimulator({ peptideId, vialMg }: { peptideId: string; vialMg
   const [frequencyId, setFrequencyId] = useState("daily");
 
   const syringe = SYRINGES.find((s) => s.id === syringeId) ?? SYRINGES[2];
-  const water = parseFloat(waterMl);
-  const doseMg = toMg(parseFloat(dose), doseUnit);
+  const water = parseDecimal(waterMl);
+  const doseMg = toMg(parseDecimal(dose), doseUnit);
   const hasDose = dose.trim() !== "";
   const input = { vialMg, waterMl: water, doseMg, syringe };
   const errors = validate(input).filter((e) => hasDose || e.field !== "doseMg");
-  const waterError = errors.find((e) => e.field === "waterMl")?.message;
-  const doseError = hasDose ? errors.find((e) => e.field === "doseMg")?.message : undefined;
+  const waterError = isUnreadable(waterMl) ? UNREADABLE_NUMBER : errors.find((e) => e.field === "waterMl")?.message;
+  const doseError = isUnreadable(dose) ? UNREADABLE_NUMBER : hasDose ? errors.find((e) => e.field === "doseMg")?.message : undefined;
   const result = hasDose && errors.length === 0 ? calculate(input) : null;
   const frequency = FREQUENCIES.find((f) => f.id === frequencyId) ?? FREQUENCIES[1];
   const duration = result ? vialDuration(vialMg, doseMg, frequency.perDay) : null;

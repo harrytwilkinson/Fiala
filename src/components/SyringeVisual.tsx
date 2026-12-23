@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { UNITS_PER_ML, fmt, marksAround, roundToTick, unitsLabel, unitsText, type Syringe } from "../lib/reconstitution";
+import { TOUCH_SLOP } from "./Instrument";
 
 interface Props {
   syringe: Syringe;
@@ -19,6 +20,8 @@ export function SyringeVisual({ syringe, units, onUnitsChange }: Props) {
   // Draw ticks at 1-unit spacing at most so the 100-unit barrel stays readable.
   const tickStep = Math.max(syringe.tickUnits, capacity > 50 ? 2 : 1);
   const [dragging, setDragging] = useState(false);
+  // Where a finger went down, until it's clear whether it is tapping, dragging along the scale or scrolling the page.
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, ""); // ids with ":" break url(#…) references
   const shown = useTweened(units, !dragging);
 
@@ -68,15 +71,36 @@ export function SyringeVisual({ syringe, units, onUnitsChange }: Props) {
             "aria-valuetext": marks ? `${unitsLabel(units)}, between the ${fmt(marks.below)} and ${fmt(marks.above)} marks` : unitsLabel(units),
             onKeyDown,
             onPointerDown: (e: PointerEvent<SVGSVGElement>) => {
+              if (!e.isPrimary) return;
+              // A finger here may only be starting to scroll the page, so don't touch the dose yet.
+              if (e.pointerType !== "mouse") return void (touch.current = { x: e.clientX, y: e.clientY });
               e.currentTarget.setPointerCapture(e.pointerId);
               setDragging(true);
               fromPointer(e);
             },
             onPointerMove: (e: PointerEvent<SVGSVGElement>) => {
-              if (dragging) fromPointer(e);
+              if (!e.isPrimary) return;
+              if (dragging) return fromPointer(e);
+              if (!touch.current) return;
+              const dx = Math.abs(e.clientX - touch.current.x);
+              const dy = Math.abs(e.clientY - touch.current.y);
+              if (Math.max(dx, dy) < TOUCH_SLOP) return;
+              touch.current = null;
+              if (dx <= dy) return; // moving up or down the page: leave the dose alone
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setDragging(true);
+              fromPointer(e);
             },
-            onPointerUp: () => setDragging(false),
-            onPointerCancel: () => setDragging(false),
+            onPointerUp: (e: PointerEvent<SVGSVGElement>) => {
+              if (!e.isPrimary) return;
+              if (touch.current) fromPointer(e); // a tap: go to that mark
+              touch.current = null;
+              setDragging(false);
+            },
+            onPointerCancel: () => {
+              touch.current = null;
+              setDragging(false);
+            },
           }
         : { role: "img", "aria-label": `Syringe filled to ${unitsText(units)} of ${capacity} units` })}
     >

@@ -3,6 +3,7 @@ import { Figures, Head } from "../components/Calibre";
 import { Icon } from "../components/Icon";
 import { TrackerNav } from "../components/TrackerNav";
 import { WeightChart } from "../components/WeightChart";
+import { UNREADABLE_NUMBER, isUnreadable, parseDecimal } from "../lib/decimal";
 import {
   formatLength,
   formatWeight,
@@ -53,9 +54,10 @@ export function BodyPage() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const w = parseFloat(weight);
-    const extraLb = parseFloat(pounds) || 0;
-    const wc = parseFloat(waist);
+    const w = parseDecimal(weight);
+    const extraLb = parseDecimal(pounds) || 0;
+    const wc = parseDecimal(waist);
+    if ([weight, units.weight === "st" ? pounds : "", waist].some(isUnreadable)) return setError(UNREADABLE_NUMBER);
     let weightKg: number | undefined;
     if (weight.trim()) {
       if (!Number.isFinite(w) || w <= 0) return setError("Enter a weight greater than 0.");

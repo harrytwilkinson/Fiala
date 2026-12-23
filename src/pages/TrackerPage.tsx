@@ -4,6 +4,7 @@ import { Head } from "../components/Calibre";
 import { Icon } from "../components/Icon";
 import { LogTape } from "../components/LogTape";
 import { TrackerNav } from "../components/TrackerNav";
+import { UNREADABLE_NUMBER, isUnreadable, parseDecimal } from "../lib/decimal";
 import { addDays, formatDateKey, localDateKey, localDateTimeValue } from "../lib/dates";
 import { doses, lastSiteFor, siteLastUsed, toCsv, useDoseLog, type DoseEntry, type DoseUnit } from "../lib/doseLog";
 import { SiteMap } from "../components/SiteMap";
@@ -61,8 +62,9 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const value = parseFloat(amount);
+    const value = parseDecimal(amount);
     if (!peptideName) return setError("Choose a peptide or enter a name.");
+    if (isUnreadable(amount)) return setError(UNREADABLE_NUMBER);
     if (!Number.isFinite(value) || value <= 0) return setError("Enter a dose greater than 0.");
     if (unit === "units" && !vialId) return setError("To log in syringe units, pick the vial it came from so the dose can be worked out.");
     doses.add({
