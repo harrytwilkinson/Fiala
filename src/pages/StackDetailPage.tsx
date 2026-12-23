@@ -58,7 +58,7 @@ export function StackDetailPage({ stack }: { stack: Stack }) {
             {stack.exampleVial.contents.map((c) => `${c.mg} mg ${componentName(c.peptideId)}`).join(", ")}
           </p>
           <p className="cal-fine">{BLEND_LABEL_NOTE}</p>
-          {__CONVERTER__ && (
+          {__FULL__ && (
             <a className="button secondary small" href={href("calculator", { blend: stack.id })}>
               Open in the blend converter
             </a>

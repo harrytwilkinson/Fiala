@@ -30,13 +30,12 @@ const SymptomsPage = lazyScreen(() => import("./pages/SymptomsPage").then((m) =>
 const TrackerPage = lazyScreen(() => import("./pages/TrackerPage").then((m) => m.TrackerPage));
 const VialsPage = lazyScreen(() => import("./pages/VialsPage").then((m) => m.VialsPage));
 
-// Compiled out completely in store builds (__CONVERTER__ is a build-time constant).
+// Compiled out completely where a flavour leaves them out (build-time constants, see vite.config.ts).
 const CalculatorPage = __CONVERTER__ ? lazyScreen(() => import("./pages/CalculatorPage").then((m) => m.CalculatorPage)) : null;
-const VialGuidesPage = __CONVERTER__ ? lazyScreen(() => import("./pages/VialGuidesPage").then((m) => m.VialGuidesPage)) : null;
-const VialGuideRoute = __CONVERTER__ ? lazyScreen(() => import("./pages/VialGuideRoute").then((m) => m.VialGuideRoute)) : null;
-// Label dose steps show dose amounts, so they stay out of store builds along with the converter.
-const TitrationPage = __CONVERTER__ ? lazyScreen(() => import("./pages/TitrationPage").then((m) => m.TitrationPage)) : null;
-const MixingPage = __CONVERTER__ ? lazyScreen(() => import("./pages/MixingPage").then((m) => m.MixingPage)) : null;
+const VialGuidesPage = __FULL__ ? lazyScreen(() => import("./pages/VialGuidesPage").then((m) => m.VialGuidesPage)) : null;
+const VialGuideRoute = __FULL__ ? lazyScreen(() => import("./pages/VialGuideRoute").then((m) => m.VialGuideRoute)) : null;
+const TitrationPage = __FULL__ ? lazyScreen(() => import("./pages/TitrationPage").then((m) => m.TitrationPage)) : null;
+const MixingPage = __FULL__ ? lazyScreen(() => import("./pages/MixingPage").then((m) => m.MixingPage)) : null;
 
 export function App() {
   const { path, query } = useRoute();
@@ -71,10 +70,10 @@ export function App() {
       page = __CONVERTER__ && CalculatorPage ? <CalculatorPage blend={query.get("blend") ?? undefined} /> : <HomePage />;
       break;
     case "mixing":
-      page = __CONVERTER__ && MixingPage ? <MixingPage /> : <HomePage />;
+      page = __FULL__ && MixingPage ? <MixingPage /> : <HomePage />;
       break;
     case "guides":
-      if (!__CONVERTER__ || !VialGuidesPage || !VialGuideRoute) page = <HomePage />;
+      if (!__FULL__ || !VialGuidesPage || !VialGuideRoute) page = <HomePage />;
       else page = id ? <VialGuideRoute id={id} /> : <VialGuidesPage />;
       break;
     case "tracker": {

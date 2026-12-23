@@ -38,7 +38,7 @@ function sitePage(path: string): string | null {
   const [section, id] = path.split("/");
   if (path === "") return "";
   // Store builds ship without these pages.
-  if (path === "library/compare" || !__CONVERTER__) return null;
+  if (path === "library/compare" || !__FULL__) return null;
   const folder = { library: "peptides", stacks: "stacks", guides: "vial-guides", glossary: "glossary" }[section];
   return folder ? `${folder}/${id ? `${id}/` : ""}` : null;
 }

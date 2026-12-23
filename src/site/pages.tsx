@@ -124,7 +124,7 @@ function Frame({ tab, children }: { tab?: string; children: ReactNode }) {
             human use. Talk to a qualified healthcare professional before using any peptide.
           </p>
           <p className="cal-links">
-            {__CONVERTER__ && (
+            {__FULL__ && (
               <>
                 <a href={href("library")}>All peptides</a>
                 <a href={href("stacks")}>Stacks</a>
@@ -135,7 +135,7 @@ function Frame({ tab, children }: { tab?: string; children: ReactNode }) {
             <a href={help("support")}>Help</a>
             <a href={help("privacy")}>Privacy</a>
             <a href={help("terms")}>Terms</a>
-            {__CONVERTER__ && SUPPORT_URL && (
+            {__FULL__ && SUPPORT_URL && (
               <a href={SUPPORT_URL} rel="noopener">
                 Support Fiala
               </a>
@@ -477,7 +477,7 @@ export function glossaryPage(): string {
   );
 }
 
-/** Parts of the help text about the converter, which store builds don't have. */
+/** Parts of the help text about the converter, which the fallback store build doesn't have. */
 const helpText = (html: string) => (__CONVERTER__ ? html.replace(/<!--\/?converter-->\n?/g, "") : html.replace(/<!--converter-->[\s\S]*?<!--\/converter-->\n*/g, ""));
 
 const helpPage = (file: string, title: string, label: string, description: string, text: string): string =>

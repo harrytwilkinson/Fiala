@@ -149,7 +149,7 @@ export function PeptideBody({ peptide, named }: { peptide: Peptide; named?: bool
         </Sec>
       )}
 
-      {__CONVERTER__ && guidesFor(peptide.id).length > 0 && (
+      {__FULL__ && guidesFor(peptide.id).length > 0 && (
         <Sec title="Mixing guides">
           <p className="cal-fine">How to mix a {peptide.name} vial and read the syringe at your dose.</p>
           <div className="chips">

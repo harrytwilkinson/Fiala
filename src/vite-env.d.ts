@@ -1,7 +1,13 @@
 /// <reference types="vite/client" />
 
-/** False in store builds (`vite build --mode store`), which omit the dose converter. */
+/** The plain unit converter. False only in the fallback build (`vite build --mode no-converter`). */
 declare const __CONVERTER__: boolean;
+
+/**
+ * Tools tied to named drugs (vial guides, mixing guide, blend converter, dose steps) and the website's own pages.
+ * False in both app store builds (`--mode store` and `--mode no-converter`).
+ */
+declare const __FULL__: boolean;
 
 interface ImportMetaEnv {
   /** Fiala Plus unlock-code public key (hex), set at build time. */

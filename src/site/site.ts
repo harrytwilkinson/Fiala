@@ -80,4 +80,4 @@ if (list && input) startSearch(input, list);
 if (list && chips) startCategories(chips, list);
 
 // Store builds have none of these pages, so the converter's code stays out of them.
-if (__CONVERTER__ && document.querySelector("[data-island]")) void import("./islands").then((m) => m.startIslands(root));
+if (__FULL__ && document.querySelector("[data-island]")) void import("./islands").then((m) => m.startIslands(root));

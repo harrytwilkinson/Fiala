@@ -11,7 +11,7 @@ const FEATURES: { path: string; icon: IconName; title: string; text: string }[] 
   { path: "plus/insights", icon: "chart", title: "Insights", text: "How consistently you've kept to each schedule, your streaks and missed days, and a timeline of doses, side effects and weight together." },
   { path: "plus/levels", icon: "pulse", title: "Level curves", text: "An estimated rise-and-fall curve for each peptide from its half-life and the doses you log, with now marked." },
   { path: "plus/cycles", icon: "chart", title: "Cycle planner", text: "Plan weeks on and weeks off for each peptide on one timeline, and see where cycles overlap." },
-  ...(__CONVERTER__
+  ...(__FULL__
     ? [{ path: "plus/steps", icon: "report" as IconName, title: "Dose steps", text: "See where you are on your prescribed product's official label schedule, and the earliest the label allows a next step." }]
     : []),
   { path: "plus/spend", icon: "coins", title: "Spend tracker", text: "What you spend each month and the cost of each dose, from the vial costs you enter." },

@@ -37,7 +37,7 @@ const items = await news();
 const files = new Map<string, string>(Object.entries(helpPages()));
 
 // Store builds are the app and its help pages only: the rest is for people arriving from a search.
-if (__CONVERTER__) {
+if (__FULL__) {
   files.set("peptides/index.html", libraryIndexPage(PEPTIDES));
   for (const p of PEPTIDES) {
     const latest = items.filter((i) => i.kind !== "fiala" && i.peptides.includes(p.id)).slice(0, NEWS_PER_PAGE);

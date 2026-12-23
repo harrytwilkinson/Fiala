@@ -7,7 +7,7 @@ import { Icon } from "./Icon";
 import { Stepper } from "./Instrument";
 import { DoseField, Readout } from "./Readout";
 
-const PRESETS = STACKS.filter((s) => s.exampleVial);
+const PRESETS = /* @__PURE__ */ STACKS.filter((s) => s.exampleVial); // PURE: dropped from store builds along with the converter below
 
 interface Row {
   name: string;

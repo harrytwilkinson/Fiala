@@ -19,6 +19,18 @@ import { href } from "../lib/router";
 // A general-purpose unit converter: it never suggests a dose and isn't tied to
 // any particular compound. The user enters the dose they've been prescribed.
 export function CalculatorPage({ blend }: { blend?: string }) {
+  // Blends name the peptides in the vial, so store builds have the plain converter alone.
+  return __FULL__ ? (
+    <ConverterWithBlends blend={blend} />
+  ) : (
+    <div className="page">
+      <Head label="Converter" title="Reconstitution" />
+      <SingleConverter />
+    </div>
+  );
+}
+
+function ConverterWithBlends({ blend }: { blend?: string }) {
   const [mode, setMode] = useState<"single" | "blend">(blend ? "blend" : "single");
   return (
     <div className="page">

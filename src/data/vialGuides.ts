@@ -67,7 +67,8 @@ const mgSlug = (mg: number) => String(mg).replace(".", "-");
 
 export const guideId = (peptideId: string, mg: number) => `${peptideId}-${mgSlug(mg)}mg`;
 
-export const VIAL_GUIDES: VialGuide[] = VIAL_GUIDE_SPECS.flatMap((spec) => {
+// PURE: lets store builds, which have no guides, drop this list.
+export const VIAL_GUIDES: VialGuide[] = /* @__PURE__ */ VIAL_GUIDE_SPECS.flatMap((spec) => {
   const peptide = PEPTIDES.find((p) => p.id === spec.peptideId);
   if (!peptide) return [];
   return spec.sizesMg.map((vialMg) => ({ id: guideId(peptide.id, vialMg), peptide, vialMg, note: spec.note }));
