@@ -1,3 +1,4 @@
+import { BackHead, Figures, Sec } from "../components/Calibre";
 import { PlusGate } from "../components/PlusGate";
 import { setCurrency, useCurrency } from "../lib/currency";
 import { addDays, localDateKey } from "../lib/dates";
@@ -9,10 +10,7 @@ import { useVials } from "../lib/vials";
 export function SpendPage() {
   return (
     <div className="page">
-      <a className="back" href={href("plus")}>
-        ← Fiala Plus
-      </a>
-      <h1>Spend</h1>
+      <BackHead href={href("plus")} back="Fiala Plus" title="Spend" />
       <PlusGate feature="Spend tracking">
         <Spend />
       </PlusGate>
@@ -54,26 +52,16 @@ function Spend() {
         </section>
       ) : (
         <>
-          <section className="card">
-            <dl className="stat-row">
-              <div>
-                <dt>This month</dt>
-                <dd>{money(thisMonth)}</dd>
-              </div>
-              <div>
-                <dt>Last 12 months</dt>
-                <dd>{money(year.total)}</dd>
-              </div>
-              <div>
-                <dt>All time</dt>
-                <dd>{money(all.total)}</dd>
-              </div>
-            </dl>
-          </section>
+          <Figures
+            items={[
+              { label: "This month", value: money(thisMonth) },
+              { label: "12 months", value: money(year.total) },
+              { label: "All time", value: money(all.total) },
+            ]}
+          />
 
           {last12.length > 0 && (
-            <section className="card">
-              <h2>By month</h2>
+            <Sec title="By month" panel>
               <ul className="bars">
                 {last12.map((m) => (
                   <li key={m.month}>
@@ -85,11 +73,10 @@ function Spend() {
                   </li>
                 ))}
               </ul>
-            </section>
+            </Sec>
           )}
 
-          <section className="card">
-            <h2>Cost per dose</h2>
+          <Sec title="Cost per dose">
             {all.perDose.length === 0 ? (
               <p className="muted small">Log doses from a costed vial to see what each dose costs.</p>
             ) : (
@@ -113,7 +100,7 @@ function Spend() {
               </table>
             )}
             <p className="muted small">Average from the doses logged against each costed vial.</p>
-          </section>
+          </Sec>
         </>
       )}
     </>

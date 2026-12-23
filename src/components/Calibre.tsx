@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Icon } from "./Icon";
 
 /** Page heading: a small engraved label over a thin display title, with an optional control on the right. */
 export function Head({ label, title, children }: { label: string; title: string; children?: ReactNode }) {
@@ -13,8 +14,24 @@ export function Head({ label, title, children }: { label: string; title: string;
   );
 }
 
-/** Section with an engraved label, a hairline rule and an optional note or control on the right. */
-export function Sec({ title, right, children, className }: { title: string; right?: ReactNode; children: ReactNode; className?: string }) {
+/** Heading for screens reached from another one: a back link, an optional label on the right, then the title. */
+export function BackHead({ href, back, title, label, className }: { href: string; back: string; title: ReactNode; label?: string; className?: string }) {
+  return (
+    <header className={className ? `back-head ${className}` : "back-head"}>
+      <div>
+        <a className="pep-back" href={href}>
+          <Icon name="back" />
+          {back}
+        </a>
+        {label && <span className="cal-label">{label}</span>}
+      </div>
+      <h1>{title}</h1>
+    </header>
+  );
+}
+
+/** Section with an engraved label, a hairline rule and an optional note or control on the right. `panel` puts the content on a raised panel. */
+export function Sec({ title, right, children, className, panel }: { title: ReactNode; right?: ReactNode; children: ReactNode; className?: string; panel?: boolean }) {
   return (
     <section className={className ? `cal-sec ${className}` : "cal-sec"}>
       <div className="cal-sec-h">
@@ -22,8 +39,48 @@ export function Sec({ title, right, children, className }: { title: string; righ
         <i aria-hidden />
         {right}
       </div>
-      {children}
+      {panel ? <div className="panel">{children}</div> : children}
     </section>
+  );
+}
+
+/** Three (or so) figures side by side in one panel. */
+export function Figures({ items }: { items: { label: string; value: ReactNode; unit?: string }[] }) {
+  return (
+    <dl className="stats three" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+      {items.map((i) => (
+        <div key={i.label}>
+          <dt>{i.label}</dt>
+          <dd>
+            {i.value}
+            {i.unit && <i>{i.unit}</i>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** A small 24-hour dial (noon at the top, like the one on Today) with one marker. */
+export function MiniDial({ hour, muted }: { hour: number; muted?: boolean }) {
+  const at = (r: number, deg: number) => {
+    const a = ((deg - 90) * Math.PI) / 180;
+    return [27 + r * Math.cos(a), 27 + r * Math.sin(a)];
+  };
+  const deg = ((hour - 12) / 24) * 360;
+  const [hx, hy] = at(15, deg);
+  return (
+    <svg viewBox="0 0 54 54" className={muted ? "mini-dial muted" : "mini-dial"} aria-hidden="true">
+      <circle cx="27" cy="27" r="25.5" className="mini-face" />
+      {Array.from({ length: 24 }, (_, i) => {
+        const [x1, y1] = at(i % 6 === 0 ? 18.5 : 20.5, i * 15);
+        const [x2, y2] = at(22.5, i * 15);
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={i % 6 === 0 ? "mini-tick major" : "mini-tick"} />;
+      })}
+      <line x1="27" y1="27" x2={hx} y2={hy} className="mini-hand" />
+      <rect x="25" y="6" width="4" height="8" rx="2" transform={`rotate(${deg} 27 27)`} className="mini-baton" />
+      <circle cx="27" cy="27" r="2" className="mini-pin" />
+    </svg>
   );
 }
 

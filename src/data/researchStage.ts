@@ -18,7 +18,6 @@ export const STAGE_LABEL: Record<ResearchStage, string> = {
 const STAGES: Record<string, ResearchStage> = {
   // In clinical trials
   retatrutide: 4,
-  cagrilintide: 4,
   survodutide: 4,
   "thymosin-beta-4": 3,
   "ara-290": 3,

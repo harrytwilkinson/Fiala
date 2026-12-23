@@ -1,4 +1,7 @@
 import { useState, type FormEvent } from "react";
+import { useSchedules } from "../lib/schedules";
+import { Head, ReserveGauge } from "../components/Calibre";
+import { Icon } from "../components/Icon";
 import { useCurrency } from "../lib/currency";
 import { formatMoney } from "../lib/insights";
 import { PeptideField, choiceId, choiceName, emptyChoice, type PeptideChoice } from "../components/PeptideField";
@@ -7,8 +10,7 @@ import { formatDateKey, localDateKey } from "../lib/dates";
 import { useDoseLog } from "../lib/doseLog";
 import { fmt } from "../lib/reconstitution";
 import { href } from "../lib/router";
-import { DEFAULT_DISCARD_DAYS, concentrationMgPerMl, useVials, vialStatus, vials, type Vial, type VialStatus } from "../lib/vials";
-import { DiscardCountdown } from "../components/DoseRing";
+import { DEFAULT_DISCARD_DAYS, concentrationMgPerMl, useVials, vialStatus, vials, type Vial, type VialStatus, runsOutOn } from "../lib/vials";
 import { tapFeedback } from "../lib/haptics";
 
 export interface VialPrefill {
@@ -28,6 +30,7 @@ export function vialAlert(s: VialStatus): { tone: "danger" | "warn"; text: strin
 export function VialsPage({ prefill }: { prefill: VialPrefill }) {
   const allVials = useVials();
   const entries = useDoseLog();
+  const allSchedules = useSchedules();
   const [showForm, setShowForm] = useState(!!(prefill.peptide || prefill.vialMg) || allVials.length === 0);
   const [showFinished, setShowFinished] = useState(false);
 
@@ -36,9 +39,14 @@ export function VialsPage({ prefill }: { prefill: VialPrefill }) {
 
   return (
     <div className="page">
-      <h1>Tracker</h1>
+      <Head label="Tracker" title="Vials">
+        <div className="cal-count">
+          <b>{active.length}</b>
+          <span className="cal-label">active</span>
+        </div>
+      </Head>
       <TrackerNav current="tracker/vials" />
-      <p className="muted small">
+      <p className="cal-fine">
         Keep track of each mixed vial: how much is left (worked out from the doses you log against it) and when to
         throw it away.
       </p>
@@ -47,14 +55,13 @@ export function VialsPage({ prefill }: { prefill: VialPrefill }) {
         <VialForm prefill={prefill} onDone={() => setShowForm(false)} canCancel={allVials.length > 0} />
       ) : (
         <button type="button" className="button" onClick={() => setShowForm(true)}>
-          + Add a mixed vial
+          Add a mixed vial
         </button>
       )}
 
-      {active.length > 0 && <h2>Active vials</h2>}
       <ul className="list">
         {active.map((v) => (
-          <VialCard key={v.id} vial={v} status={vialStatus(v, entries)} />
+          <VialCard key={v.id} vial={v} status={vialStatus(v, entries)} runsOut={runsOutOn(v, vialStatus(v, entries).dosesLeft, allSchedules, entries, localDateKey())} />
         ))}
       </ul>
 
@@ -74,32 +81,39 @@ export function VialsPage({ prefill }: { prefill: VialPrefill }) {
   );
 }
 
-function VialCard({ vial, status }: { vial: Vial; status: VialStatus }) {
+function VialCard({ vial, status, runsOut }: { vial: Vial; status: VialStatus; runsOut?: string }) {
   const currency = useCurrency();
-  const alert = vial.finished ? undefined : vialAlert(status);
+  // The discard date has its own line below, so only repeat an alert when it says something else.
+  const alert = vial.finished || (status.expiringSoon && !status.empty) ? undefined : vialAlert(status);
   const pct = Math.round(status.remainingFraction * 100);
+  const d = status.daysUntilDiscard;
   return (
     <li className={`card vial-card${vial.finished ? " finished" : ""}`}>
-      <div className="row">
-        <strong>{vial.peptideName}</strong>
-        <span className="muted small">
-          {vial.vialMg} mg + {vial.waterMl} mL
+      <div className="vial-top">
+        <span role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${vial.peptideName} remaining`}>
+          <ReserveGauge fraction={status.remainingFraction} low={status.low || status.empty} />
+        </span>
+        <span className="lib-main">
+          <strong>{vial.peptideName}</strong>
+          <span className="lib-alias">
+            {vial.vialMg} mg + {vial.waterMl} mL
+          </span>
+        </span>
+        <span className="vial-left">
+          <b>{status.dosesLeft ?? fmt(status.remainingMg, 2)}</b>
+          <span className="cal-label">{status.dosesLeft !== undefined ? `dose${status.dosesLeft === 1 ? "" : "s"} left` : "mg left"}</span>
         </span>
       </div>
 
-      <div className="meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Peptide remaining">
-        <div className={`meter-fill${status.low || status.empty ? " low" : ""}`} style={{ width: `${pct}%` }} />
-      </div>
-      <div className="row small">
-        <span>
-          <strong>{fmt(status.remainingMg, 3)} mg</strong> left of {vial.vialMg} mg
-        </span>
-        {status.dosesLeft !== undefined && <span className="muted">≈ {status.dosesLeft} doses</span>}
-      </div>
+      {alert && <p className={`alert ${alert.tone}`}>{alert.text}</p>}
 
-      {!vial.finished && <DiscardCountdown daysLeft={status.daysUntilDiscard} totalDays={vial.discardAfterDays} />}
-
-      <dl className="vial-facts small">
+      <dl className="spec">
+        <div>
+          <dt>Remaining</dt>
+          <dd>
+            {fmt(status.remainingMg, 3)} of {vial.vialMg} mg
+          </dd>
+        </div>
         <div>
           <dt>Strength</dt>
           <dd>{fmt(concentrationMgPerMl(vial), 3)} mg/mL</dd>
@@ -107,40 +121,54 @@ function VialCard({ vial, status }: { vial: Vial; status: VialStatus }) {
         <div>
           <dt>Mixed</dt>
           <dd>
-            {formatDateKey(vial.mixedOn)} ({status.daysSinceMixed === 0 ? "today" : `${status.daysSinceMixed} day${status.daysSinceMixed === 1 ? "" : "s"} ago`})
+            {formatDateKey(vial.mixedOn)} · {status.daysSinceMixed === 0 ? "today" : `${status.daysSinceMixed} day${status.daysSinceMixed === 1 ? "" : "s"} ago`}
           </dd>
         </div>
-        <div>
-          <dt>Discard by</dt>
-          <dd>{formatDateKey(status.discardOn)}</dd>
-        </div>
+        {!vial.finished && (
+          <div>
+            <dt>Discard by</dt>
+            <dd className={d < 0 ? "bad" : d <= 3 ? "soon" : undefined}>
+              {formatDateKey(status.discardOn)} · {d < 0 ? "past date" : d === 0 ? "today" : `${d} day${d === 1 ? "" : "s"}`}
+            </dd>
+          </div>
+        )}
+        {!vial.finished && runsOut && (
+          <div>
+            <dt>Runs out</dt>
+            <dd>around {formatDateKey(runsOut)}</dd>
+          </div>
+        )}
         <div>
           <dt>Doses logged</dt>
           <dd>{status.dosesLogged}</dd>
         </div>
+        {vial.cost && (
+          <div>
+            <dt>Cost</dt>
+            <dd>{formatMoney(vial.cost, currency)}</dd>
+          </div>
+        )}
       </dl>
+      {vial.notes && <p className="cal-fine">{vial.notes}</p>}
 
-      {alert && <p className={`alert ${alert.tone}`}>{alert.text}</p>}
-      {vial.notes && <p className="small">{vial.notes}</p>}
-      {vial.cost && <p className="muted small">Cost: {formatMoney(vial.cost, currency)}</p>}
-
-      <div className="actions">
+      <div className="card-tools">
         {!vial.finished && (
-          <a className="button small" href={href("tracker", { peptide: vial.peptideId ?? undefined })}>
+          <a className="pusher on" href={href("tracker", { peptide: vial.peptideId ?? undefined })}>
             Log dose
           </a>
         )}
-        <button type="button" className="button secondary small" onClick={() => vials.update(vial.id, { finished: !vial.finished })}>
-          {vial.finished ? "Reactivate" : "Mark finished"}
+        <button type="button" className="pusher" onClick={() => vials.update(vial.id, { finished: !vial.finished })}>
+          {vial.finished ? "Reactivate" : "Finish"}
         </button>
         <button
           type="button"
-          className="link-button"
+          className="log-del"
+          aria-label={`Delete this ${vial.peptideName} vial`}
           onClick={() => {
             if (confirm(`Delete this ${vial.peptideName} vial? Logged doses are kept.`)) vials.remove(vial.id);
           }}
         >
-          Delete
+          <Icon name="trash" />
         </button>
       </div>
     </li>

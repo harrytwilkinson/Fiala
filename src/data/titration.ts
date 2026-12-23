@@ -26,7 +26,7 @@ export const TITRATION_PRODUCTS: TitrationProduct[] = [
     peptideId: "semaglutide",
     frequency: "weekly",
     steps: [{ mg: 0.25, minWeeks: 4 }, { mg: 0.5, minWeeks: 4 }, { mg: 1, minWeeks: 4 }, { mg: 1.7, minWeeks: 4 }, { mg: 2.4 }],
-    note: "The label raises the dose every 4 weeks to a maintenance dose, and allows delaying a step if side effects aren't tolerated.",
+    note: "The label raises the dose every 4 weeks to a maintenance dose, and allows delaying a step if side effects aren't tolerated. A higher 7.2 mg dose has since been approved for some adults; it isn't shown here yet, so follow your prescriber.",
   },
   {
     id: "ozempic",

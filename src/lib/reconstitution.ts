@@ -41,12 +41,10 @@ export interface ReconstitutionResult {
   /** mcg of peptide in each syringe unit (0.01 mL). */
   mcgPerUnit: number;
   doseVolumeMl: number;
-  /** Exact units to draw; may fall between graduations. */
+  /** Exact units to draw. Always show this one: rounding it to a mark would change the prescribed dose. */
   doseUnits: number;
-  /** doseUnits rounded to the nearest graduation on the chosen syringe. */
-  doseUnitsRounded: number;
-  /** Actual dose delivered if the rounded mark is drawn, in mg. */
-  roundedDoseMg: number;
+  /** The marks either side when doseUnits falls between two on the chosen syringe, otherwise null. */
+  between: { below: number; above: number } | null;
   dosesPerVial: number;
   warnings: string[];
 }
@@ -72,15 +70,28 @@ export function roundToTick(units: number, tickUnits: number): number {
   return Math.round(units / tickUnits) * tickUnits;
 }
 
+/** The marks either side of `units`, or null when it sits on a mark (to within what anyone could see). */
+export function marksAround(units: number, tickUnits: number): { below: number; above: number } | null {
+  if (Math.abs(roundToTick(units, tickUnits) - units) < 0.05) return null;
+  const below = Math.floor(units / tickUnits) * tickUnits;
+  return { below, above: below + tickUnits };
+}
+
+/** Units as shown to people: one decimal, or two for tiny draws. */
+export const unitsText = (units: number): string => fmt(units, units < 1 ? 2 : 1);
+
+/** "1 unit", "5 units", "0.5 units". */
+export const unitsLabel = (units: number): string => `${unitsText(units)} ${unitsText(units) === "1" ? "unit" : "units"}`;
+
 export function calculate(input: ReconstitutionInput): ReconstitutionResult {
   const { vialMg, waterMl, doseMg, syringe } = input;
 
   const concentrationMgPerMl = vialMg / waterMl;
   const doseVolumeMl = doseMg / concentrationMgPerMl;
   const doseUnits = doseVolumeMl * UNITS_PER_ML;
-  const doseUnitsRounded = roundToTick(doseUnits, syringe.tickUnits);
-  const roundedDoseMg = (doseUnitsRounded / UNITS_PER_ML) * concentrationMgPerMl;
+  const mcgPerUnit = (concentrationMgPerMl * 1000) / UNITS_PER_ML;
   const capacityUnits = syringe.capacityMl * UNITS_PER_ML;
+  const between = doseUnits > capacityUnits ? null : marksAround(doseUnits, syringe.tickUnits);
 
   const warnings: string[] = [];
   if (doseUnits > capacityUnits) {
@@ -93,9 +104,20 @@ export function calculate(input: ReconstitutionInput): ReconstitutionResult {
       "Volumes under ~2 units are hard to measure accurately. Consider adding more water to the vial so each dose is a larger, easier-to-read volume.",
     );
   }
-  if (doseUnitsRounded > 0 && Math.abs(doseUnitsRounded - doseUnits) / doseUnits > 0.05) {
+  if (between) {
+    const { below, above } = between;
+    const holds = (mark: number) => `the ${fmt(mark)} mark holds ${fmt(mark * mcgPerUnit, 1)} mcg`;
+    const where =
+      below > 0
+        ? `${unitsLabel(doseUnits)} falls between two marks on this syringe: ${holds(below)} and ${holds(above)}.`
+        : `${unitsLabel(doseUnits)} is below the first mark on this syringe: ${holds(above)}.`;
+    const better = SYRINGES.find((s) => s.capacityMl * UNITS_PER_ML >= doseUnits && !marksAround(doseUnits, s.tickUnits));
     warnings.push(
-      `The exact volume falls between syringe markings. Drawing to ${fmt(doseUnitsRounded)} units delivers ${fmt(roundedDoseMg * 1000)} mcg instead of ${fmt(doseMg * 1000)} mcg.`,
+      `${where} ${
+        better
+          ? `A ${better.label} syringe has a mark at ${unitsText(doseUnits)}.`
+          : "A different amount of water can put your dose on a mark."
+      }`,
     );
   }
   if (waterMl > 10) {
@@ -104,11 +126,10 @@ export function calculate(input: ReconstitutionInput): ReconstitutionResult {
 
   return {
     concentrationMgPerMl,
-    mcgPerUnit: (concentrationMgPerMl * 1000) / UNITS_PER_ML,
+    mcgPerUnit,
     doseVolumeMl,
     doseUnits,
-    doseUnitsRounded,
-    roundedDoseMg,
+    between,
     dosesPerVial: vialMg / doseMg,
     warnings,
   };
@@ -126,7 +147,7 @@ export function waterForTargetUnits(vialMg: number, doseMg: number, targetUnits:
 export function doseForUnits(units: number, vialMg: number, waterMl: number, unit: MassUnit): string {
   const mg = (units / UNITS_PER_ML) * (vialMg / waterMl);
   const value = unit === "mcg" ? mg * 1000 : mg;
-  const decimals = unit === "mcg" ? (value >= 100 ? 0 : 1) : 3;
+  const decimals = unit === "mcg" ? 1 : 4; // fine enough that a dose picked at a mark converts back to that mark
   return String(Number(value.toFixed(decimals)));
 }
 
@@ -156,7 +177,7 @@ export interface BlendInput {
 export interface BlendResult {
   /** The single-peptide result for the basis component (units to draw, warnings…). */
   basis: ReconstitutionResult;
-  /** What the rounded draw delivers of every component, in mg. */
+  /** What the draw delivers of every component, in mg. */
   perDraw: { name: string; mg: number; mgPerMl: number }[];
 }
 
@@ -183,7 +204,7 @@ export function validateBlend(input: BlendInput): BlendError[] {
 export function calculateBlend(input: BlendInput): BlendResult {
   const { components, waterMl, basis: i, doseMg, syringe } = input;
   const basis = calculate({ vialMg: components[i].mg, waterMl, doseMg, syringe });
-  const drawMl = basis.doseUnitsRounded / UNITS_PER_ML;
+  const drawMl = basis.doseVolumeMl;
   return {
     basis,
     perDraw: components.map((c) => ({ name: c.name.trim(), mgPerMl: c.mg / waterMl, mg: (c.mg / waterMl) * drawMl })),

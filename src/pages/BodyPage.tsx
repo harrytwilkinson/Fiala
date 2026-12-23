@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { Figures, Head } from "../components/Calibre";
+import { Icon } from "../components/Icon";
 import { TrackerNav } from "../components/TrackerNav";
 import { WeightChart } from "../components/WeightChart";
 import {
@@ -78,43 +80,31 @@ export function BodyPage() {
 
   return (
     <div className="page">
-      <h1>Tracker</h1>
-      <TrackerNav current="tracker/body" />
-
-      <div className="row">
-        <h2>Weight</h2>
+      <Head label="Tracker" title="Body">
         <div className="segmented" role="group" aria-label="Weight unit">
           {(["kg", "lb", "st"] as const).map((u) => (
-            <button type="button" key={u} className={units.weight === u ? "active" : ""} onClick={() => setBodyUnits({ weight: u })}>
-              {u === "st" ? "st & lb" : u}
+            <button type="button" key={u} className={units.weight === u ? "active" : ""} aria-pressed={units.weight === u} onClick={() => setBodyUnits({ weight: u })}>
+              {u}
             </button>
           ))}
         </div>
-      </div>
+      </Head>
+      <TrackerNav current="tracker/body" />
 
       {summary ? (
-        <section className="card">
-          <dl className="stat-row">
-            <div>
-              <dt>Latest</dt>
-              <dd>{formatWeight(summary.latest.kg, units.weight)}</dd>
-            </div>
-            <div>
-              <dt>Since first entry</dt>
-              <dd>{formatWeightChange(summary.sinceStart, units.weight)}</dd>
-            </div>
-            <div>
-              <dt>Last 4 weeks</dt>
-              <dd>{summary.last4Weeks === undefined ? "—" : formatWeightChange(summary.last4Weeks, units.weight)}</dd>
-            </div>
-          </dl>
-        </section>
+        <Figures
+          items={[
+            { label: "Latest", value: formatWeight(summary.latest.kg, units.weight) },
+            { label: "Since start", value: formatWeightChange(summary.sinceStart, units.weight) },
+            { label: "4 weeks", value: summary.last4Weeks === undefined ? "–" : formatWeightChange(summary.last4Weeks, units.weight) },
+          ]}
+        />
       ) : (
         <p className="muted">Add your weight below to start a chart. Weekly, at the same time of day, works well.</p>
       )}
 
       {series.length >= 2 && (
-        <section className="card">
+        <section className="readout scope chart-panel">
           <div className="chips" role="group" aria-label="Time range">
             {RANGES.map((r) => (
               <button type="button" key={r.value} className={range === r.value ? "chip active" : "chip"} aria-pressed={range === r.value} onClick={() => setRange(r.value)}>
@@ -143,8 +133,11 @@ export function BodyPage() {
         </section>
       )}
 
-      <form className="card form" onSubmit={submit}>
+      <div className="cal-sec-h log-h">
         <h2>Add a measurement</h2>
+        <i aria-hidden />
+      </div>
+      <form className="card form" onSubmit={submit}>
         <label>
           <span>Date</span>
           <input type="date" value={date} max={localDateKey()} onChange={(e) => setDate(e.target.value)} />
@@ -193,33 +186,38 @@ export function BodyPage() {
         </button>
       </form>
 
-      <h2>History</h2>
-      <p className="muted small">
+      <div className="cal-sec-h log-h">
+        <h2>History</h2>
+        <i aria-hidden />
+      </div>
+      <p className="cal-fine">
         Saved only on this device. <a href={href("backup")}>Back it up</a> so you don't lose it.
       </p>
-      {list.length === 0 && <p className="muted">No measurements yet.</p>}
-      <ul className="list">
-        {list.map((m) => (
-          <li key={m.id} className="card history-item">
-            <div className="row">
-              <strong>{formatDateKey(m.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</strong>
-              <span>
-                {[m.weightKg && formatWeight(m.weightKg, units.weight), m.waistCm && `waist ${formatLength(m.waistCm, units.length)}`].filter(Boolean).join(" · ")}
+      {list.length === 0 && <p className="cal-empty">No measurements yet.</p>}
+      {list.length > 0 && (
+        <ul className="dose-list">
+          {list.map((m) => (
+            <li key={m.id} className="log-row">
+              <span className="dose-main">
+                <strong>{formatDateKey(m.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</strong>
+                {m.waistCm && <span>Waist {formatLength(m.waistCm, units.length)}</span>}
+                {m.notes && <em>{m.notes}</em>}
               </span>
-            </div>
-            {m.notes && <p className="small">{m.notes}</p>}
-            <button
-              type="button"
-              className="link-button"
-              onClick={() => {
-                if (confirm("Delete this measurement?")) measurements.remove(m.id);
-              }}
-            >
-              Delete
-            </button>
-          </li>
-        ))}
-      </ul>
+              {m.weightKg && <b className="log-amt">{formatWeight(m.weightKg, units.weight)}</b>}
+              <button
+                type="button"
+                className="log-del"
+                aria-label={`Delete the measurement from ${formatDateKey(m.date)}`}
+                onClick={() => {
+                  if (confirm("Delete this measurement?")) measurements.remove(m.id);
+                }}
+              >
+                <Icon name="trash" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { Head } from "../components/Calibre";
 import { ConverterNav } from "../components/ConverterNav";
 import { href } from "../lib/router";
 
@@ -97,9 +98,9 @@ export function MixingPage() {
 
   return (
     <div className="page">
-      <h1>How to mix a vial</h1>
+      <Head label="Converter" title="How to mix" />
       <ConverterNav active="mixing" />
-      <p className="notice small">A general guide. Follow any instructions from your prescriber, pharmacist or the product itself first.</p>
+      <p className="cal-fine">A general guide. Follow any instructions from your prescriber, pharmacist or the product itself first.</p>
 
       <section className="card mix-card" aria-live="polite">
         <div className="mix-progress" aria-hidden>

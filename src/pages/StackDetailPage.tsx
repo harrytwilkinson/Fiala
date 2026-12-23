@@ -1,39 +1,51 @@
+import { BackHead, Sec } from "../components/Calibre";
 import { BLEND_LABEL_NOTE, componentName, type Stack } from "../data/stacks";
 import { findPeptide } from "../data/peptides";
+import { SequenceSigil } from "../components/Sequence";
+import { SEQUENCES } from "../data/sequences";
 import { href } from "../lib/router";
 import { StackBadges } from "./StacksPage";
 
 export function StackDetailPage({ stack }: { stack: Stack }) {
   return (
     <div className="page">
-      <a className="back" href={href("stacks")}>
-        ← Stacks &amp; blends
-      </a>
-      <h1>{stack.name}</h1>
-      {stack.aliases.length > 0 && <p className="muted">Also known as {stack.aliases.join(", ")}</p>}
+      <BackHead href={href("stacks")} back="Stacks &amp; blends" title={<>{stack.name}</>} />
+      {stack.aliases.length > 0 && <p className="cal-fine">Also known as {stack.aliases.join(", ")}</p>}
       <div className="row wrap">
         <StackBadges stack={stack} />
       </div>
       <p className="lead">{stack.summary}</p>
 
-      <section className="card">
-        <h2>What's in it</h2>
-        <ul className="list component-list">
+      <Sec title="What's in it">
+        <ul className="lib-list">
           {stack.components.map((c) => {
             const p = findPeptide(c.peptideId);
+            const body = (
+              <>
+                <SequenceSigil sequence={SEQUENCES[c.peptideId]} />
+                <span className="lib-main">
+                  <strong>{p?.name ?? c.peptideId}</strong>
+                  <span className="lib-alias">{c.role}</span>
+                </span>
+              </>
+            );
             return (
               <li key={c.peptideId}>
-                {p ? <a href={href(`library/${p.id}`)}>{p.name}</a> : <strong>{c.peptideId}</strong>}
-                <span className="muted small"> · {c.role}</span>
+                {p ? (
+                  <a className="lib-row" href={href(`library/${p.id}`)}>
+                    {body}
+                  </a>
+                ) : (
+                  <span className="lib-row">{body}</span>
+                )}
               </li>
             );
           })}
         </ul>
-      </section>
+      </Sec>
 
       {stack.exampleVial && (
-        <section className="card">
-          <h2>Typical vial label</h2>
+        <Sec title="Typical vial label">
           <p>
             {stack.exampleVial.totalMg} mg:{" "}
             {stack.exampleVial.contents.map((c) => `${c.mg} mg ${componentName(c.peptideId)}`).join(", ")}
@@ -44,34 +56,30 @@ export function StackDetailPage({ stack }: { stack: Stack }) {
               Open in the blend converter
             </a>
           )}
-        </section>
+        </Sec>
       )}
 
-      <section className="card">
-        <h2>Why people combine them</h2>
+      <Sec title="Why people combine them">
         <p>{stack.whyCombined}</p>
-      </section>
+      </Sec>
 
-      <section className="card">
-        <h2>Strength of evidence</h2>
+      <Sec title="Strength of evidence">
         <p>{stack.evidence}</p>
-      </section>
+      </Sec>
 
-      <section className="card">
-        <h2>Risks</h2>
+      <Sec title="Risks">
         <ul>
           {stack.risks.map((r) => (
             <li key={r}>{r}</li>
           ))}
         </ul>
-      </section>
+      </Sec>
 
-      <section className="card">
-        <h2>Regulatory status</h2>
+      <Sec title="Regulatory status">
         <p>{stack.regulatory}</p>
-      </section>
+      </Sec>
 
-      <div className="actions">
+      <div className="cal-cta">
         <a className="button" href={href("tracker", { peptide: `stack:${stack.id}` })}>
           Log a dose
         </a>

@@ -176,20 +176,20 @@ export const STACKS: Stack[] = [
   },
   {
     id: "cagrisema",
-    name: "CagriSema",
-    aliases: ["Cagrilintide + semaglutide"],
+    name: "Glemway (CagriSema)",
+    aliases: ["CagriSema", "Cagrilintide + semaglutide"],
     kind: "combination",
-    status: { label: "In clinical trials", tone: "investigational" },
-    summary: "Novo Nordisk's experimental once-weekly combination of an amylin analogue and semaglutide for obesity.",
+    status: { label: "FDA-approved drug", tone: "approved" },
+    summary: "Novo Nordisk's once-weekly combination of an amylin analogue and semaglutide for weight management, approved in the US in December 2026.",
     components: [
       { peptideId: "cagrilintide", role: "Amylin analogue: fullness" },
       { peptideId: "semaglutide", role: "GLP-1 agonist: appetite and blood sugar" },
     ],
     whyCombined:
-      "Amylin and GLP-1 reduce appetite through different signals in the brain, so combining them aims for more weight loss than either alone. Unlike seller-made blends, it is a single medicine being developed and tested in large trials.",
+      "Amylin and GLP-1 reduce appetite through different signals in the brain, so combining them aims for more weight loss than either alone. Unlike seller-made blends, it is a single prescription medicine that was tested in large trials.",
     evidence:
-      "Moderate and growing: phase 3 trials (the REDEFINE programme) reported more weight loss than semaglutide alone.",
-    regulatory: "Not yet approved; under regulatory review or in late-stage trials depending on the country.",
+      "Strong: phase 3 trials (the REDEFINE programme) reported more weight loss than semaglutide alone.",
+    regulatory: "FDA-approved on 17 December 2026 as Glemway. Approval in other countries may differ. Mixing separate vials is not the same as the approved medicine.",
     risks: [
       "Nausea, vomiting, diarrhoea and constipation (common)",
       "The same warnings as semaglutide (see its library page)",

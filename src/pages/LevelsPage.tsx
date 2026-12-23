@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BackHead } from "../components/Calibre";
 import { PlusGate } from "../components/PlusGate";
 import { findPeptide } from "../data/peptides";
 import { useDoseLog } from "../lib/doseLog";
@@ -9,10 +10,7 @@ import { useVials } from "../lib/vials";
 export function LevelsPage({ peptideId }: { peptideId?: string }) {
   return (
     <div className="page">
-      <a className="back" href={href("plus")}>
-        ← Fiala Plus
-      </a>
-      <h1>Level curves</h1>
+      <BackHead href={href("plus")} back="Fiala Plus" title="Level curves" />
       <PlusGate feature="Level curves">
         <Levels initial={peptideId} />
       </PlusGate>
@@ -49,7 +47,7 @@ function Levels({ initial }: { initial?: string }) {
 
   return (
     <>
-      <p className="notice small">
+      <p className="cal-fine">
         An estimate from the published half-life and the doses you've logged. It isn't a blood test: real levels vary with
         body size, kidney function, injection site and more.
       </p>
@@ -64,28 +62,31 @@ function Levels({ initial }: { initial?: string }) {
         </div>
       )}
 
-      <section className="card">
-        <div className="row">
-          <h2>{peptide.name}</h2>
-          <span className="muted small">Half-life: {peptide.halfLife.toLowerCase()}</span>
+      <section className="readout scope">
+        <div className="readout-row">
+          <span className="cal-label b">{peptide.name} · estimate</span>
+          <span className="cal-label lume">{Math.round(curve.nowFraction * 100)}% of peak now</span>
         </div>
         <LevelChart curve={curve} doses={points.map((p) => p.atMs)} />
-        <dl className="stats">
+        <dl className="stats three flat two-up">
           <div>
-            <dt>Now</dt>
-            <dd>{Math.round(curve.nowFraction * 100)}% of peak</dd>
+            <dt>Half-life</dt>
+            <dd className="text">{peptide.halfLife}</dd>
           </div>
           <div>
             <dt>Since last dose</dt>
-            <dd>{hoursSince === undefined ? "—" : `${(hoursSince / halfLife).toFixed(1)} half-lives`}</dd>
+            <dd>
+              {hoursSince === undefined ? "–" : (hoursSince / halfLife).toFixed(1)}
+              <i>half-lives</i>
+            </dd>
           </div>
         </dl>
-        <p className="muted small">
-          The solid line is the estimate so far; the dashed line shows how it would fall with no further doses. Dots mark
-          your logged doses.
-          {skipped > 0 && ` ${skipped} dose${skipped === 1 ? " was" : "s were"} logged in syringe units without a vial, so ${skipped === 1 ? "it isn't" : "they aren't"} included.`}
-        </p>
       </section>
+      <p className="cal-fine">
+        The solid line is the estimate so far; the dashed line shows how it would fall with no further doses. Dots mark
+        your logged doses.
+        {skipped > 0 && ` ${skipped} dose${skipped === 1 ? " was" : "s were"} logged in syringe units without a vial, so ${skipped === 1 ? "it isn't" : "they aren't"} included.`}
+      </p>
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BackHead } from "../components/Calibre";
 import { PlusGate } from "../components/PlusGate";
 import { WeightChart } from "../components/WeightChart";
 import { formatLength, formatWeight, formatWeightChange, useBodyUnits, useMeasurements, weightSeries } from "../lib/body";
@@ -20,10 +21,7 @@ const PERIODS = [
 export function ReportPage() {
   return (
     <div className="page">
-      <a className="back no-print" href={href("plus")}>
-        ← Fiala Plus
-      </a>
-      <h1 className="no-print">Clinician report</h1>
+      <BackHead href={href("plus")} back="Fiala Plus" title="Clinician report" className="no-print" />
       <PlusGate feature="The clinician report">
         <Report />
       </PlusGate>

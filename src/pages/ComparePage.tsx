@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { SequenceBeads, StageMeter } from "../components/Sequence";
+import { BackHead } from "../components/Calibre";
+import { SequenceBeads, SequenceSigil, StageMeter } from "../components/Sequence";
 import { CATEGORIES, PEPTIDES, findPeptide, type Peptide } from "../data/peptides";
 import { researchStage } from "../data/researchStage";
 import { SEQUENCES } from "../data/sequences";
@@ -57,11 +58,7 @@ export function ComparePage({ a, b }: { a?: string; b?: string }) {
 
   return (
     <div className="page">
-      <a className="back" href={href("library")}>
-        ← Library
-      </a>
-      <h1>Compare peptides</h1>
-      <p className="muted">Pick two peptides to see them side by side.</p>
+      <BackHead href={href("library")} back="Library" title="Compare" label="Side by side" />
 
       <div className="compare-pick">
         <PeptideSelect label="First peptide" value={left} onChange={setLeft} />
@@ -75,6 +72,7 @@ export function ComparePage({ a, b }: { a?: string; b?: string }) {
         <div className="compare-row compare-head">
           {pair.map((p, i) => (
             <a key={i} href={href(`library/${p.id}`)} className="compare-name">
+              <SequenceSigil sequence={SEQUENCES[p.id]} />
               {p.name}
             </a>
           ))}

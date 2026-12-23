@@ -1,4 +1,6 @@
 import { useRef, useState, type FormEvent, type PointerEvent } from "react";
+import { Icon } from "../components/Icon";
+import { BackHead } from "../components/Calibre";
 import { PeptideField, choiceId, choiceName, emptyChoice } from "../components/PeptideField";
 import { PlusGate } from "../components/PlusGate";
 import { cycleState, cycles, onPeriods, overlapCounts, useCycles, type Cycle } from "../lib/cycles";
@@ -10,10 +12,7 @@ const WEEKS_SHOWN = 26;
 export function CyclesPage() {
   return (
     <div className="page">
-      <a className="back" href={href("plus")}>
-        ← Fiala Plus
-      </a>
-      <h1>Cycle planner</h1>
+      <BackHead href={href("plus")} back="Fiala Plus" title="Cycle planner" />
       <PlusGate feature="The cycle planner">
         <Cycles />
       </PlusGate>
@@ -35,7 +34,7 @@ function Cycles() {
 
   return (
     <>
-      <p className="muted small">
+      <p className="cal-fine">
         Plan weeks on and weeks off for each peptide and see where they overlap. Drag a row sideways to move it by whole weeks.
         Plans don't log doses or set reminders.
       </p>
@@ -87,7 +86,7 @@ function Timeline({ all, from, today }: { all: Cycle[]; from: string; today: str
   }
 
   return (
-    <section className="card cycle-card">
+    <section className="readout cycle-card">
       <svg
         ref={svg}
         className="cycle-timeline"
@@ -163,7 +162,7 @@ function CycleCard({ cycle, today }: { cycle: Cycle; today: string }) {
   const s = cycleState(cycle, today);
   const last = s.state === "done" ? formatDateKey(addDays(s.until, -1)) : formatDateKey(s.until, { weekday: "short", month: "short", day: "numeric" });
   return (
-    <li className="card">
+    <li className="card cycle-item">
       <div className="row">
         <strong>{cycle.peptideName}</strong>
         <span className={`badge cycle-${s.state}`}>
@@ -177,12 +176,13 @@ function CycleCard({ cycle, today }: { cycle: Cycle; today: string }) {
       </p>
       <button
         type="button"
-        className="link-button"
+        className="log-del corner"
+        aria-label={`Delete the ${cycle.peptideName} cycle plan`}
         onClick={() => {
           if (confirm(`Delete the ${cycle.peptideName} cycle plan?`)) cycles.remove(cycle.id);
         }}
       >
-        Delete
+        <Icon name="trash" />
       </button>
     </li>
   );

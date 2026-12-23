@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Head } from "../components/Calibre";
 import { NewsDisclaimer, NewsList } from "../components/NewsList";
 import { findPeptide } from "../data/peptides";
 import { filterNews, useFollowing, useNews, type NewsFilter } from "../lib/news";
@@ -26,12 +27,11 @@ export function NewsPage({ peptideId }: { peptideId?: string }) {
 
   return (
     <div className="page">
-      <div className="row">
-        <h1>News</h1>
-        <button type="button" className="button secondary small" onClick={() => void refresh()} disabled={status === "loading"}>
+      <Head label="News" title="Bulletin">
+        <button type="button" className="pusher" onClick={() => void refresh()} disabled={status === "loading"}>
           {status === "loading" ? "Updating…" : "Refresh"}
         </button>
-      </div>
+      </Head>
       <NewsDisclaimer />
 
       {peptide && (
@@ -88,7 +88,7 @@ export function NewsPage({ peptideId }: { peptideId?: string }) {
       )}
 
       {fetchedAt && (
-        <p className="muted small">
+        <p className="cal-fine">
           Checked {new Date(fetchedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}. The feed
           updates once a day.
         </p>

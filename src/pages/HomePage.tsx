@@ -6,7 +6,6 @@ import { backupIsDue } from "../lib/backup";
 import { useLastBackupAt } from "../lib/backupDevice";
 import { addDays, formatDateKey, localDateKey } from "../lib/dates";
 import { doses, useDoseLog } from "../lib/doseLog";
-import { replayOnboarding } from "../lib/onboarding";
 import { isNative } from "../lib/platform";
 import { SUPPORT_URL } from "../lib/site";
 import { href, navigate } from "../lib/router";
@@ -17,6 +16,29 @@ import { vialAlert } from "./VialsPage";
 import { tapFeedback } from "../lib/haptics";
 
 const UPCOMING_DAYS = 6;
+
+interface UpcomingDays {
+  from: string;
+  to: string;
+  items: Schedule[];
+}
+
+/** The next few days with something due. Neighbouring days with exactly the same doses are shown once, as a range. */
+function upcomingDays(all: Schedule[], today: string): UpcomingDays[] {
+  const out: UpcomingDays[] = [];
+  for (let i = 1; i <= UPCOMING_DAYS; i++) {
+    const day = addDays(today, i);
+    const items = all.filter((s) => isDueOn(s, day)).sort((a, b) => a.time.localeCompare(b.time));
+    if (items.length === 0) continue;
+    const last = out[out.length - 1];
+    const same = last && last.to === addDays(day, -1) && last.items.map((s) => s.id).join() === items.map((s) => s.id).join();
+    if (same) last.to = day;
+    else out.push({ from: day, to: day, items });
+  }
+  return out;
+}
+
+const dayName = (day: string) => formatDateKey(day, { weekday: "short", month: "short", day: "numeric" });
 
 export function HomePage() {
   const entries = useDoseLog();
@@ -31,9 +53,7 @@ export function HomePage() {
   }, []);
 
   const dueToday = allSchedules.filter((s) => isDueOn(s, today)).sort((a, b) => a.time.localeCompare(b.time));
-  const upcoming = Array.from({ length: UPCOMING_DAYS }, (_, i) => addDays(today, i + 1))
-    .map((day) => ({ day, items: allSchedules.filter((s) => isDueOn(s, day)).sort((a, b) => a.time.localeCompare(b.time)) }))
-    .filter((d) => d.items.length > 0);
+  const upcoming = upcomingDays(allSchedules, today);
   const alerts = allVials
     .filter((v) => !v.finished)
     .map((v) => ({ vial: v, alert: vialAlert(vialStatus(v, entries, today)) }))
@@ -49,10 +69,18 @@ export function HomePage() {
   const lastBackupAt = useLastBackupAt();
   const showBackupNudge = backupIsDue(lastBackupAt, entries.length + allVials.length + allSchedules.length > 0, today);
 
+  // A tap on Log is easy to do by accident, so offer to take it back for a few seconds.
+  const [justLogged, setJustLogged] = useState<{ id: string; name: string } | null>(null);
+  useEffect(() => {
+    if (!justLogged) return;
+    const id = window.setTimeout(() => setJustLogged(null), 7000);
+    return () => clearTimeout(id);
+  }, [justLogged]);
+
   const markTaken = (s: Schedule) => {
     const vial = defaultVialFor(vials.get(), s.peptideName);
     if (s.unit === "units" && !vial) return navigate("tracker", { schedule: s.id });
-    doses.add({
+    const added = doses.add({
       peptideId: s.peptideId,
       peptideName: s.peptideName,
       amount: s.amount,
@@ -62,6 +90,7 @@ export function HomePage() {
       scheduleId: s.id,
     });
     tapFeedback("success");
+    setJustLogged({ id: added.id, name: s.peptideName });
   };
 
   const todayItems = dueToday.map((s) => ({ s, taken: takenOn(s, entries, today) }));
@@ -221,11 +250,17 @@ export function HomePage() {
 
       {upcoming.length > 0 && (
         <Sec title="Coming up">
-          <dl className="spec">
-            {upcoming.map(({ day, items }) => (
-              <div key={day}>
-                <dt>{formatDateKey(day, { weekday: "short", month: "short", day: "numeric" })}</dt>
-                <dd>{items.map((s) => `${s.peptideName} ${s.amount} ${s.unit} · ${formatTime(s.time)}`).join("; ")}</dd>
+          <dl className="spec stacked">
+            {upcoming.map(({ from, to, items }) => (
+              <div key={from}>
+                <dt>{from === to ? dayName(from) : `${dayName(from)} – ${dayName(to)}`}</dt>
+                <dd>
+                  {items.map((s) => (
+                    <span key={s.id}>
+                      {s.peptideName} {s.amount} {s.unit} · {formatTime(s.time)}
+                    </span>
+                  ))}
+                </dd>
               </div>
             ))}
           </dl>
@@ -246,9 +281,7 @@ export function HomePage() {
       )}
 
       <div className="home-links">
-        <button type="button" className="link-button neutral" onClick={replayOnboarding}>
-          How Fiala works
-        </button>
+        <a href={href("settings")}>Settings</a>
         <a href={href("backup")}>Backup &amp; restore</a>
         <a href="support.html">Help &amp; support</a>
         <a href={href("plus")}>Fiala Plus ✦</a>
@@ -260,6 +293,24 @@ export function HomePage() {
           </a>
         )}
       </div>
+
+      {justLogged && (
+        <div className="toast" role="status">
+          <span>
+            <strong>{justLogged.name}</strong> logged
+          </span>
+          <button
+            type="button"
+            className="pusher"
+            onClick={() => {
+              doses.remove(justLogged.id);
+              setJustLogged(null);
+            }}
+          >
+            Undo
+          </button>
+        </div>
+      )}
 
       <p className="cal-note">
         <strong>Important.</strong> Fiala is for education and personal record-keeping only and is not medical advice. Many

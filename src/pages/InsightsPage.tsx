@@ -1,3 +1,4 @@
+import { BackHead, Sec } from "../components/Calibre";
 import { OverlayTimeline } from "../components/OverlayTimeline";
 import { PlusGate } from "../components/PlusGate";
 import { useBodyUnits, useMeasurements } from "../lib/body";
@@ -13,10 +14,7 @@ const PERIOD_DAYS = 30;
 export function InsightsPage() {
   return (
     <div className="page">
-      <a className="back" href={href("plus")}>
-        ← Fiala Plus
-      </a>
-      <h1>Insights</h1>
+      <BackHead href={href("plus")} back="Fiala Plus" title="Insights" />
       <PlusGate feature="Insights">
         <Insights />
       </PlusGate>
@@ -38,10 +36,9 @@ function Insights() {
 
   return (
     <>
-      <p className="muted small">Based on the last {PERIOD_DAYS} days unless stated.</p>
+      <p className="cal-fine">Based on the last {PERIOD_DAYS} days unless stated.</p>
 
-      <section className="card">
-        <h2>Sticking to your schedules</h2>
+      <Sec title="Sticking to your schedules" panel>
         {schedules.length === 0 ? (
           <p className="muted small">
             No active schedules. <a href={href("tracker/schedules")}>Set one up</a> to see how consistently you keep to it.
@@ -71,16 +68,14 @@ function Insights() {
             })}
           </ul>
         )}
-      </section>
+      </Sec>
 
-      <section className="card">
-        <h2>Doses, side effects and weight</h2>
+      <Sec title="Doses, side effects and weight" panel>
         <p className="muted small">Everything you've logged on one timeline. Hover or long-press a mark for details.</p>
         <OverlayTimeline entries={entries} symptoms={symptoms} measurements={measurements} unit={bodyUnits.weight} />
-      </section>
+      </Sec>
 
-      <section className="card">
-        <h2>Side effects after dose changes</h2>
+      <Sec title="Side effects after dose changes">
         <p className="muted small">Side effects you noted in the 3 days after each change in dose. A pattern here is worth mentioning to your clinician.</p>
         {changes.length === 0 ? (
           <p className="muted small">No dose changes logged yet.</p>
@@ -105,10 +100,9 @@ function Insights() {
             ))}
           </ul>
         )}
-      </section>
+      </Sec>
 
-      <section className="card">
-        <h2>Doses logged</h2>
+      <Sec title="Doses logged">
         {doses.length === 0 ? (
           <p className="muted small">No doses in the last {PERIOD_DAYS} days.</p>
         ) : (
@@ -134,7 +128,7 @@ function Insights() {
         <p className="muted small">
           For weight trends see <a href={href("tracker/body")}>Body</a>.
         </p>
-      </section>
+      </Sec>
     </>
   );
 }

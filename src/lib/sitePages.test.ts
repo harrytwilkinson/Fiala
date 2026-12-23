@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PEPTIDES, type Peptide } from "../data/peptides";
 import { ANALYTICS_TOKEN } from "./site";
-import { esc, libraryIndexPage, metaDescription, peptidePage, sitemap } from "./sitePages";
+import { SEQUENCES } from "../data/sequences";
+import { esc, libraryIndexPage, metaDescription, peptidePage, peptideTitle, relatedPeptides, sequenceDial, sitemap } from "./sitePages";
 
 describe("static library pages", () => {
   it("escapes HTML", () => {
@@ -60,5 +61,38 @@ describe("static library pages", () => {
     expect(html).toContain('<meta property="og:image" content="https://getfiala.com/og-image.png" />');
     expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
     expect(html.includes("cloudflareinsights")).toBe(ANALYTICS_TOKEN !== "");
+  });
+
+  it("keeps every title short enough for search results, and unique", () => {
+    const titles = PEPTIDES.map((p) => peptideTitle(p));
+    for (const [i, t] of titles.entries()) {
+      expect(t.length, t).toBeLessThanOrEqual(60);
+      expect(t.startsWith(PEPTIDES[i].name)).toBe(true);
+    }
+    expect(new Set(titles).size).toBe(titles.length);
+  });
+
+  it("links every peptide from at least one other peptide page in its category", () => {
+    const linked = new Set(PEPTIDES.flatMap((p) => relatedPeptides(p, PEPTIDES).map((o) => o.id)));
+    for (const p of PEPTIDES) {
+      const peers = PEPTIDES.filter((o) => o.category === p.category);
+      if (peers.length > 1) expect(linked.has(p.id), p.id).toBe(true);
+      expect(relatedPeptides(p, PEPTIDES)).not.toContain(p);
+    }
+  });
+
+  it("draws one bead per amino acid, only where the sequence is known", () => {
+    const known = PEPTIDES.find((p) => SEQUENCES[p.id])!;
+    const { seq } = SEQUENCES[known.id];
+    expect(sequenceDial(known.name, SEQUENCES[known.id]).match(/class="bead /g)).toHaveLength(seq.length);
+    expect(peptidePage(known, PEPTIDES)).toContain(`<code>${seq}</code>`);
+    const unknown = PEPTIDES.find((p) => !SEQUENCES[p.id])!;
+    expect(peptidePage(unknown, PEPTIDES)).not.toContain('<figure class="dial">');
+  });
+
+  it("writes structured data that parses", () => {
+    const html = peptidePage(PEPTIDES[0], PEPTIDES);
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    expect(blocks.map((b) => b["@type"])).toEqual(["MedicalWebPage", "BreadcrumbList"]);
   });
 });

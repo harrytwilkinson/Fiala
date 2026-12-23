@@ -79,7 +79,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Mimics the gut hormone GLP-1. It increases glucose-dependent insulin release, reduces glucagon, slows stomach emptying and acts on appetite centres in the brain, which lowers hunger and food intake. A fatty-acid side chain lets it bind albumin, giving it a half-life of about a week.",
     evidence: "Strong: multiple large randomized controlled trials (SUSTAIN, STEP, SELECT programs).",
-    regulatory: "FDA-approved as Ozempic and Rybelsus (diabetes) and Wegovy (weight management). Compounded versions are subject to changing FDA rules.",
+    regulatory: "FDA-approved as Ozempic and Rybelsus (diabetes) and Wegovy (weight management, as a weekly injection or a daily tablet). Also part of Glemway, with cagrilintide. Compounded versions are subject to changing FDA rules.",
     sideEffects: [
       "Nausea, vomiting, diarrhea, constipation (most common, usually during dose increases)",
       "Gallbladder problems and pancreatitis (uncommon)",
@@ -87,7 +87,7 @@ export const PEPTIDES: Peptide[] = [
       "Low blood sugar when combined with insulin or sulfonylureas",
     ],
     storage: "Branded pens: refrigerate before first use. Compounded vials: follow pharmacy guidance.",
-    route: "Injection under the skin once a week (Ozempic, Wegovy), or a daily tablet (Rybelsus)",
+    route: "Injection under the skin once a week (Ozempic, Wegovy), or a daily tablet (Rybelsus, Wegovy tablets)",
     halfLife: "About 1 week",
     avoidIf: [
       "Personal or family history of medullary thyroid cancer or MEN2",
@@ -266,7 +266,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Derived from a protein found in gastric juice. Animal studies suggest it promotes new blood-vessel growth (angiogenesis), interacts with the nitric-oxide system and growth-factor signalling, and speeds healing of several tissue types.",
     evidence: "Weak in humans: most data come from rodent studies, largely from one research group; very few published human studies.",
-    regulatory: "Not approved. FDA has listed it among bulk substances that raise significant safety concerns for compounding. Prohibited in sport by WADA.",
+    regulatory: "Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. In July 2026 an advisory committee voted to recommend letting pharmacies compound it, against the advice of FDA staff. That vote is not binding, and no final decision had been published when this was checked in December 2026. Prohibited in sport by WADA.",
     sideEffects: ["Injection-site reactions", "Unknown long-term effects", "Theoretical concern about promoting blood-vessel growth in existing tumors"],
     storage: STANDARD_STORAGE,
     route: "Injection under the skin or into muscle, or by mouth (popular use)",
@@ -288,7 +288,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Thymosin beta-4 is a natural protein that binds actin, a building block of the cell skeleton. This helps cells migrate to injured areas, and research links it to new blood-vessel formation and reduced inflammation. TB-500 products are typically a short active fragment or synthetic version.",
     evidence: "Weak in humans: mostly animal and cell studies; some small human trials of full thymosin beta-4 for wounds and eye conditions.",
-    regulatory: "Not approved. FDA has flagged it for compounding safety concerns. Prohibited in sport by WADA.",
+    regulatory: "Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. In July 2026 an advisory committee voted to recommend letting pharmacies compound it, against the advice of FDA staff. That vote is not binding, and no final decision had been published when this was checked in December 2026. Prohibited in sport by WADA.",
     sideEffects: ["Injection-site reactions", "Fatigue, headache", "Unknown long-term effects"],
     storage: STANDARD_STORAGE,
     route: "Injection under the skin or into muscle (popular use)",
@@ -380,7 +380,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "A modified fragment of adrenocorticotropic hormone that does not stimulate the adrenal glands. Research suggests it increases brain-derived neurotrophic factor (BDNF) and influences dopamine and serotonin signalling.",
     evidence: "Limited outside Russia: most studies are Russian-language and small.",
-    regulatory: "Approved in Russia and some neighbouring countries (usually as a nasal spray). Not approved in the US or EU.",
+    regulatory: "Approved in Russia and some neighbouring countries (usually as a nasal spray). Not approved in the US or EU. In the US, the FDA took it off its list of compounding ingredients with significant safety risks in April 2026, after its nomination was withdrawn. In July 2026 an advisory committee voted to recommend letting pharmacies compound it, against the advice of FDA staff. That vote is not binding, and no final decision had been published when this was checked in December 2026.",
     sideEffects: ["Nasal irritation", "Headache", "Limited safety data outside Russian studies"],
     route: "Nasal drops or spray",
     halfLife: "Minutes in the blood",
@@ -421,7 +421,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Modelled on epithalamin, an extract of the pineal gland. Laboratory studies report effects on telomerase activity and melatonin production, though how this translates to people is unclear.",
     evidence: "Weak: mostly cell, animal and small human studies from a single research group.",
-    regulatory: "Not approved.",
+    regulatory: "Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. In July 2026 an advisory committee voted to recommend letting pharmacies compound it, against the advice of FDA staff. That vote is not binding, and no final decision had been published when this was checked in December 2026.",
     sideEffects: ["Injection-site reactions", "Long-term effects unknown"],
     storage: STANDARD_STORAGE,
     route: "Injection or nasal spray (popular use)",
@@ -442,7 +442,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Encoded in mitochondrial DNA. In animal studies it activates AMPK, a cellular energy sensor, improving glucose uptake and insulin sensitivity and acting somewhat like an \"exercise mimetic\".",
     evidence: "Weak in humans: promising animal data, minimal human trials.",
-    regulatory: "Not approved. Prohibited in sport by WADA.",
+    regulatory: "Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. In July 2026 an advisory committee voted to recommend letting pharmacies compound it, against the advice of FDA staff. That vote is not binding, and no final decision had been published when this was checked in December 2026. Prohibited in sport by WADA.",
     sideEffects: ["Injection-site reactions", "Long-term effects unknown"],
     storage: STANDARD_STORAGE,
     route: "Injection under the skin (popular use)",
@@ -504,21 +504,22 @@ export const PEPTIDES: Peptide[] = [
   {
     id: "cagrilintide",
     name: "Cagrilintide",
-    aliases: ["CagriSema (with semaglutide)"],
+    aliases: ["Glemway (with semaglutide)", "CagriSema"],
     category: "Metabolic & weight",
-    status: "investigational",
-    summary: "Long-acting amylin analog being studied for weight loss, mainly combined with semaglutide.",
-    commonUses: ["Obesity and weight loss (clinical trials)", "Type 2 diabetes (clinical trials)"],
+    status: "approved",
+    summary: "Long-acting amylin analog, approved for weight management only in a single injection with semaglutide (Glemway).",
+    commonUses: ["Weight management, combined with semaglutide", "Type 2 diabetes (clinical trials)"],
     mechanism:
-      "Mimics amylin, a hormone released with insulin after meals. Amylin signals fullness to the brain, slows stomach emptying and lowers glucagon. Its effects add to those of GLP-1, which is why it is being tested alongside semaglutide.",
-    evidence: "Moderate and growing: phase 2 and phase 3 trials of the semaglutide combination (REDEFINE program) showed large weight reductions.",
-    regulatory: "Not approved. Under regulatory review in combination with semaglutide; check current status.",
+      "Mimics amylin, a hormone released with insulin after meals. Amylin signals fullness to the brain, slows stomach emptying and lowers glucagon. Its effects add to those of GLP-1, which is why it is given together with semaglutide.",
+    evidence: "Strong for the combination with semaglutide: large phase 3 trials (REDEFINE program) showed substantial weight loss. Much less is known about cagrilintide on its own.",
+    regulatory: "FDA-approved on 17 December 2026 as Glemway, a once-weekly injection combining it with semaglutide (developed as CagriSema). Cagrilintide on its own is not approved, and vials sold online are unregulated.",
     sideEffects: ["Nausea, vomiting, constipation, diarrhea", "Fatigue", "Long-term safety still being established"],
-    route: "Injection under the skin once a week (in trials)",
+    route: "Injection under the skin once a week, combined with semaglutide",
     halfLife: "About 1 week",
     avoidIf: [
       "Pregnant or breastfeeding",
-      "Anyone outside a clinical trial (not approved)",
+      "Anyone who should avoid semaglutide, because the approved injection contains it (see its page)",
+      "People already taking semaglutide or another GLP-1 medicine",
     ],
   },
   {
@@ -710,7 +711,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "First isolated in 1977 from rabbits in induced sleep. How it works is still unclear: it has been reported to affect sleep patterns, stress hormones and pain signalling, but no dedicated receptor has been identified.",
     evidence: "Weak: small, older studies with inconsistent results.",
-    regulatory: "Not approved.",
+    regulatory: "Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. In July 2026 an advisory committee voted against letting pharmacies compound it.",
     sideEffects: ["Headache", "Grogginess", "Injection-site reactions", "Limited safety data"],
     storage: STANDARD_STORAGE,
     route: "Injection (research and unofficial use)",
@@ -752,7 +753,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "The last three amino acids of alpha-melanocyte-stimulating hormone. It keeps alpha-MSH's anti-inflammatory activity, reducing NF-κB signalling inside cells, but does not cause tanning. In animal models it calmed inflammation in the bowel.",
     evidence: "Weak: cell and animal studies; no meaningful human trials.",
-    regulatory: "Not approved.",
+    regulatory: "Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. In July 2026 an advisory committee voted to recommend letting pharmacies compound it, against the advice of FDA staff. That vote is not binding, and no final decision had been published when this was checked in December 2026.",
     sideEffects: ["Limited human safety data"],
     storage: STANDARD_STORAGE,
     route: "Capsules by mouth, creams, or injection (popular use)",

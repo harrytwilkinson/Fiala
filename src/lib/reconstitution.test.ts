@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SYRINGES, calculate, calculateBlend, doseForUnits, roundToTick, toMg, validate, validateBlend, waterForTargetUnits } from "./reconstitution";
+import { SYRINGES, calculate, calculateBlend, doseForUnits, roundToTick, toMg, unitsText, validate, validateBlend, waterForTargetUnits } from "./reconstitution";
 
 const [syr30, syr50, syr100] = SYRINGES;
 
@@ -10,7 +10,8 @@ describe("calculate", () => {
     expect(r.mcgPerUnit).toBeCloseTo(25);
     expect(r.doseVolumeMl).toBeCloseTo(0.1);
     expect(r.doseUnits).toBeCloseTo(10);
-    expect(r.doseUnitsRounded).toBe(10);
+    expect(r.doseUnits).toBeCloseTo(10);
+    expect(r.between).toBeNull();
     expect(r.dosesPerVial).toBeCloseTo(20);
     expect(r.warnings).toEqual([]);
   });
@@ -33,12 +34,25 @@ describe("calculate", () => {
     expect(r.warnings.some((w) => w.includes("hard to measure"))).toBe(true);
   });
 
-  it("rounds to the syringe graduation and reports the real dose", () => {
-    // 5 mg / 2.2 mL, 0.25 mg => 11 units; 1 mL syringe ticks every 2 units
-    const r = calculate({ vialMg: 5, waterMl: 2.2, doseMg: 0.25, syringe: syr100 });
-    expect(r.doseUnits).toBeCloseTo(11);
-    expect(r.doseUnitsRounded % 2).toBe(0);
-    expect(r.roundedDoseMg).not.toBeCloseTo(0.25, 3);
+  it("never rounds a draw to a mark, and says which marks it falls between", () => {
+    // 10 mg / 2 mL, 250 mcg => exactly 5 units, but a 1 mL syringe only has marks at 4 and 6
+    const r = calculate({ vialMg: 10, waterMl: 2, doseMg: 0.25, syringe: syr100 });
+    expect(r.doseUnits).toBeCloseTo(5);
+    expect(r.between).toEqual({ below: 4, above: 6 });
+    expect(r.warnings).toEqual([
+      "5 units falls between two marks on this syringe: the 4 mark holds 200 mcg and the 6 mark holds 300 mcg. A 0.3 mL (30 units) syringe has a mark at 5.",
+    ]);
+  });
+
+  it("says nothing about marks when the dose sits on one, or doesn't fit the syringe", () => {
+    expect(calculate({ vialMg: 5, waterMl: 2, doseMg: 0.25, syringe: syr100 }).between).toBeNull();
+    expect(calculate({ vialMg: 5, waterMl: 5, doseMg: 2.55, syringe: SYRINGES[0] }).between).toBeNull();
+  });
+
+  it("shows a tiny draw as it is instead of rounding it to zero", () => {
+    const r = calculate({ vialMg: 10, waterMl: 1, doseMg: 0.05, syringe: syr100 });
+    expect(unitsText(r.doseUnits)).toBe("0.5");
+    expect(r.warnings.some((w) => w.startsWith("0.5 units is below the first mark on this syringe"))).toBe(true);
   });
 });
 
@@ -84,9 +98,9 @@ describe("blends", () => {
     // 3 mL water: BPC-157 is 3.33 mg/mL, so 0.5 mg is 0.15 mL = 15 units.
     const r = calculateBlend({ components: glow, waterMl: 3, basis: 1, doseMg: 0.5, syringe });
     expect(r.basis.doseUnits).toBeCloseTo(15);
-    expect(r.basis.doseUnitsRounded).toBe(16); // 1 mL syringe has 2-unit marks
+    expect(r.basis.doseUnits).toBeCloseTo(15); // between the 14 and 16 marks on a 1 mL syringe
     const [ghk, bpc, tb] = r.perDraw;
-    expect(bpc.mg).toBeCloseTo((10 / 3) * 0.16);
+    expect(bpc.mg).toBeCloseTo(0.5); // exactly the prescribed dose
     expect(tb.mg).toBeCloseTo(bpc.mg);
     expect(ghk.mg).toBeCloseTo(bpc.mg * 5);
   });
@@ -107,5 +121,16 @@ describe("doseForUnits", () => {
     expect(doseForUnits(10, 5, 2, "mcg")).toBe("250");
     expect(doseForUnits(1, 5, 3, "mcg")).toBe("16.7");
     expect(doseForUnits(36, 10, 2, "mcg")).toBe("1800");
+  });
+
+  it("converts back to the same mark, so dragging to a mark lands on it", () => {
+    for (const [vialMg, waterMl] of [[1, 3], [5, 3], [10, 3], [50, 2]])
+      for (const unit of ["mcg", "mg"] as const)
+        for (const syringe of SYRINGES)
+          for (let u = syringe.tickUnits; u <= syringe.capacityMl * 100; u += syringe.tickUnits) {
+            const doseMg = toMg(Number(doseForUnits(u, vialMg, waterMl, unit)), unit);
+            const r = calculate({ vialMg, waterMl, doseMg, syringe });
+            expect(r.between, `${u} units, ${vialMg} mg in ${waterMl} mL, ${unit}`).toBeNull();
+          }
   });
 });
