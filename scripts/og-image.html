@@ -1,12 +1,12 @@
 <!doctype html>
 <!-- Source for public/og-image.png, the 1200×630 card shown when a Fiala link is shared.
-     scripts/icons.cjs turns it into the picture. -->
+     scripts/icons.cjs adds the vial and turns it into the picture. -->
 <html><head><meta charset="utf-8"><style>
 @font-face{font-family:Jost;src:url(../node_modules/@fontsource-variable/jost/files/jost-latin-wght-normal.woff2);font-weight:100 900}
 @font-face{font-family:Mono;src:url(../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2)}
 *{box-sizing:border-box;margin:0}
 body{width:1200px;height:630px;overflow:hidden;position:relative;color:#e7efed;background:radial-gradient(90% 110% at 78% 30%,#14272a,#070b0c 70%)}
-.dial{position:absolute;right:-10px;top:50%;width:560px;height:560px;transform:translateY(-50%);object-fit:cover;clip-path:circle(41.4%)}
+.mark{position:absolute;right:-24px;top:50%;width:660px;height:660px;transform:translateY(-50%)}
 .wrap{position:absolute;inset:0;width:690px;padding:66px 0 62px 72px;display:flex;flex-direction:column;justify-content:space-between}
 .word{font:400 40px/1 Jost;letter-spacing:.46em}
 h1{font:300 62px/1.12 Jost;letter-spacing:-.01em}
@@ -14,7 +14,7 @@ h1{font:300 62px/1.12 Jost;letter-spacing:-.01em}
 .mono.lume{color:#7cf5e0;margin-bottom:22px}
 .foot{display:flex;flex-direction:column;gap:10px}
 .foot b{font:400 34px/1 Jost;color:#ffb454}
-</style></head><body><img class="dial" src="../public/fiala.svg" alt=""><div class="wrap">
+</style></head><body><div class="mark"></div><div class="wrap">
 <div class="word">FIALA</div>
 <div><p class="mono lume">150+ peptides</p><h1>Peptide library, dose converter and private tracker</h1></div>
 <div class="foot"><b>getfiala.com</b><span class="mono">No account needed</span></div>

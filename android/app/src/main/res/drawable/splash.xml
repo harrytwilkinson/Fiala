@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android stretches this to fill the screen, so only the background stretches and the dial keeps its shape. -->
+<!-- Android stretches this to fill the screen, so only the background stretches and the vial keeps its shape. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
