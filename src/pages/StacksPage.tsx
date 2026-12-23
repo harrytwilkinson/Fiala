@@ -44,7 +44,7 @@ export function StacksPage() {
                   ))}
                 </span>
               </span>
-              <span className={`badge badge-${s.status.tone}`}>{s.status.tone === "investigational" ? "In trials" : "Research"}</span>
+              <span className={`badge badge-${s.status.tone}`}>{{ approved: "Approved", investigational: "In trials", "research-only": "Research" }[s.status.tone]}</span>
             </a>
           </li>
         ))}
