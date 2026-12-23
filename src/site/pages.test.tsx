@@ -6,7 +6,8 @@ import { STACKS } from "../data/stacks";
 import { VIAL_GUIDES } from "../data/vialGuides";
 import { href } from "../lib/router";
 import { slug, sitemap } from "../lib/sitePages";
-import { glossaryPage, helpPages, libraryIndexPage, peptidePage, stackPage, stacksIndexPage, vialGuidePage, vialGuidesIndexPage } from "./pages";
+import supportText from "./help/support.html?raw";
+import { glossaryPage, helpPages, helpText, libraryIndexPage, peptidePage, stackPage, stacksIndexPage, vialGuidePage, vialGuidesIndexPage } from "./pages";
 
 const library = libraryIndexPage(PEPTIDES);
 /** Every page, by its path from the site root. */
@@ -128,5 +129,14 @@ describe("vial guide pages", () => {
       expect(html).toContain("Mixing table");
       expect(html).toContain(`href="../../#/guides/${g.id}"`);
     }
+  });
+
+  it("ask for tips on the website only: app stores want those paid through them", () => {
+    expect(site.get("support.html")).toContain("buymeacoffee.com");
+    const store = helpText(supportText, { converter: true, website: false });
+    expect(store).not.toMatch(/coffee|tip\b|Support Fiala/i);
+    expect(store).toContain("How does the converter work?");
+    expect(store).toContain("support@getfiala.com");
+    expect(helpText(supportText, { converter: false, website: false })).not.toMatch(/converter|coffee|<!--/i);
   });
 });

@@ -477,8 +477,16 @@ export function glossaryPage(): string {
   );
 }
 
-/** Parts of the help text about the converter, which the fallback store build doesn't have. */
-const helpText = (html: string) => (__CONVERTER__ ? html.replace(/<!--\/?converter-->\n?/g, "") : html.replace(/<!--converter-->[\s\S]*?<!--\/converter-->\n*/g, ""));
+/**
+ * The help text for one build flavour. Parts marked converter go where there is no converter; parts marked website
+ * (tips, which the app stores want paid through them) go from every store build.
+ */
+export function helpText(html: string, has: Record<"converter" | "website", boolean> = { converter: __CONVERTER__, website: __FULL__ }): string {
+  return Object.entries(has).reduce(
+    (text, [part, keep]) => text.replace(keep ? new RegExp(`<!--/?${part}-->\\n?`, "g") : new RegExp(`<!--${part}-->[\\s\\S]*?<!--/${part}-->\\n*`, "g"), ""),
+    html,
+  );
+}
 
 const helpPage = (file: string, title: string, label: string, description: string, text: string): string =>
   page({ title: `${title} · Fiala`, description, canonical: `${SITE_URL}/${file}`, root: "./" }, () => (

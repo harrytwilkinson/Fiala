@@ -287,7 +287,7 @@ export function HomePage() {
         <a href={href("plus")}>Fiala Plus ✦</a>
         <a href="privacy.html">Privacy</a>
         {/* Tip jar on the website only: app stores require their own payment systems for tips. */}
-        {SUPPORT_URL && !isNative && (
+        {__FULL__ && SUPPORT_URL && !isNative && (
           <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
             Support Fiala ♥
           </a>
