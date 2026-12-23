@@ -28,7 +28,7 @@ export function PlusGate({ feature, children }: { feature: string; children: Rea
           Your log is untouched and still free to use. Anything you made with Plus is saved too, and comes back if you unlock it for {currentOffer().offer.price}, one-off.
         </p>
       ) : (
-        <p className="cal-p">{isNative ? "Fiala Plus" : "A one-off upgrade that"} adds a clinician report, insights, level curves, a cycle planner and spend tracking. Everything you use now stays free.</p>
+        <p className="cal-p">{isNative ? "Fiala Plus" : "A one-off upgrade that"} adds a clinician report, insights, level curves, a cycle planner, dose steps and spend tracking. Everything you use now stays free.</p>
       )}
       {access.canTry ? (
         <>
