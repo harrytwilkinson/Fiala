@@ -84,7 +84,7 @@ npm test           # unit tests (converter math, vials, schedules, backup, news,
 npm run news       # fetch the news feed into public/news.json
 npm run build      # typecheck + production build to dist/
 npm run native:sync        # build and copy into the iOS/Android projects (see NATIVE.md)
-npm run native:sync:store  # the app store version: plain converter, no vial guides, blends or dose steps
+npm run native:sync:store  # the app store version: plain converter, no vial guides, blends, dose steps or Fiala Plus
 ```
 
 Stack: React 19, TypeScript, Vite and Vitest, with no backend; Capacitor 8 for the native apps.

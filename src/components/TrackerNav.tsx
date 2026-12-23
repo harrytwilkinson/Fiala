@@ -10,8 +10,17 @@ const ITEMS = [
   { path: "tracker/symptoms", label: "Effects" },
 ];
 
-export function TrackerNav({ current }: { current: string }) {
+function PlusLink() {
   const plus = usePlusAccess();
+  return (
+    <a className="plus-link small" href={href("plus")}>
+      <span className="plus-badge">✦ Plus</span>
+      {plus.state === "trial" ? `Free trial · ${daysLeftText(plus.daysLeft)}` : plus.state === "locked" && plus.canTry ? `Reports, insights and more: ${TRIAL_DAYS} days free` : "Reports, insights, level curves"}
+    </a>
+  );
+}
+
+export function TrackerNav({ current }: { current: string }) {
   return (
     <>
     <nav className="segmented wide tracker-nav" aria-label="Tracker sections">
@@ -21,10 +30,7 @@ export function TrackerNav({ current }: { current: string }) {
         </a>
       ))}
     </nav>
-    <a className="plus-link small" href={href("plus")}>
-      <span className="plus-badge">✦ Plus</span>
-      {plus.state === "trial" ? `Free trial · ${daysLeftText(plus.daysLeft)}` : plus.state === "locked" && plus.canTry ? `Reports, insights and more: ${TRIAL_DAYS} days free` : "Reports, insights, level curves"}
-    </a>
+    {__PLUS__ && <PlusLink />}
     </>
   );
 }

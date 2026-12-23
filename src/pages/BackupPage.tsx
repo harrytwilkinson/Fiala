@@ -5,6 +5,7 @@ import { canShareFiles, exportBackup, requestPersistentStorage, restoreBackup, u
 import { useDoseLog } from "../lib/doseLog";
 import { href } from "../lib/router";
 import { useMeasurements } from "../lib/body";
+import { isNative } from "../lib/platform";
 import { useSchedules } from "../lib/schedules";
 import { useSymptoms } from "../lib/symptoms";
 import { useVials } from "../lib/vials";
@@ -92,7 +93,7 @@ export function BackupPage() {
     <div className="page">
       <BackHead href={href("")} back="Today" title="Backup &amp; restore" />
       <p className="cal-p">
-        Your log lives only on this device. Save a backup regularly so you can restore it if you clear your browser,
+        Your log lives only on this device. Save a backup regularly so you can restore it if you {isNative ? "delete the app" : "clear your browser"},
         lose your phone or switch to a new one.
       </p>
 
@@ -158,22 +159,30 @@ export function BackupPage() {
 
       <Sec title="Keeping your data safe">
         <ul className="cal-list">
-          <li>
-            <strong>Add Fiala to your home screen.</strong> Some browsers, including Safari, may clear data
-            for websites you haven't opened in a while. Apps on the home screen are kept.
-          </li>
-          <li>
-            Storage protection:{" "}
-            {persist === "persisted" ? (
-              <strong>on ✓</strong>
-            ) : persist === "not-persisted" ? (
-              <>not granted by your browser. Adding the app to your home screen and regular backups are the best protection.</>
-            ) : persist === "unsupported" ? (
-              <>not available in this browser.</>
-            ) : (
-              <>checking…</>
-            )}
-          </li>
+          {isNative ? (
+            <li>
+              <strong>Deleting the app deletes your log.</strong> Save a backup first, and one every month or so in case your phone is lost or broken.
+            </li>
+          ) : (
+            <>
+              <li>
+                <strong>Add Fiala to your home screen.</strong> Some browsers, including Safari, may clear data
+                for websites you haven't opened in a while. Apps on the home screen are kept.
+              </li>
+              <li>
+                Storage protection:{" "}
+                {persist === "persisted" ? (
+                  <strong>on ✓</strong>
+                ) : persist === "not-persisted" ? (
+                  <>not granted by your browser. Adding the app to your home screen and regular backups are the best protection.</>
+                ) : persist === "unsupported" ? (
+                  <>not available in this browser.</>
+                ) : (
+                  <>checking…</>
+                )}
+              </li>
+            </>
+          )}
           <li>
             Backups contain your health records. Store them somewhere private. See the <a href="privacy.html">privacy policy</a>.
           </li>

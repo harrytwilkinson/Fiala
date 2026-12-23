@@ -6,6 +6,7 @@ import { STACKS } from "../data/stacks";
 import { VIAL_GUIDES } from "../data/vialGuides";
 import { href } from "../lib/router";
 import { slug, sitemap } from "../lib/sitePages";
+import privacyText from "./help/privacy.html?raw";
 import supportText from "./help/support.html?raw";
 import { glossaryPage, helpPages, helpText, libraryIndexPage, peptidePage, stackPage, stacksIndexPage, vialGuidePage, vialGuidesIndexPage } from "./pages";
 
@@ -133,10 +134,18 @@ describe("vial guide pages", () => {
 
   it("ask for tips on the website only: app stores want those paid through them", () => {
     expect(site.get("support.html")).toContain("buymeacoffee.com");
-    const store = helpText(supportText, { converter: true, website: false });
+    const store = helpText(supportText, { converter: true, plus: false, website: false });
     expect(store).not.toMatch(/coffee|tip\b|Support Fiala/i);
     expect(store).toContain("How does the converter work?");
+    expect(store).not.toMatch(/website|browser|home screen, tap the|Install app/i); // no use inside an app
     expect(store).toContain("support@getfiala.com");
-    expect(helpText(supportText, { converter: false, website: false })).not.toMatch(/converter|coffee|<!--/i);
+    expect(helpText(supportText, { converter: false, plus: false, website: false })).not.toMatch(/converter|coffee|<!--/i);
+  });
+
+  it("mention Fiala Plus only where it can be bought", () => {
+    for (const text of [supportText, privacyText]) {
+      expect(helpText(text, { converter: true, plus: true, website: true })).toMatch(/Fiala Plus/);
+      expect(helpText(text, { converter: true, plus: false, website: false })).not.toMatch(/\bPlus\b|unlock code|Stripe|terms\.html|coffee|<!--/i);
+    }
   });
 });

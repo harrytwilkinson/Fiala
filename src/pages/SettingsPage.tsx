@@ -71,7 +71,7 @@ export function SettingsPage() {
         <p className="cal-links set-links">
           <a href="support.html">Help &amp; support</a>
           <a href="privacy.html">Privacy</a>
-          <a href="terms.html">Terms</a>
+          {__PLUS__ && <a href="terms.html">Terms</a>}
           <a href={href("glossary")}>Glossary</a>
         </p>
       </Sec>

@@ -134,7 +134,7 @@ function Frame({ tab, children }: { tab?: string; children: ReactNode }) {
             )}
             <a href={help("support")}>Help</a>
             <a href={help("privacy")}>Privacy</a>
-            <a href={help("terms")}>Terms</a>
+            {__PLUS__ && <a href={help("terms")}>Terms</a>}
             {__FULL__ && SUPPORT_URL && (
               <a href={SUPPORT_URL} rel="noopener">
                 Support Fiala
@@ -478,10 +478,11 @@ export function glossaryPage(): string {
 }
 
 /**
- * The help text for one build flavour. Parts marked converter go where there is no converter; parts marked website
- * (tips, which the app stores want paid through them) go from every store build.
+ * The help text for one build flavour. Parts marked converter go where there is no converter, and parts marked plus
+ * where there is no Fiala Plus; parts marked website (tips, which the app stores want paid through them) go from every
+ * store build.
  */
-export function helpText(html: string, has: Record<"converter" | "website", boolean> = { converter: __CONVERTER__, website: __FULL__ }): string {
+export function helpText(html: string, has: Record<"converter" | "plus" | "website", boolean> = { converter: __CONVERTER__, plus: __PLUS__, website: __FULL__ }): string {
   return Object.entries(has).reduce(
     (text, [part, keep]) => text.replace(keep ? new RegExp(`<!--/?${part}-->\\n?`, "g") : new RegExp(`<!--${part}-->[\\s\\S]*?<!--/${part}-->\\n*`, "g"), ""),
     html,
@@ -501,5 +502,8 @@ const helpPage = (file: string, title: string, label: string, description: strin
 export const helpPages = (): Record<string, string> => ({
   "privacy.html": helpPage("privacy.html", "Privacy Policy", "Effective 23 December 2026", "Fiala privacy policy: your data stays on your device.", privacyText),
   "support.html": helpPage("support.html", "Support", "Help & contact", "Help and support for Fiala: installing, backups, reminders and contact.", supportText),
-  "terms.html": helpPage("terms.html", "Terms of Sale", "Effective 23 December 2026", "Fiala Plus terms of sale and refund policy.", termsText),
+  // Nothing is for sale where Plus is left out.
+  ...(__PLUS__ && {
+    "terms.html": helpPage("terms.html", "Terms of Sale", "Effective 23 December 2026", "Fiala Plus terms of sale and refund policy.", termsText),
+  }),
 });

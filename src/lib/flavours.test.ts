@@ -26,6 +26,19 @@ async function built(mode: string): Promise<{ files: string[]; code: string }> {
   };
 }
 
+// Fiala Plus is sold on the website, and app stores don't allow unlocking features with a code or a payment made there.
+const PLUS = [
+  "pages/PlusPage.tsx",
+  "pages/ReportPage.tsx",
+  "pages/InsightsPage.tsx",
+  "pages/SpendPage.tsx",
+  "pages/LevelsPage.tsx",
+  "pages/CyclesPage.tsx",
+  "components/PlusGate.tsx",
+  "lib/plus.ts",
+];
+const PLUS_WORDS = /Fiala Plus|✦ Plus|unlock code|buy\.stripe\.com|plus\.getfiala\.com|"plus\//i;
+
 // App stores want tips paid through them, so the link is for the website only.
 const TIPS = "buymeacoffee";
 
@@ -35,19 +48,22 @@ describe("build flavours", () => {
   it("the website has every tool", async () => {
     const { files, code } = await built("production");
     expect(code).toContain(TIPS);
-    for (const name of [CONVERTER, ...NAMED_DRUG_TOOLS]) expect(has(files, name), name).toBe(true);
+    expect(code).toMatch(PLUS_WORDS);
+    for (const name of [CONVERTER, ...NAMED_DRUG_TOOLS, ...PLUS]) expect(has(files, name), name).toBe(true);
   }, 60_000);
 
-  it("the app store build has the converter, and nothing tied to a named drug", async () => {
+  it("the app store build has the converter, and nothing tied to a named drug or Fiala Plus", async () => {
     const { files, code } = await built("store");
     expect(code).not.toContain(TIPS);
+    expect(code.match(PLUS_WORDS)?.[0]).toBeUndefined();
     expect(has(files, CONVERTER)).toBe(true);
-    expect(NAMED_DRUG_TOOLS.filter((name) => has(files, name))).toEqual([]);
+    expect([...NAMED_DRUG_TOOLS, ...PLUS].filter((name) => has(files, name))).toEqual([]);
   }, 60_000);
 
   it("the fallback build has neither", async () => {
     const { files, code } = await built("no-converter");
     expect(code).not.toContain(TIPS);
-    expect([CONVERTER, ...NAMED_DRUG_TOOLS].filter((name) => has(files, name))).toEqual([]);
+    expect(code.match(PLUS_WORDS)?.[0]).toBeUndefined();
+    expect([CONVERTER, ...NAMED_DRUG_TOOLS, ...PLUS].filter((name) => has(files, name))).toEqual([]);
   }, 60_000);
 });
