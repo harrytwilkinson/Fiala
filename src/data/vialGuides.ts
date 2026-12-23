@@ -67,7 +67,8 @@ const mgSlug = (mg: number) => String(mg).replace(".", "-");
 
 export const guideId = (peptideId: string, mg: number) => `${peptideId}-${mgSlug(mg)}mg`;
 
-export const VIAL_GUIDES: VialGuide[] = VIAL_GUIDE_SPECS.flatMap((spec) => {
+// PURE: lets store builds, which have no guides, drop this list.
+export const VIAL_GUIDES: VialGuide[] = /* @__PURE__ */ VIAL_GUIDE_SPECS.flatMap((spec) => {
   const peptide = PEPTIDES.find((p) => p.id === spec.peptideId);
   if (!peptide) return [];
   return spec.sizesMg.map((vialMg) => ({ id: guideId(peptide.id, vialMg), peptide, vialMg, note: spec.note }));
@@ -81,14 +82,4 @@ export function guidesFor(peptideId: string): VialGuide[] {
   return VIAL_GUIDES.filter((g) => g.peptide.id === peptideId);
 }
 
-/** "0.1 mg (100 mcg)" for tiny vials, otherwise "10 mg". */
-export function vialLabel(mg: number): string {
-  return mg < 1 ? `${mg} mg (${Math.round(mg * 1000)} mcg)` : `${mg} mg`;
-}
-
-/** Water amounts worth showing for a vial: enough to keep doses measurable without huge volumes. */
-export function waterOptions(vialMg: number): number[] {
-  if (vialMg >= 50) return [3, 5, 6, 10];
-  if (vialMg >= 20) return [2, 3, 5];
-  return [1, 2, 3, 5];
-}
+export { vialLabel, waterOptions } from "../lib/vialGuide.ts";

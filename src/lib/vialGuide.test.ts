@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PEPTIDES } from "../data/peptides";
 import { VIAL_GUIDES, VIAL_GUIDE_SPECS, findGuide, guideId, guidesFor, vialLabel, waterOptions } from "../data/vialGuides";
-import { esc, peptidePage, sitemap } from "./sitePages";
-import { describeDays, mixRow, vialDuration } from "./vialGuide";
-import { vialGuidePage, vialGuidesIndexPage } from "./vialGuidePages";
+import { FREQUENCIES, daysParts, describeDays, mixRow, vialDuration } from "./vialGuide";
 
 describe("vial guide data", () => {
   it("only lists real peptides, with unique slugs and sensible sizes", () => {
@@ -53,35 +51,10 @@ describe("vial guide maths", () => {
     expect(describeDays(10)).toBe("10 days");
     expect(describeDays(28)).toBe("about 4 weeks");
     expect(describeDays(90)).toBe("about 3 months");
-  });
-});
-
-describe("static vial guide pages", () => {
-  it("renders every guide with a canonical URL, mixing table, simulator and no suggested dose", () => {
-    for (const g of VIAL_GUIDES) {
-      const html = vialGuidePage(g);
-      expect(html).toContain(`<link rel="canonical" href="https://getfiala.com/vial-guides/${g.id}/" />`);
-      expect(html).toContain(esc(g.peptide.name));
-      expect(html).toContain('id="sim"');
-      expect(html).toContain(`href="../../#/guides/${g.id}"`);
-      expect(html).toMatch(/<input id="s-dose"[^>]*placeholder="Your dose"/);
-      expect(html).not.toMatch(/<input id="s-dose"[^>]*value=/);
-      const escaped = html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? "";
-      const description = escaped.replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"');
-      expect(description.length).toBeGreaterThan(50);
-      expect(description.length).toBeLessThanOrEqual(160);
-    }
-  });
-
-  it("links every guide from the index", () => {
-    const index = vialGuidesIndexPage();
-    for (const g of VIAL_GUIDES) expect(index).toContain(`href="${g.id}/"`);
-  });
-
-  it("lists guides in the sitemap and on their peptide's page", () => {
-    const map = sitemap(PEPTIDES);
-    for (const g of VIAL_GUIDES) expect(map).toContain(`<loc>https://getfiala.com/vial-guides/${g.id}/</loc>`);
-    const bpc = PEPTIDES.find((p) => p.id === "bpc-157")!;
-    expect(peptidePage(bpc, PEPTIDES)).toContain('href="../../vial-guides/bpc-157-10mg/"');
+    expect(daysParts(0.5)).toEqual({ value: "<1", unit: "day" });
+    expect(daysParts(1)).toEqual({ value: "1", unit: "day" });
+    expect(daysParts(28)).toEqual({ value: "~4", unit: "weeks" });
+    expect(daysParts(90)).toEqual({ value: "~3", unit: "months" });
+    for (const f of FREQUENCIES) expect(daysParts(40 / f.perDay).unit).toMatch(/^(weeks|months)$/);
   });
 });

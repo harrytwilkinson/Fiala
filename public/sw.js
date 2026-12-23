@@ -2,9 +2,10 @@
 // - Page loads: network first, falling back to the cached app shell.
 // - news.json: left to the network; the app keeps its own offline copy.
 // - Other same-origin files (hashed JS/CSS, icons): serve from cache, refresh in the background.
+// - On request from the page ("save"): keep the files it has already downloaded, so one visit is enough.
 // Bump CACHE when this file's caching strategy changes.
 
-const CACHE = "fiala-v10";
+const CACHE = "fiala-v11";
 // Paths are relative to this file, so the app works under a subpath (GitHub Pages).
 const SHELL = ["./", "manifest.webmanifest", "fiala.svg", "icons/icon-192.png", "icons/apple-touch-icon.png", "privacy.html", "support.html", "terms.html"];
 
@@ -22,6 +23,15 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "save") return;
+  event.waitUntil(
+    caches.open(CACHE).then((cache) =>
+      Promise.allSettled(event.data.urls.map(async (url) => (await cache.match(url)) ?? cache.add(url))),
+    ),
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
@@ -30,7 +40,8 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     // The app shell lives at the scope root; other pages (privacy, support) are cached under their own URL
     // so visiting them never replaces the app shell.
-    const isShell = new URL(request.url).pathname === new URL("./", self.registration.scope).pathname || request.url.endsWith("/index.html");
+    const { pathname } = new URL(request.url);
+    const isShell = ["./", "index.html"].some((p) => pathname === new URL(p, self.registration.scope).pathname);
     event.respondWith(
       fetch(request)
         .then((response) => {

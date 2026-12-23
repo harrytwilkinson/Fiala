@@ -1,4 +1,6 @@
+import { TRIAL_DAYS, usePlusAccess } from "../lib/plus";
 import { href } from "../lib/router";
+import { daysLeftText } from "./PlusGate";
 
 const ITEMS = [
   { path: "tracker", label: "Doses" },
@@ -9,6 +11,7 @@ const ITEMS = [
 ];
 
 export function TrackerNav({ current }: { current: string }) {
+  const plus = usePlusAccess();
   return (
     <>
     <nav className="segmented wide tracker-nav" aria-label="Tracker sections">
@@ -19,7 +22,8 @@ export function TrackerNav({ current }: { current: string }) {
       ))}
     </nav>
     <a className="plus-link small" href={href("plus")}>
-      <span className="plus-badge">✦ Plus</span> Reports, insights, level curves
+      <span className="plus-badge">✦ Plus</span>
+      {plus.state === "trial" ? `Free trial · ${daysLeftText(plus.daysLeft)}` : plus.state === "locked" && plus.canTry ? `Reports, insights and more: ${TRIAL_DAYS} days free` : "Reports, insights, level curves"}
     </a>
     </>
   );

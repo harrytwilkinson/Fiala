@@ -17,11 +17,11 @@
 - **Vial inventory**: record each mixed vial (amount, water, date mixed, discard-after days). Remaining peptide and doses left are worked out from the doses logged against it, with warnings when a vial is running low or past its discard date. The converter can save its result straight to a vial.
 - **Schedules and reminders**: weekly ("Mon, Thu") or every-N-days routines with a time, start and end date. "Add to calendar" downloads an `.ics` file, so the phone's own calendar gives recurring reminders even when the app is closed, with no server needed.
 - **News**: a feed of new PubMed studies, ClinicalTrials.gov trial updates and FDA announcements that mention peptides in the library, plus Fiala's own posts. Each item is labelled (e.g. "Randomised trial", "Lab or animal study", "Recruiting · Phase 3") and tagged with its peptides. Follow peptides to see their news first; each library page shows its latest research. The last feed is saved for offline use.
-- **Search-friendly library pages**: every peptide also has a plain web page at `getfiala.com/peptides/<id>/` (plus an index at `/peptides/`, `sitemap.xml` and `robots.txt`) so search engines can find the library; the app itself uses `#/` addresses, which they don't index. The pages are generated after each build by [`scripts/build-pages.ts`](scripts/build-pages.ts), include the peptide's latest news, and link into the app. Each library entry in the app has a **Share** button for its page.
+- **Search-friendly library pages**: every peptide also has a plain web page at `getfiala.com/peptides/<id>/` (plus an index at `/peptides/`, `sitemap.xml` and `robots.txt`) so search engines can find the library; the app itself uses `#/` addresses, which they don't index. The pages are the app's own screens and stylesheet rendered to plain HTML ([`src/site/pages.tsx`](src/site/pages.tsx)), written after each build by [`scripts/build-pages.ts`](scripts/build-pages.ts), so a design change in the app changes the website too. They read fine without JavaScript; [`src/site/site.ts`](src/site/site.ts) adds the search, the spinning dial and the vial simulator. They include the peptide's latest news and link into the app. Store builds leave them out. Each library entry in the app has a **Share** button for its page.
 - **Backup & restore**: save every dose, vial, schedule, measurement and side-effect note to one JSON file (via the phone's share sheet where supported, otherwise a download), and restore it on any device. Restores show a preview first, then either merge (keeping existing records) or replace everything. Damaged records are skipped. The home screen nudges you if you haven't backed up in 30 days, and the app requests persistent storage.
-- **Privacy policy and support pages**: standalone pages at `privacy.html` and `support.html` (also used as the App Store / Play URLs), linked from the home screen, walkthrough and backup screen, and available offline.
+- **Privacy policy and support pages**: pages at `privacy.html`, `support.html` and `terms.html` (also used as the App Store / Play URLs), with their wording in [`src/site/help`](src/site/help), linked from the home screen, walkthrough and backup screen, and available offline.
 - All tracking data stays on the device (localStorage). Data saved before the rename (under `peptide-compass:*` keys) is moved to `fiala:*` automatically, and old backup files still restore.
-- **Native iOS & Android apps** (Capacitor): real dose-reminder notifications, native share sheet for backups and exports, native icons and splash screens, and a store build that compiles out the converter. See [NATIVE.md](NATIVE.md).
+- **Native iOS & Android apps** (Capacitor): real dose-reminder notifications, native share sheet for backups and exports, native icons and splash screens, and a store build with the plain converter but none of the tools tied to named drugs. See [NATIVE.md](NATIVE.md).
 - **Installable and offline-ready**: add it to a phone's home screen as "Fiala" and it runs full-screen like a native app. After the first visit it works without a connection (`public/manifest.webmanifest`, `public/sw.js`).
 
 ## Converter math
@@ -46,12 +46,12 @@ Delete an entry to remove the post. GitHub pauses scheduled workflows after 60 d
 
 ## Fiala Plus
 
-A one-off upgrade that adds a **clinician report** (print or save as PDF), **insights** (adherence, streaks, missed days, side effects after dose changes) and **spend tracking** (monthly spend and cost per dose from vial costs). Everything else stays free. Plus pages live under `#/plus`.
+A one-off upgrade that adds a **clinician report** (print or save as PDF), **insights** (adherence, streaks, missed days, side effects after dose changes) and **spend tracking** (monthly spend and cost per dose from vial costs). Everything else stays free. Plus pages live under `#/plus`. On the website anyone can try Plus free for 14 days (`startTrial` in [`src/lib/plus.ts`](src/lib/plus.ts)): it starts when they ask for it, needs no card, is remembered on the device, and isn't offered in the phone apps.
 
 How unlocking works:
 
-1. The buyer pays on a **Stripe Payment Link** (`PLUS.checkoutUrl` in [`src/lib/site.ts`](src/lib/site.ts)), whose "After payment" redirect is `https://getfiala.com/#/plus?session_id={CHECKOUT_SESSION_ID}`.
-2. The app sends that session id to the **unlock service** ([`worker/`](worker/), a Cloudflare Worker at `plus.getfiala.com`). It asks Stripe whether the session is paid and came from the Fiala Plus Payment Link (id in [`worker/wrangler.toml`](worker/wrangler.toml)), then returns an **unlock code** signed with Ed25519 ([`src/lib/plusToken.ts`](src/lib/plusToken.ts)). It stores nothing.
+1. The buyer pays on a **Stripe Payment Link** (`PLUS_OFFERS` in [`src/lib/site.ts`](src/lib/site.ts)), whose "After payment" redirect is `https://getfiala.com/#/plus?session_id={CHECKOUT_SESSION_ID}`.
+2. The app sends that session id to the **unlock service** ([`worker/`](worker/), a Cloudflare Worker at `plus.getfiala.com`). It asks Stripe whether the session is paid and came from a Fiala Plus Payment Link (ids in [`worker/wrangler.toml`](worker/wrangler.toml)), then returns an **unlock code** signed with Ed25519 ([`src/lib/plusToken.ts`](src/lib/plusToken.ts)). It stores nothing.
 3. The app checks the code against the public key built into it and keeps Plus unlocked offline. Buyers can copy or email the code to unlock other devices. To re-issue a lost code, find the Checkout session (`cs_…`) in Stripe and send the buyer `https://getfiala.com/#/plus?session_id=cs_…`.
 
 Setup (repository **Settings → Secrets and variables → Actions**):
@@ -62,7 +62,9 @@ Setup (repository **Settings → Secrets and variables → Actions**):
 | `STRIPE_SECRET_KEY` | Stripe **restricted** key with Checkout Sessions: Read |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | To deploy the worker ([`.github/workflows/worker.yml`](.github/workflows/worker.yml)) |
 
-Plus shows as "coming soon" until both the checkout URL and the signing secret are set. Terms of sale: `public/terms.html`.
+To change the price: create a new Payment Link in Stripe with the same redirect, add it and its `plink_…` id to `PLUS_OFFERS`, and add the id to `worker/wrangler.toml` (keep the old ids). An offer with an `until` date hands over to the next one by itself.
+
+Plus shows as "coming soon" until both the checkout URL and the signing secret are set. Terms of sale: `src/site/help/terms.html`.
 
 ## Visit stats and link previews
 
@@ -82,7 +84,7 @@ npm test           # unit tests (converter math, vials, schedules, backup, news,
 npm run news       # fetch the news feed into public/news.json
 npm run build      # typecheck + production build to dist/
 npm run native:sync        # build and copy into the iOS/Android projects (see NATIVE.md)
-npm run native:sync:store  # same, without the dose converter
+npm run native:sync:store  # the app store version: plain converter, no vial guides, blends or dose steps
 ```
 
 Stack: React 19, TypeScript, Vite and Vitest, with no backend; Capacitor 8 for the native apps.

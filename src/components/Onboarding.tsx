@@ -32,7 +32,7 @@ const SLIDES: Slide[] = [
       </div>
     ),
   },
-  // Compiled out of store builds along with the converter itself.
+  // Compiled out along with the converter itself.
   ...(__CONVERTER__
     ? [
         {

@@ -15,14 +15,18 @@ inside a native shell, plus a few native-only features:
 The `ios/` and `android/` folders are the real Xcode and Android Studio
 projects. They're committed to git, as Capacitor recommends.
 
-## Two build flavours
+## Three build flavours
 
-| Command | What it builds |
-|---|---|
-| `npm run native:sync` | **Full** app, including the dose converter |
-| `npm run native:sync:store` | **Store** app: the converter is compiled out completely (code and UI), in case App Review objects to it under guideline 1.4.2 |
+| Command | What it builds | Use it for |
+|---|---|---|
+| `npm run native:sync` | **Full** app, the same as the website | Trying things out on your own phone |
+| `npm run native:sync:store` | **Store** app: has the plain converter. Vial guides, the mixing guide, blend mode and dose steps are left out, because they're tied to named drugs | The App Store and Google Play |
+| `npm run native:sync:no-converter` | **Fallback** app: the store app without the converter | Resubmitting if Apple rejects the converter under guideline 1.4.2 |
 
-Both commands build the web app and copy it into the native projects. Run one
+What a flavour leaves out is compiled out completely (code and UI);
+`src/lib/flavours.test.ts` checks this on real builds.
+
+Each command builds the web app and copies it into the native projects. Run one
 of them after every code change before building in Xcode or Android Studio.
 
 ## Building on your own computer
@@ -83,10 +87,10 @@ Do this on a Mac with Xcode open, alongside the store submission work.
 - [ ] **Developer accounts**: Apple Developer Program (US$99/year) and Google Play
       Console (US$25 one-time).
 - [x] **Privacy policy URL** (required by both stores):
-      `https://getfiala.com/privacy.html` (source: `public/privacy.html`).
+      `https://getfiala.com/privacy.html` (source: `src/site/help/privacy.html`).
 - [x] **Support URL** (required by Apple):
       `https://getfiala.com/support.html` (source:
-      `public/support.html`; contact is support@getfiala.com, forwarded by
+      `src/site/help/support.html`; contact is support@getfiala.com, forwarded by
       Cloudflare Email Routing, with GitHub Issues as a public alternative).
 - [ ] **Version numbers**: bump `CFBundleShortVersionString` / build number in
       Xcode and `versionName` / `versionCode` in `android/app/build.gradle` for
@@ -97,7 +101,8 @@ Do this on a Mac with Xcode open, alongside the store submission work.
 - [ ] **Google Play**: complete the Health apps declaration and the Data safety form.
 - [ ] **App Review notes (Apple)**: explain that the converter only converts units
       for a dose the user enters, never recommends doses, and keeps all data on
-      the device. If it's rejected under 1.4.2, resubmit the store flavour.
+      the device. If it's rejected under 1.4.2, resubmit the fallback flavour
+      (`npm run native:sync:no-converter`).
 - [ ] **Medical review** of the library content.
 
 ## Regenerating icons and splash screens

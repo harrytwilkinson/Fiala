@@ -1,5 +1,4 @@
-// Site-wide settings shared by the app and the static page builder (scripts/build-pages.ts).
-// Kept free of app imports so Node can run it directly.
+// Site-wide settings shared by the app and the website's pages (src/site/pages.tsx).
 
 /** The public website; used for canonical links, the sitemap and share links. */
 export const SITE_URL = "https://getfiala.com";
@@ -16,12 +15,6 @@ export const SHARE_IMAGE = `${SITE_URL}/og-image.png`;
  */
 export const ANALYTICS_TOKEN: string = "";
 
-/** The Cloudflare Web Analytics script tag, or "" when analytics is off. */
-export const analyticsTag = () =>
-  ANALYTICS_TOKEN
-    ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${JSON.stringify({ token: ANALYTICS_TOKEN })}'></script>`
-    : "";
-
 /** Public, search-friendly page for a peptide. */
 export const peptidePageUrl = (id: string) => `${SITE_URL}/peptides/${id}/`;
 
@@ -31,12 +24,21 @@ export const vialGuidePageUrl = (id: string) => `${SITE_URL}/vial-guides/${id}/`
 /** Public, search-friendly page for a stack or blend. */
 export const stackPageUrl = (id: string) => `${SITE_URL}/stacks/${id}/`;
 
+export interface PlusOffer {
+  /** Must match what the Stripe Payment Link charges. */
+  price: string;
+  /** Stripe Payment Link. Set its "After payment" redirect to https://getfiala.com/#/plus?session_id={CHECKOUT_SESSION_ID} */
+  checkoutUrl: string;
+  /** That Payment Link's id (plink_…). Must also be in worker/wrangler.toml, or buyers pay and Plus doesn't unlock. */
+  paymentLinkId: string;
+  /** Last day of this price (YYYY-MM-DD). The next offer takes over the day after. */
+  until?: string;
+}
+
 /**
- * Fiala Plus (Stripe). Leave checkoutUrl empty to show Plus as "coming soon".
- * checkoutUrl is the Stripe Payment Link; set its "After payment" redirect to
- * https://getfiala.com/#/plus?session_id={CHECKOUT_SESSION_ID}
+ * What Fiala Plus costs, in order. The last offer has no end date. An empty checkoutUrl shows Plus as "coming soon".
  */
-export const PLUS = {
-  checkoutUrl: "https://buy.stripe.com/aFa3cudtG2oFbIe1Vc9bO02",
-  price: "£12.99",
-};
+export const PLUS_OFFERS: PlusOffer[] = [
+  { price: "£19.99", checkoutUrl: "https://buy.stripe.com/cNieVcfBOaVbeUqeHY9bO03", paymentLinkId: "plink_1UpoOjBgMDUpX9F0v8kQZvfL", until: "2027-02-28" },
+  { price: "£29.99", checkoutUrl: "https://buy.stripe.com/9B69AS1KY8N327E57o9bO04", paymentLinkId: "plink_1UpoOmBgMDUpX9F0aYOwclsY" },
+];

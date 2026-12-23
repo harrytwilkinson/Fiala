@@ -6,7 +6,10 @@ compatibility_date = "2026-10-01"
 # Serve it at plus.getfiala.com (Cloudflare creates the DNS record).
 routes = [{ pattern = "plus.getfiala.com", custom_domain = true }]
 
-# Not secret. A purchase only unlocks Plus if it came from this Payment Link.
-# This is the live link; STRIPE_SECRET_KEY must be a live-mode restricted key.
+# Not secret. A purchase only unlocks Plus if it came from one of these Payment
+# Links, separated by commas. Add a link here before selling through it, and never
+# remove an old one: past buyers need it to get a lost code again.
+# These are live links; STRIPE_SECRET_KEY must be a live-mode restricted key.
+# In order: £12.99 (first price), £19.99 (launch, to 28 February 2027), £29.99.
 [vars]
-STRIPE_PAYMENT_LINK_ID = "plink_1UQ26KBgMDUpX9F00JjnhiNi"
+STRIPE_PAYMENT_LINK_ID = "plink_1UQ26KBgMDUpX9F00JjnhiNi, plink_1UpoOjBgMDUpX9F0v8kQZvfL, plink_1UpoOmBgMDUpX9F0aYOwclsY"

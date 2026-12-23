@@ -3,11 +3,31 @@ import { ConverterNav } from "../components/ConverterNav";
 import { Head } from "../components/Calibre";
 import { SequenceSigil } from "../components/Sequence";
 import { SEQUENCES } from "../data/sequences";
-import { VIAL_GUIDES, guidesFor, vialLabel } from "../data/vialGuides";
+import { VIAL_GUIDES, guidesFor, vialLabel, type VialGuide } from "../data/vialGuides";
 import { searchItems } from "../lib/search";
 import { href } from "../lib/router";
 
-const GUIDED = [...new Map(VIAL_GUIDES.map((g) => [g.peptide.id, g.peptide])).values()];
+export const GUIDED = [...new Map(VIAL_GUIDES.map((g) => [g.peptide.id, g.peptide])).values()];
+
+/** A peptide and its vial sizes. */
+export function GuideRow({ guides }: { guides: VialGuide[] }) {
+  return (
+    <>
+      <SequenceSigil sequence={SEQUENCES[guides[0].peptide.id]} />
+      <span className="lib-main">
+        <strong>{guides[0].peptide.name}</strong>
+        <span className="lib-alias">{guides[0].peptide.aliases.join(" · ") || guides[0].peptide.category}</span>
+      </span>
+      <div className="chips">
+        {guides.map((g) => (
+          <a key={g.id} className="chip" aria-label={`${g.peptide.name} ${vialLabel(g.vialMg)} vial`} href={href(`guides/${g.id}`)}>
+            {vialLabel(g.vialMg)}
+          </a>
+        ))}
+      </div>
+    </>
+  );
+}
 
 /** Index of vial guides, grouped by peptide. */
 export function VialGuidesPage() {
@@ -32,18 +52,7 @@ export function VialGuidesPage() {
       <ul className="lib-list">
         {groups.map((guides) => (
           <li key={guides[0].peptide.id} className="guide-row">
-            <SequenceSigil sequence={SEQUENCES[guides[0].peptide.id]} />
-            <span className="lib-main">
-              <strong>{guides[0].peptide.name}</strong>
-              <span className="lib-alias">{guides[0].peptide.aliases.join(" · ") || guides[0].peptide.category}</span>
-            </span>
-            <div className="chips">
-              {guides.map((g) => (
-                <a key={g.id} className="chip" aria-label={`${g.peptide.name} ${vialLabel(g.vialMg)} vial`} href={href(`guides/${g.id}`)}>
-                  {vialLabel(g.vialMg)}
-                </a>
-              ))}
-            </div>
+            <GuideRow guides={guides} />
           </li>
         ))}
       </ul>

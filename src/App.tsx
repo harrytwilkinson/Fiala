@@ -1,47 +1,41 @@
 import { Onboarding } from "./components/Onboarding";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { findPeptide } from "./data/peptides";
 import { useOnboardingOpen } from "./lib/onboarding";
-import { href, useRoute } from "./lib/router";
-import { BackupPage } from "./pages/BackupPage";
-import { ComparePage } from "./pages/ComparePage";
-import { GlossaryPage } from "./pages/GlossaryPage";
-import { BodyPage } from "./pages/BodyPage";
+import { useRoute } from "./lib/router";
+import { ScreenBoundary, lazyScreen } from "./lib/screens";
 import { HomePage } from "./pages/HomePage";
-import { InsightsPage } from "./pages/InsightsPage";
-import { LevelsPage } from "./pages/LevelsPage";
-import { CyclesPage } from "./pages/CyclesPage";
-import { PlusPage } from "./pages/PlusPage";
-import { ReportPage } from "./pages/ReportPage";
-import { SpendPage } from "./pages/SpendPage";
-import { SymptomsPage } from "./pages/SymptomsPage";
 import { LibraryPage } from "./pages/LibraryPage";
-import { NewsPage } from "./pages/NewsPage";
 import { PeptideDetailPage } from "./pages/PeptideDetailPage";
-import { SchedulesPage } from "./pages/SchedulesPage";
-import { SettingsPage } from "./pages/SettingsPage";
-import { StackDetailPage } from "./pages/StackDetailPage";
-import { StacksPage } from "./pages/StacksPage";
 import { findStack } from "./data/stacks";
-import { TrackerPage } from "./pages/TrackerPage";
-import { VialsPage } from "./pages/VialsPage";
-import { Icon, type IconName } from "./components/Icon";
+import { TabBar } from "./components/TabBar";
 
-// Loaded lazily, and compiled out completely in store builds (__CONVERTER__ is a build-time constant).
-const CalculatorPage = __CONVERTER__ ? lazy(() => import("./pages/CalculatorPage").then((m) => ({ default: m.CalculatorPage }))) : null;
-const VialGuidesPage = __CONVERTER__ ? lazy(() => import("./pages/VialGuidesPage").then((m) => ({ default: m.VialGuidesPage }))) : null;
-const VialGuideRoute = __CONVERTER__ ? lazy(() => import("./pages/VialGuideRoute").then((m) => ({ default: m.VialGuideRoute }))) : null;
-// Label dose steps show dose amounts, so they stay out of store builds along with the converter.
-const TitrationPage = __CONVERTER__ ? lazy(() => import("./pages/TitrationPage").then((m) => ({ default: m.TitrationPage }))) : null;
-const MixingPage = __CONVERTER__ ? lazy(() => import("./pages/MixingPage").then((m) => ({ default: m.MixingPage }))) : null;
+// Today, the library and each peptide are in the first download. Everything else follows in the background.
+const BackupPage = lazyScreen(() => import("./pages/BackupPage").then((m) => m.BackupPage));
+const BodyPage = lazyScreen(() => import("./pages/BodyPage").then((m) => m.BodyPage));
+const ComparePage = lazyScreen(() => import("./pages/ComparePage").then((m) => m.ComparePage));
+const CyclesPage = lazyScreen(() => import("./pages/CyclesPage").then((m) => m.CyclesPage));
+const GlossaryPage = lazyScreen(() => import("./pages/GlossaryPage").then((m) => m.GlossaryPage));
+const InsightsPage = lazyScreen(() => import("./pages/InsightsPage").then((m) => m.InsightsPage));
+const LevelsPage = lazyScreen(() => import("./pages/LevelsPage").then((m) => m.LevelsPage));
+const NewsPage = lazyScreen(() => import("./pages/NewsPage").then((m) => m.NewsPage));
+const PlusPage = lazyScreen(() => import("./pages/PlusPage").then((m) => m.PlusPage));
+const ReportPage = lazyScreen(() => import("./pages/ReportPage").then((m) => m.ReportPage));
+const SchedulesPage = lazyScreen(() => import("./pages/SchedulesPage").then((m) => m.SchedulesPage));
+const SettingsPage = lazyScreen(() => import("./pages/SettingsPage").then((m) => m.SettingsPage));
+const SpendPage = lazyScreen(() => import("./pages/SpendPage").then((m) => m.SpendPage));
+const StackDetailPage = lazyScreen(() => import("./pages/StackDetailPage").then((m) => m.StackDetailPage));
+const StacksPage = lazyScreen(() => import("./pages/StacksPage").then((m) => m.StacksPage));
+const SymptomsPage = lazyScreen(() => import("./pages/SymptomsPage").then((m) => m.SymptomsPage));
+const TrackerPage = lazyScreen(() => import("./pages/TrackerPage").then((m) => m.TrackerPage));
+const VialsPage = lazyScreen(() => import("./pages/VialsPage").then((m) => m.VialsPage));
 
-const TABS = ([
-  { path: "", label: "Today", icon: "dial" },
-  { path: "library", label: "Library", icon: "library" },
-  { path: "calculator", label: "Convert", icon: "syringe" },
-  { path: "news", label: "News", icon: "news" },
-  { path: "tracker", label: "Track", icon: "pulse" },
-] satisfies { path: string; label: string; icon: IconName }[]).filter((t) => t.path !== "calculator" || __CONVERTER__);
+// Compiled out completely where a flavour leaves them out (build-time constants, see vite.config.ts).
+const CalculatorPage = __CONVERTER__ ? lazyScreen(() => import("./pages/CalculatorPage").then((m) => m.CalculatorPage)) : null;
+const VialGuidesPage = __FULL__ ? lazyScreen(() => import("./pages/VialGuidesPage").then((m) => m.VialGuidesPage)) : null;
+const VialGuideRoute = __FULL__ ? lazyScreen(() => import("./pages/VialGuideRoute").then((m) => m.VialGuideRoute)) : null;
+const TitrationPage = __FULL__ ? lazyScreen(() => import("./pages/TitrationPage").then((m) => m.TitrationPage)) : null;
+const MixingPage = __FULL__ ? lazyScreen(() => import("./pages/MixingPage").then((m) => m.MixingPage)) : null;
 
 export function App() {
   const { path, query } = useRoute();
@@ -76,10 +70,10 @@ export function App() {
       page = __CONVERTER__ && CalculatorPage ? <CalculatorPage blend={query.get("blend") ?? undefined} /> : <HomePage />;
       break;
     case "mixing":
-      page = __CONVERTER__ && MixingPage ? <MixingPage /> : <HomePage />;
+      page = __FULL__ && MixingPage ? <MixingPage /> : <HomePage />;
       break;
     case "guides":
-      if (!__CONVERTER__ || !VialGuidesPage || !VialGuideRoute) page = <HomePage />;
+      if (!__FULL__ || !VialGuidesPage || !VialGuideRoute) page = <HomePage />;
       else page = id ? <VialGuideRoute id={id} /> : <VialGuidesPage />;
       break;
     case "tracker": {
@@ -114,16 +108,11 @@ export function App() {
     <>
       {/* inert: keep focus and screen readers inside the walkthrough while it is open */}
       <main key={key} inert={onboardingOpen}>
-        <Suspense fallback={null}>{page}</Suspense>
+        <ScreenBoundary>
+          <Suspense fallback={null}>{page}</Suspense>
+        </ScreenBoundary>
       </main>
-      <nav className="tabbar no-print" aria-label="Main" inert={onboardingOpen}>
-        {TABS.map((t) => (
-          <a key={t.path} href={href(t.path)} className={tab === t.path ? "active" : ""} aria-current={tab === t.path ? "page" : undefined}>
-            <Icon name={t.icon} />
-            {t.label}
-          </a>
-        ))}
-      </nav>
+      <TabBar active={tab} inert={onboardingOpen} />
       {onboardingOpen && <Onboarding />}
     </>
   );
