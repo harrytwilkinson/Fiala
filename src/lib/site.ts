@@ -29,12 +29,16 @@ export interface PlusOffer {
   price: string;
   /** Stripe Payment Link. Set its "After payment" redirect to https://getfiala.com/#/plus?session_id={CHECKOUT_SESSION_ID} */
   checkoutUrl: string;
+  /** That Payment Link's id (plink_…). Must also be in worker/wrangler.toml, or buyers pay and Plus doesn't unlock. */
+  paymentLinkId: string;
   /** Last day of this price (YYYY-MM-DD). The next offer takes over the day after. */
   until?: string;
 }
 
 /**
  * What Fiala Plus costs, in order. The last offer has no end date. An empty checkoutUrl shows Plus as "coming soon".
- * Every Payment Link's id (plink_…) must also be in worker/wrangler.toml, or buyers pay and Plus doesn't unlock.
  */
-export const PLUS_OFFERS: PlusOffer[] = [{ price: "£12.99", checkoutUrl: "https://buy.stripe.com/aFa3cudtG2oFbIe1Vc9bO02" }];
+export const PLUS_OFFERS: PlusOffer[] = [
+  { price: "£19.99", checkoutUrl: "https://buy.stripe.com/cNieVcfBOaVbeUqeHY9bO03", paymentLinkId: "plink_1UpoOjBgMDUpX9F0v8kQZvfL", until: "2027-02-28" },
+  { price: "£29.99", checkoutUrl: "https://buy.stripe.com/9B69AS1KY8N327E57o9bO04", paymentLinkId: "plink_1UpoOmBgMDUpX9F0aYOwclsY" },
+];

@@ -173,8 +173,8 @@ describe("trial length", () => {
 
 describe("prices", () => {
   const offers: PlusOffer[] = [
-    { price: "£1", checkoutUrl: "a", until: "2027-02-28" },
-    { price: "£2", checkoutUrl: "b" },
+    { price: "£1", checkoutUrl: "a", paymentLinkId: "plink_a", until: "2027-02-28" },
+    { price: "£2", checkoutUrl: "b", paymentLinkId: "plink_b" },
   ];
   it("switch the day after the last day of an offer", () => {
     expect(currentOffer("2027-02-28", offers)).toEqual({ offer: offers[0], next: offers[1] });
@@ -189,6 +189,8 @@ describe("prices", () => {
     // A link the unlock service doesn't know takes the buyer's money and then refuses to unlock Plus.
     const known = /^STRIPE_PAYMENT_LINK_ID = "([^"]*)"/m.exec(wrangler)![1].split(",").map((id) => id.trim());
     expect(known.every((id) => /^plink_\w+$/.test(id))).toBe(true);
-    expect(new Set(known).size).toBeGreaterThanOrEqual(new Set(PLUS_OFFERS.map((o) => o.checkoutUrl)).size);
+    for (const o of PLUS_OFFERS) expect(known).toContain(o.paymentLinkId);
+    expect(known).toContain("plink_1UQ26KBgMDUpX9F00JjnhiNi"); // the first £12.99 link: past buyers still need it
+    expect(new Set(PLUS_OFFERS.map((o) => o.checkoutUrl)).size).toBe(PLUS_OFFERS.length);
   });
 });

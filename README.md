@@ -62,7 +62,7 @@ Setup (repository **Settings → Secrets and variables → Actions**):
 | `STRIPE_SECRET_KEY` | Stripe **restricted** key with Checkout Sessions: Read |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | To deploy the worker ([`.github/workflows/worker.yml`](.github/workflows/worker.yml)) |
 
-To change the price: create a new Payment Link in Stripe with the same redirect, add it to `PLUS_OFFERS`, and add its `plink_…` id to `worker/wrangler.toml` (keep the old ids). An offer with an `until` date hands over to the next one by itself.
+To change the price: create a new Payment Link in Stripe with the same redirect, add it and its `plink_…` id to `PLUS_OFFERS`, and add the id to `worker/wrangler.toml` (keep the old ids). An offer with an `until` date hands over to the next one by itself.
 
 Plus shows as "coming soon" until both the checkout URL and the signing secret are set. Terms of sale: `src/site/help/terms.html`.
 
