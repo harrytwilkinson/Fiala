@@ -9,6 +9,8 @@ migrateKey("peptide-compass:onboarded:v1", ONBOARDING_KEY);
 
 const listeners = new Set<() => void>();
 let forcedOpen = false;
+/** Finished during this visit, in case the device refuses to remember it: nobody may be stuck on the welcome screens. */
+let doneThisVisit = false;
 
 function storageGet(): string | null {
   try {
@@ -19,7 +21,7 @@ function storageGet(): string | null {
 }
 
 export function hasCompletedOnboarding(): boolean {
-  return storageGet() !== null;
+  return doneThisVisit || storageGet() !== null;
 }
 
 export function completeOnboarding(now = new Date()) {
@@ -28,6 +30,7 @@ export function completeOnboarding(now = new Date()) {
   } catch {
     // Storage blocked: the walkthrough will show again next visit, which is harmless.
   }
+  doneThisVisit = true;
   forcedOpen = false;
   listeners.forEach((l) => l());
 }

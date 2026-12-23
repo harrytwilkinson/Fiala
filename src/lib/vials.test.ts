@@ -66,8 +66,16 @@ describe("defaultVialFor", () => {
   it("picks the oldest active vial of that peptide", () => {
     const newer = { ...vial, id: "v2", mixedOn: "2026-10-04" };
     const finished = { ...vial, id: "v0", mixedOn: "2026-09-01", finished: true };
-    expect(defaultVialFor([newer, vial, finished], "BPC-157")?.id).toBe("v1");
-    expect(defaultVialFor([newer], "TB-500")).toBeUndefined();
+    expect(defaultVialFor([newer, vial, finished], "BPC-157", [], "2026-10-05")?.id).toBe("v1");
+    expect(defaultVialFor([newer], "TB-500", [], "2026-10-05")).toBeUndefined();
+  });
+
+  it("skips a vial that's empty or past its discard date while a good one is open", () => {
+    const newer = { ...vial, id: "v2", mixedOn: "2026-10-20" };
+    expect(defaultVialFor([vial, newer], "BPC-157", [], "2026-11-01")?.id).toBe("v2"); // v1 expired on 29 Oct
+    expect(defaultVialFor([vial, newer], "BPC-157", [dose(5, "mg", "2026-10-21T09:00:00Z")], "2026-10-22")?.id).toBe("v2");
+    // With nothing better open, the old one is still offered.
+    expect(defaultVialFor([vial], "BPC-157", [], "2026-11-01")?.id).toBe("v1");
   });
 });
 

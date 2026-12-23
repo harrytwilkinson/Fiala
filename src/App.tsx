@@ -8,6 +8,7 @@ import { HomePage } from "./pages/HomePage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { PeptideDetailPage } from "./pages/PeptideDetailPage";
 import { findStack } from "./data/stacks";
+import { SaveProblem } from "./components/SaveProblem";
 import { TabBar } from "./components/TabBar";
 
 // Today, the library and each peptide are in the first download. Everything else follows in the background.
@@ -82,7 +83,7 @@ export function App() {
       else if (id === "body") page = <BodyPage />;
       else if (id === "symptoms") page = <SymptomsPage />;
       else if (id === "schedules") page = <SchedulesPage prefill={{ peptide: q("peptide") }} />;
-      else page = <TrackerPage prefill={{ peptide: q("peptide"), amount: q("amount"), unit: q("unit"), schedule: q("schedule") }} />;
+      else page = <TrackerPage prefill={{ peptide: q("peptide"), amount: q("amount"), unit: q("unit"), schedule: q("schedule"), vial: q("vial") }} />;
       break;
     }
     case "plus":
@@ -112,6 +113,7 @@ export function App() {
 
   return (
     <>
+      <SaveProblem />
       {/* inert: keep focus and screen readers inside the walkthrough while it is open */}
       <main key={key} inert={onboardingOpen}>
         <ScreenBoundary>

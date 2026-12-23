@@ -19,6 +19,10 @@ export interface Cycle {
 export const cycles = createCollection<Cycle>("fiala:cycles:v1", (items) => [...items].sort((a, b) => a.startDate.localeCompare(b.startDate)));
 export const useCycles = () => cycles.use();
 
+/** Longest plan the form takes. Anything bigger, e.g. from an edited backup, is drawn up to these so the screen still opens. */
+export const MAX_CYCLE_WEEKS = 104;
+export const MAX_CYCLE_REPEATS = 52;
+
 export interface Period {
   /** First day on, inclusive. */
   start: string;
@@ -27,10 +31,11 @@ export interface Period {
 }
 
 export function onPeriods(c: Cycle): Period[] {
-  const length = (c.weeksOn + c.weeksOff) * 7;
-  return Array.from({ length: Math.max(1, c.repeats) }, (_, k) => {
+  const on = Math.min(MAX_CYCLE_WEEKS, c.weeksOn);
+  const length = (on + Math.min(MAX_CYCLE_WEEKS, c.weeksOff)) * 7;
+  return Array.from({ length: Math.min(MAX_CYCLE_REPEATS, Math.max(1, c.repeats)) }, (_, k) => {
     const start = addDays(c.startDate, k * length);
-    return { start, end: addDays(start, c.weeksOn * 7) };
+    return { start, end: addDays(start, on * 7) };
   });
 }
 

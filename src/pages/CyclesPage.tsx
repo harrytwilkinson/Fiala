@@ -3,8 +3,9 @@ import { Icon } from "../components/Icon";
 import { BackHead } from "../components/Calibre";
 import { PeptideField, choiceId, choiceName, emptyChoice } from "../components/PeptideField";
 import { PlusGate } from "../components/PlusGate";
-import { cycleState, cycles, onPeriods, overlapCounts, useCycles, type Cycle } from "../lib/cycles";
+import { MAX_CYCLE_REPEATS, MAX_CYCLE_WEEKS, cycleState, cycles, onPeriods, overlapCounts, useCycles, type Cycle } from "../lib/cycles";
 import { addDays, daysBetween, formatDateKey, localDateKey, parseDateKey } from "../lib/dates";
+import { parseWhole } from "../lib/numbers";
 import { href } from "../lib/router";
 
 const WEEKS_SHOWN = 26;
@@ -191,20 +192,23 @@ function CycleCard({ cycle, today }: { cycle: Cycle; today: string }) {
 function CycleForm({ onDone }: { onDone: () => void }) {
   const [peptide, setPeptide] = useState(emptyChoice());
   const [startDate, setStartDate] = useState(localDateKey());
-  const [weeksOn, setWeeksOn] = useState("8");
-  const [weeksOff, setWeeksOff] = useState("4");
-  const [repeats, setRepeats] = useState("2");
+  // Empty on purpose: a pattern already filled in would read as a recommendation.
+  const [weeksOn, setWeeksOn] = useState("");
+  const [weeksOff, setWeeksOff] = useState("");
+  const [repeats, setRepeats] = useState("");
   const [error, setError] = useState("");
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const name = choiceName(peptide);
-    const on = Number(weeksOn);
-    const off = Number(weeksOff);
-    const reps = Number(repeats);
+    const on = parseWhole(weeksOn);
+    const off = parseWhole(weeksOff);
+    const reps = parseWhole(repeats);
     if (!name) return setError("Choose a peptide.");
     if (!Number.isInteger(on) || on < 1 || !Number.isInteger(off) || off < 0 || !Number.isInteger(reps) || reps < 1)
       return setError("Use whole numbers: at least 1 week on and 1 cycle.");
+    if (on > MAX_CYCLE_WEEKS || off > MAX_CYCLE_WEEKS || reps > MAX_CYCLE_REPEATS) return setError(`That's too long to plan. Use up to ${MAX_CYCLE_WEEKS} weeks and ${MAX_CYCLE_REPEATS} cycles.`);
+    if (!startDate) return setError("Enter the first day on.");
     cycles.add({ peptideId: choiceId(peptide), peptideName: name, startDate, weeksOn: on, weeksOff: off, repeats: reps });
     onDone();
   };

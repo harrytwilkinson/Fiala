@@ -3,7 +3,7 @@
 
 import { addDays, localDateKey } from "./dates";
 import type { DoseEntry } from "./doseLog";
-import { isDueOn, type Schedule } from "./schedules";
+import { isDueOn, takenOn, type Schedule } from "./schedules";
 import type { SymptomEntry } from "./symptoms";
 import { doseMg, type Vial } from "./vials";
 
@@ -20,22 +20,17 @@ export interface Adherence {
   missed: string[];
 }
 
-const dayOf = (iso: string) => localDateKey(new Date(iso));
-
-/** A due day counts as taken if any dose of that schedule's peptide was logged that day. */
-function takenDay(s: Schedule, entries: DoseEntry[], day: string): boolean {
-  return entries.some((e) => (e.scheduleId === s.id || e.peptideName === s.peptideName) && dayOf(e.takenAt) === day);
-}
-
-export function adherence(s: Schedule, entries: DoseEntry[], from: string, to: string, today = localDateKey()): Adherence {
+/** How often a schedule was kept to. `all` is every schedule, so a dose shared by two of them counts for only one. */
+export function adherence(s: Schedule, entries: DoseEntry[], from: string, to: string, all: Schedule[], today = localDateKey()): Adherence {
+  const takenDay = (day: string) => !!takenOn(s, entries, day, all);
   const days: string[] = [];
   for (let d = from; d <= to; d = addDays(d, 1)) if (isDueOn(s, d)) days.push(d);
   // Today only counts once it's been logged, so a dose later today isn't a "miss".
-  const counted = days.filter((d) => d < today || takenDay(s, entries, d));
-  const taken = counted.filter((d) => takenDay(s, entries, d));
+  const counted = days.filter((d) => d < today || takenDay(d));
+  const taken = counted.filter((d) => takenDay(d));
   let streak = 0;
   for (const d of [...counted].reverse()) {
-    if (!takenDay(s, entries, d)) break;
+    if (!takenDay(d)) break;
     streak++;
   }
   return {
@@ -43,7 +38,7 @@ export function adherence(s: Schedule, entries: DoseEntry[], from: string, to: s
     taken: taken.length,
     rate: counted.length ? taken.length / counted.length : null,
     streak,
-    missed: counted.filter((d) => !takenDay(s, entries, d)).reverse(),
+    missed: counted.filter((d) => !takenDay(d)).reverse(),
   };
 }
 

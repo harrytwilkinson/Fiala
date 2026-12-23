@@ -14,6 +14,7 @@ import {
   waterForTargetUnits,
   type MassUnit,
 } from "../lib/reconstitution";
+import { amountProblem, parseAmount } from "../lib/numbers";
 import { href } from "../lib/router";
 
 // A general-purpose unit converter: it never suggests a dose and isn't tied to
@@ -58,31 +59,36 @@ function ConverterWithBlends({ blend }: { blend?: string }) {
 }
 
 function SingleConverter() {
-  const [vialMg, setVialMg] = useState("5");
-  const [waterMl, setWaterMl] = useState("2");
-  const [dose, setDose] = useState("250");
+  // All three start empty: a number nobody typed could be read as a suggestion, or be wrong for this vial.
+  const [vialMg, setVialMg] = useState("");
+  const [waterMl, setWaterMl] = useState("");
+  const [dose, setDose] = useState("");
   const [doseUnit, setDoseUnit] = useState<MassUnit>("mcg");
   const [syringeId, setSyringeId] = useState(SYRINGES[2].id);
   const [targetUnits, setTargetUnits] = useState("10");
 
   const syringe = SYRINGES.find((s) => s.id === syringeId) ?? SYRINGES[2];
   const input = {
-    vialMg: parseFloat(vialMg),
-    waterMl: parseFloat(waterMl),
-    doseMg: toMg(parseFloat(dose), doseUnit),
+    vialMg: parseAmount(vialMg),
+    waterMl: parseAmount(waterMl),
+    doseMg: toMg(parseAmount(dose), doseUnit),
     syringe,
   };
   const errors = validate(input);
   const result = errors.length ? null : calculate(input);
-  const errorFor = (f: string) => errors.find((e) => e.field === f)?.message;
+  // An empty box isn't a mistake yet, so only what's been typed is questioned.
+  const typed = { vialMg, waterMl, doseMg: dose };
+  const errorFor = (f: keyof typeof typed) => (typed[f].trim() ? (amountProblem(typed[f]) ?? errors.find((e) => e.field === f)?.message) : undefined);
+  const mixed = input.vialMg > 0 && input.waterMl > 0;
+  const anyError = errorFor("vialMg") || errorFor("waterMl") || errorFor("doseMg");
 
-  const target = parseFloat(targetUnits);
+  const target = parseAmount(targetUnits);
   const suggestedWater =
     Number.isFinite(input.vialMg) && input.vialMg > 0 && input.doseMg > 0 && target > 0
       ? waterForTargetUnits(input.vialMg, input.doseMg, target)
       : NaN;
 
-  const logHref = result ? href("tracker", { amount: dose, unit: doseUnit }) : undefined;
+  const logHref = result ? href("tracker", { amount: String(parseAmount(dose)), unit: doseUnit }) : undefined;
 
   return (
     <>
@@ -90,8 +96,8 @@ function SingleConverter() {
         syringe={syringe}
         onSyringe={setSyringeId}
         result={result}
-        prompt="check the numbers below"
-        onUnitsChange={result ? (u) => setDose(doseForUnits(u, input.vialMg, input.waterMl, doseUnit)) : undefined}
+        prompt={anyError ? "check the numbers below" : mixed ? "enter your dose below" : "enter your vial below"}
+        onUnitsChange={mixed ? (u) => setDose(doseForUnits(u, input.vialMg, input.waterMl, doseUnit)) : undefined}
       />
       <p className="cal-fine">
         Drag along the scale to see the dose at any mark. Enter the dose your clinician has prescribed: this tool only
@@ -145,7 +151,7 @@ function SingleConverter() {
             Log this dose
           </button>
         )}
-        <a className="button secondary" href={href("tracker/vials", { vialMg, waterMl })}>
+        <a className="button secondary" href={href("tracker/vials", { vialMg: input.vialMg > 0 ? input.vialMg : undefined, waterMl: input.waterMl > 0 ? input.waterMl : undefined })}>
           Save vial
         </a>
       </div>
@@ -171,6 +177,7 @@ function SingleConverter() {
       </Sec>
 
       <Sec title="How the maths works">
+        <p className="cal-fine">An example, not your numbers: a 5 mg vial with 2 mL of water and a 0.25 mg dose.</p>
         <ol className="steps">
           <li>
             <span>

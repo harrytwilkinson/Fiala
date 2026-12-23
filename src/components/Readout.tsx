@@ -1,4 +1,5 @@
-import { SYRINGES, fmt, marksNote, unitsLabel, unitsText, type MassUnit, type ReconstitutionResult, type Syringe } from "../lib/reconstitution";
+import { parseAmount } from "../lib/numbers";
+import { SYRINGES, fmt, marksNote, tooBigNote, unitsLabel, unitsText, type MassUnit, type ReconstitutionResult, type Syringe } from "../lib/reconstitution";
 import { Odometer, Thumbwheel } from "./Instrument";
 import { SyringeVisual } from "./SyringeVisual";
 
@@ -6,7 +7,7 @@ interface ReadoutProps {
   syringe: Syringe;
   onSyringe: (id: string) => void;
   /** Null while there's nothing to show yet. */
-  result: Pick<ReconstitutionResult, "doseUnits" | "doseVolumeMl" | "between"> | null;
+  result: Pick<ReconstitutionResult, "doseUnits" | "doseVolumeMl" | "between" | "tooBig"> | null;
   /** Says what's needed while there's no result. */
   prompt: string;
   /** Makes the syringe draggable. */
@@ -15,7 +16,7 @@ interface ReadoutProps {
 
 /** The converter's main panel: units to draw on a rolling counter, over the syringe itself. */
 export function Readout({ syringe, onSyringe, result, prompt, onUnitsChange }: ReadoutProps) {
-  const better = result?.between?.better;
+  const better = result?.between?.better ?? result?.tooBig?.fits;
   return (
     <section className="readout" aria-live="polite">
       <div className="readout-row">
@@ -38,9 +39,9 @@ export function Readout({ syringe, onSyringe, result, prompt, onUnitsChange }: R
           </select>
         </label>
       </div>
-      {result?.between && (
-        <div className="readout-note">
-          <p>{marksNote(result.doseUnits, result.between)}</p>
+      {result && (result.between || result.tooBig) && (
+        <div className={result.tooBig ? "readout-note over" : "readout-note"}>
+          <p>{result.tooBig ? tooBigNote(result.doseUnits, result.tooBig) : result.between && marksNote(result.doseUnits, result.between)}</p>
           {better && (
             <button type="button" className="pusher" onClick={() => onSyringe(better.id)}>
               Show {better.capacityMl} mL
@@ -69,7 +70,7 @@ export function DoseField({ label = "Prescribed dose", dose, unit, onDose, onUni
       <div className="dose-set">
         <span className="cal-label">{label}</span>
         <span className="val">
-          <input inputMode="decimal" value={dose} placeholder="–" onChange={(e) => onDose(e.target.value)} aria-label={`Prescribed dose per injection (${unit})`} aria-invalid={!!error} />
+          <input inputMode="decimal" value={dose} placeholder="–" style={{ width: `${Math.max(5, dose.length)}ch` }} onChange={(e) => onDose(e.target.value)} aria-label={`Prescribed dose per injection (${unit})`} aria-invalid={!!error} />
           <span className="segmented" role="group" aria-label="Dose unit">
             {(["mcg", "mg"] as const).map((u) => (
               <button type="button" key={u} className={unit === u ? "active" : ""} aria-pressed={unit === u} onClick={() => onUnit(u)}>
@@ -79,7 +80,7 @@ export function DoseField({ label = "Prescribed dose", dose, unit, onDose, onUni
           </span>
         </span>
       </div>
-      <Thumbwheel label={`Prescribed dose in ${unit}`} value={parseFloat(dose)} step={step} min={step} onChange={(v) => onDose(String(Math.round(v * 100) / 100))} />
+      <Thumbwheel label={`Prescribed dose in ${unit}`} value={parseAmount(dose)} step={step} min={step} onChange={(v) => onDose(Number.isFinite(v) ? String(Math.round(v * 100) / 100) : "")} />
       {error && <p className="error small">{error}</p>}
     </>
   );

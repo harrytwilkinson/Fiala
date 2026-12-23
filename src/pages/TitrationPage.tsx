@@ -154,9 +154,11 @@ function PlanForm({ onDone }: { onDone: () => void }) {
   const product = findTitrationProduct(productId)!;
   const [stepIndex, setStepIndex] = useState("0");
   const [startedOn, setStartedOn] = useState(localDateKey());
+  const [error, setError] = useState("");
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (!startedOn) return setError("Enter the date you started this step.");
     titrations.add({ productId, stepIndex: Number(stepIndex), stepStartedOn: startedOn, history: [] });
     onDone();
   };
@@ -194,6 +196,11 @@ function PlanForm({ onDone }: { onDone: () => void }) {
         <span>When you started this dose</span>
         <input type="date" value={startedOn} max={localDateKey()} onChange={(e) => setStartedOn(e.target.value)} />
       </label>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="actions">
         <button type="submit" className="button">
           Start tracking

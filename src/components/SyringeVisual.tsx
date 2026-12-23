@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { isSideways } from "../lib/numbers";
 import { UNITS_PER_ML, fmt, marksAround, roundToTick, unitsLabel, unitsText, type Syringe } from "../lib/reconstitution";
 
 interface Props {
   syringe: Syringe;
   units: number;
-  /** Makes the plunger draggable; called with the units the user pulls it to, snapped to the syringe's marks. */
+  /** Makes the plunger draggable; called with the units the user pulls it to, snapped to the syringe's marks (0 = back to nothing entered). */
   onUnitsChange?: (units: number) => void;
 }
 
@@ -16,9 +17,10 @@ const VIEW_WIDTH = 400;
 export function SyringeVisual({ syringe, units, onUnitsChange }: Props) {
   const capacity = syringe.capacityMl * UNITS_PER_ML;
   const labelEvery = capacity <= 30 ? 5 : 10;
-  // Draw ticks at 1-unit spacing at most so the 100-unit barrel stays readable.
-  const tickStep = Math.max(syringe.tickUnits, capacity > 50 ? 2 : 1);
   const [dragging, setDragging] = useState(false);
+  // Where a finger landed. The syringe fills the width of a phone, so a finger that starts a scroll often lands on it:
+  // nothing changes until the finger clearly moves sideways, and the old dose comes back if the page scrolls after all.
+  const touch = useRef<{ x: number; y: number; units: number } | null>(null);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, ""); // ids with ":" break url(#…) references
   const shown = useTweened(units, !dragging);
 
@@ -26,10 +28,10 @@ export function SyringeVisual({ syringe, units, onUnitsChange }: Props) {
   const h = 34;
   const scale = BARREL / capacity;
   const fill = Math.min(Math.max(shown, 0), capacity) * scale;
-  const over = units > capacity;
+  const over = units > capacity + 1e-6;
 
   const ticks: number[] = [];
-  for (let u = 0; u <= capacity + 1e-9; u += tickStep) ticks.push(Math.round(u * 10) / 10);
+  for (let u = 0; u <= capacity + 1e-9; u += syringe.tickUnits) ticks.push(Math.round(u * 10) / 10);
 
   const interactive = !!onUnitsChange;
   const marks = interactive && !dragging && units > 0 && !over ? marksAround(units, syringe.tickUnits) : null;
@@ -68,15 +70,30 @@ export function SyringeVisual({ syringe, units, onUnitsChange }: Props) {
             "aria-valuetext": marks ? `${unitsLabel(units)}, between the ${fmt(marks.below)} and ${fmt(marks.above)} marks` : unitsLabel(units),
             onKeyDown,
             onPointerDown: (e: PointerEvent<SVGSVGElement>) => {
+              touch.current = { x: e.clientX, y: e.clientY, units };
+              if (e.pointerType !== "mouse") return;
               e.currentTarget.setPointerCapture(e.pointerId);
               setDragging(true);
               fromPointer(e);
             },
             onPointerMove: (e: PointerEvent<SVGSVGElement>) => {
-              if (dragging) fromPointer(e);
+              if (!touch.current) return;
+              if (!dragging) {
+                if (!isSideways(e.clientX - touch.current.x, e.clientY - touch.current.y)) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                setDragging(true);
+              }
+              fromPointer(e);
             },
-            onPointerUp: () => setDragging(false),
-            onPointerCancel: () => setDragging(false),
+            onPointerUp: () => {
+              touch.current = null;
+              setDragging(false);
+            },
+            onPointerCancel: () => {
+              if (dragging && touch.current) onUnitsChange?.(touch.current.units);
+              touch.current = null;
+              setDragging(false);
+            },
           }
         : { role: "img", "aria-label": `Syringe filled to ${unitsText(units)} of ${capacity} units` })}
     >
@@ -101,7 +118,7 @@ export function SyringeVisual({ syringe, units, onUnitsChange }: Props) {
       <g id={`ticks-${uid}`}>
         {ticks.map((u) => {
           const tx = X0 + u * scale;
-          return <line key={u} x1={tx} y1={y} x2={tx} y2={y + (u % labelEvery === 0 ? 14 : 7)} className="syringe-tick" />;
+          return <line key={u} x1={tx} y1={y} x2={tx} y2={y + (u % labelEvery === 0 ? 14 : u % 1 === 0 ? 7 : 4)} className="syringe-tick" />;
         })}
       </g>
       {ticks

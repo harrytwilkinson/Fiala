@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TITRATION_PRODUCTS, findTitrationProduct } from "../data/titration";
 import { findPeptide } from "../data/peptides";
-import { cycleState, isOnDay, onPeriods, overlapCounts, type Cycle } from "./cycles";
+import { MAX_CYCLE_REPEATS, cycleState, isOnDay, onPeriods, overlapCounts, type Cycle } from "./cycles";
 import { moveToStep, titrationStatus, type TitrationPlan } from "./titration";
 
 const cycle: Cycle = { id: "c1", peptideId: "bpc-157", peptideName: "BPC-157", startDate: "2026-11-02", weeksOn: 4, weeksOff: 2, repeats: 2 };
@@ -15,6 +15,12 @@ describe("cycles", () => {
     expect(isOnDay(cycle, "2026-11-29")).toBe(true);
     expect(isOnDay(cycle, "2026-11-30")).toBe(false);
     expect(isOnDay(cycle, "2026-12-14")).toBe(true);
+  });
+
+  it("still draws a plan with absurd numbers instead of freezing", () => {
+    const periods = onPeriods({ ...cycle, weeksOn: 5e9, repeats: 5e9 });
+    expect(periods).toHaveLength(MAX_CYCLE_REPEATS);
+    expect(periods[0].end).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it("reports where it stands", () => {

@@ -24,7 +24,8 @@ export function InsightsPage() {
 
 function Insights() {
   const entries = useDoseLog();
-  const schedules = useSchedules().filter((s) => s.active);
+  const allSchedules = useSchedules();
+  const schedules = allSchedules.filter((s) => s.active);
   const symptoms = useSymptoms();
   const today = localDateKey();
   const from = addDays(today, -(PERIOD_DAYS - 1));
@@ -46,7 +47,7 @@ function Insights() {
         ) : (
           <ul className="list">
             {schedules.map((s) => {
-              const a = adherence(s, entries, from > s.startDate ? from : s.startDate, today, today);
+              const a = adherence(s, entries, from > s.startDate ? from : s.startDate, today, allSchedules, today);
               const pct = a.rate === null ? null : Math.round(a.rate * 100);
               return (
                 <li key={s.id} className="adherence">

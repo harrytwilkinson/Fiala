@@ -42,8 +42,45 @@ describe("takenOn", () => {
   it("finds a dose logged against the schedule on that local day", () => {
     const local = new Date(2026, 9, 5, 9, 0).toISOString();
     const entries: DoseEntry[] = [{ id: "d1", peptideId: "bpc-157", peptideName: "BPC-157", amount: 250, unit: "mcg", takenAt: local, scheduleId: "s1" }];
-    expect(takenOn(base, entries, "2026-10-05")?.id).toBe("d1");
-    expect(takenOn(base, entries, "2026-10-08")).toBeUndefined();
+    expect(takenOn(base, entries, "2026-10-05", [base])?.id).toBe("d1");
+    expect(takenOn(base, entries, "2026-10-08", [base])).toBeUndefined();
+  });
+
+  const at = (id: string, hour: number, extra: Partial<DoseEntry> = {}): DoseEntry => ({
+    id,
+    peptideId: "bpc-157",
+    peptideName: "BPC-157",
+    amount: 250,
+    unit: "mcg",
+    takenAt: new Date(2026, 9, 5, hour, 0).toISOString(),
+    ...extra,
+  });
+  const evening: Schedule = { ...base, id: "s2", time: "20:00" };
+  const both = [base, evening];
+  const day = "2026-10-05";
+
+  it("counts a dose logged without going through the schedule, so it isn't still shown as due", () => {
+    expect(takenOn(base, [at("free", 11)], day, [base])?.id).toBe("free");
+    expect(takenOn(base, [at("other", 11, { peptideName: "TB-500", peptideId: "tb-500" })], day, [base])).toBeUndefined();
+  });
+
+  it("ticks off only one of two schedules for one dose: the nearest in time", () => {
+    expect(takenOn(base, [at("am", 9)], day, both)?.id).toBe("am");
+    expect(takenOn(evening, [at("am", 9)], day, both)).toBeUndefined();
+    expect(takenOn(evening, [at("pm", 19)], day, both)?.id).toBe("pm");
+    expect(takenOn(base, [at("pm", 19)], day, both)).toBeUndefined();
+  });
+
+  it("matches two doses to two schedules, whatever order they were logged in", () => {
+    for (const log of [[at("pm", 21), at("am", 7)], [at("am", 7), at("pm", 21)]]) {
+      expect(takenOn(base, log, day, both)?.id).toBe("am");
+      expect(takenOn(evening, log, day, both)?.id).toBe("pm");
+    }
+  });
+
+  it("never takes a dose already linked to another schedule, but reuses one whose schedule is gone", () => {
+    expect(takenOn(evening, [at("am", 9, { scheduleId: "s1" })], day, both)).toBeUndefined();
+    expect(takenOn(evening, [at("am", 9, { scheduleId: "deleted" })], day, [evening])?.id).toBe("am");
   });
 });
 

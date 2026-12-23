@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SYRINGES, calculate, calculateBlend, doseForUnits, marksNote, roundToTick, toMg, unitsText, validate, validateBlend, waterForTargetUnits } from "./reconstitution";
+import { calculate, calculateBlend, doseForUnits, marksNote, roundToTick, SYRINGES, toMg, tooBigNote, unitsText, validate, validateBlend, waterForTargetUnits } from "./reconstitution";
 
 const [syr30, syr50, syr100] = SYRINGES;
 
@@ -22,10 +22,23 @@ describe("calculate", () => {
     expect(r.dosesPerVial).toBeCloseTo(4);
   });
 
-  it("warns when the dose exceeds syringe capacity", () => {
+  it("says beside the answer when the dose doesn't fit, and which syringe would hold it", () => {
     const r = calculate({ vialMg: 5, waterMl: 5, doseMg: 0.5, syringe: syr30 });
     expect(r.doseUnits).toBeCloseTo(50);
-    expect(r.warnings.some((w) => w.includes("more than the syringe holds"))).toBe(true);
+    expect(r.tooBig).toEqual({ holds: 30, fits: syr50 });
+    expect(tooBigNote(r.doseUnits, r.tooBig!)).toBe("50 units won't fit: this syringe holds 30. Use a larger syringe, or less water.");
+    const huge = calculate({ vialMg: 5, waterMl: 5, doseMg: 2, syringe: syr100 });
+    expect(huge.tooBig).toEqual({ holds: 100, fits: null });
+  });
+
+  it("accepts a draw that exactly fills the syringe", () => {
+    // 0.3 mL comes out as 30.000000000000004 units for some of these.
+    for (const vialMg of [1, 2, 3, 5, 6, 7, 10, 12, 15]) {
+      for (const waterMl of [0.5, 1, 1.5, 2, 2.5, 3]) {
+        const r = calculate({ vialMg, waterMl, doseMg: (vialMg / waterMl) * 0.3, syringe: syr30 });
+        expect(r.tooBig, `${vialMg} mg in ${waterMl} mL`).toBeNull();
+      }
+    }
   });
 
   it("warns when the volume is too small to measure", () => {
@@ -51,7 +64,7 @@ describe("calculate", () => {
   it("shows a tiny draw as it is instead of rounding it to zero", () => {
     const r = calculate({ vialMg: 10, waterMl: 1, doseMg: 0.05, syringe: syr100 });
     expect(unitsText(r.doseUnits)).toBe("0.5");
-    expect(marksNote(r.doseUnits, r.between!)).toBe("Below the first mark (2). A 0.3 mL syringe marks 0.5 exactly.");
+    expect(marksNote(r.doseUnits, r.between!)).toBe("Below the first mark (2). A 0.3 mL syringe with half-unit marks shows 0.5 exactly.");
     // 2.13 units: no U-100 syringe has that mark, so the answer is more or less water, never a nearby mark
     const odd = calculate({ vialMg: 10, waterMl: 1, doseMg: 0.213, syringe: SYRINGES[0] });
     expect(odd.between).toMatchObject({ below: 2, above: 2.5, better: null });

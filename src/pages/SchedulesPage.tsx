@@ -4,6 +4,7 @@ import { Icon } from "../components/Icon";
 import { PeptideField, choiceId, choiceName, emptyChoice, type PeptideChoice } from "../components/PeptideField";
 import { TrackerNav } from "../components/TrackerNav";
 import { addDays, formatDateKey, localDateKey, parseDateKey } from "../lib/dates";
+import { amountProblem, parseAmount, parseWhole } from "../lib/numbers";
 import { useDoseLog, type DoseEntry, type DoseUnit } from "../lib/doseLog";
 import { saveFile } from "../lib/files";
 import { requestReminderPermission, useReminderPermission, type ReminderPermission } from "../lib/nativeReminders";
@@ -73,10 +74,10 @@ function ReminderStatus() {
 }
 
 /** The next day this schedule is due, from today (skipping today once its dose is logged), looking up to two months ahead. */
-function nextDue(s: Schedule, entries: DoseEntry[], today: string): string | undefined {
+function nextDue(s: Schedule, entries: DoseEntry[], today: string, all: Schedule[]): string | undefined {
   for (let i = 0; i <= 62; i++) {
     const day = addDays(today, i);
-    if (isDueOn(s, day) && !(i === 0 && takenOn(s, entries, today))) return day;
+    if (isDueOn(s, day) && !(i === 0 && takenOn(s, entries, today, all))) return day;
   }
   return undefined;
 }
@@ -85,7 +86,8 @@ function ScheduleCard({ schedule: s }: { schedule: Schedule }) {
   const entries = useDoseLog();
   const today = localDateKey();
   const fileName = `${s.peptideName.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-schedule.ics`;
-  const next = nextDue(s, entries, today);
+  const all = useSchedules();
+  const next = nextDue(s, entries, today, all);
   const monday = addDays(today, -((parseDateKey(today).getDay() + 6) % 7));
   const [h, m] = s.time.split(":").map(Number);
   return (
@@ -108,7 +110,7 @@ function ScheduleCard({ schedule: s }: { schedule: Schedule }) {
         {Array.from({ length: 7 }, (_, i) => {
           const day = addDays(monday, i);
           const due = isDueOn(s, day);
-          const state = !due ? "" : takenOn(s, entries, day) ? " on" : day < today ? " miss" : " due";
+          const state = !due ? "" : takenOn(s, entries, day, all) ? " on" : day < today ? " miss" : " due";
           return (
             <span key={day} className={`week-day${state}${day === today ? " now" : ""}`}>
               <i />
@@ -161,7 +163,8 @@ function ScheduleCard({ schedule: s }: { schedule: Schedule }) {
 function ScheduleForm({ prefill, onDone, canCancel }: { prefill: { peptide?: string }; onDone: () => void; canCancel: boolean }) {
   const [peptide, setPeptide] = useState<PeptideChoice>(emptyChoice(prefill.peptide));
   const [amount, setAmount] = useState("");
-  const [unit, setUnit] = useState<DoseUnit>("mcg");
+  // Never assumed: mcg for mg is a thousand times out.
+  const [unit, setUnit] = useState<DoseUnit | null>(null);
   const [kind, setKind] = useState<Frequency["kind"]>("weekly");
   const [days, setDays] = useState<number[]>([new Date().getDay()]);
   const [everyDays, setEveryDays] = useState("1");
@@ -176,13 +179,17 @@ function ScheduleForm({ prefill, onDone, canCancel }: { prefill: { peptide?: str
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const name = choiceName(peptide);
-    const value = parseFloat(amount);
-    const n = parseInt(everyDays, 10);
+    const value = parseAmount(amount);
+    const n = parseWhole(everyDays);
     if (!name) return setError("Choose a peptide or enter a name.");
+    const unclear = amountProblem(amount);
+    if (unclear) return setError(unclear);
     if (!(value > 0)) return setError("Enter a dose greater than 0.");
+    if (!unit) return setError("Choose mcg, mg or units.");
     if (kind === "weekly" && days.length === 0) return setError("Pick at least one day.");
-    if (kind === "interval" && !(n > 0)) return setError("Enter how many days apart doses are.");
+    if (kind === "interval" && !(n > 0)) return setError("Enter how many days apart doses are, as a whole number.");
     if (!time) return setError("Enter a time.");
+    if (!startDate) return setError("Enter a start date.");
     if (endDate && endDate < startDate) return setError("End date is before the start date.");
     schedules.add({
       peptideId: choiceId(peptide),
@@ -212,7 +219,7 @@ function ScheduleForm({ prefill, onDone, canCancel }: { prefill: { peptide?: str
           <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
           <div className="segmented" role="group" aria-label="Dose unit">
             {(["mcg", "mg", "units"] as const).map((u) => (
-              <button type="button" key={u} className={unit === u ? "active" : ""} onClick={() => setUnit(u)}>
+              <button type="button" key={u} className={unit === u ? "active" : ""} aria-pressed={unit === u} onClick={() => setUnit(u)}>
                 {u}
               </button>
             ))}
@@ -223,10 +230,10 @@ function ScheduleForm({ prefill, onDone, canCancel }: { prefill: { peptide?: str
       <fieldset>
         <legend>How often</legend>
         <div className="segmented" role="group">
-          <button type="button" className={kind === "weekly" ? "active" : ""} onClick={() => setKind("weekly")}>
+          <button type="button" className={kind === "weekly" ? "active" : ""} aria-pressed={kind === "weekly"} onClick={() => setKind("weekly")}>
             Days of the week
           </button>
-          <button type="button" className={kind === "interval" ? "active" : ""} onClick={() => setKind("interval")}>
+          <button type="button" className={kind === "interval" ? "active" : ""} aria-pressed={kind === "interval"} onClick={() => setKind("interval")}>
             Every X days
           </button>
         </div>
@@ -266,7 +273,11 @@ function ScheduleForm({ prefill, onDone, canCancel }: { prefill: { peptide?: str
         <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. before breakfast" />
       </label>
 
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="actions">
         <button className="button" type="submit">
           Save schedule

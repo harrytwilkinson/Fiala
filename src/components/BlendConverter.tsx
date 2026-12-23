@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Sec } from "./Calibre";
 import { BLEND_LABEL_NOTE, STACKS, componentName, findStack } from "../data/stacks";
 import { SYRINGES, calculateBlend, doseForUnits, fmt, toMg, validateBlend, type MassUnit } from "../lib/reconstitution";
+import { amountProblem, parseAmount } from "../lib/numbers";
 import { href } from "../lib/router";
 import { Icon } from "./Icon";
 import { Stepper } from "./Instrument";
@@ -42,16 +43,21 @@ export function BlendConverter({ initialStack }: { initialStack?: string }) {
 
   const syringe = SYRINGES.find((s) => s.id === syringeId) ?? SYRINGES[2];
   const input = {
-    components: rows.map((r) => ({ name: r.name, mg: parseFloat(r.mg) })),
-    waterMl: parseFloat(waterMl),
+    components: rows.map((r) => ({ name: r.name, mg: parseAmount(r.mg) })),
+    waterMl: parseAmount(waterMl),
     basis: Math.min(basis, rows.length - 1),
-    doseMg: toMg(parseFloat(dose), doseUnit),
+    doseMg: toMg(parseAmount(dose), doseUnit),
     syringe,
   };
   // Don't nag about the dose until one has been typed.
   const errors = validateBlend(input).filter((e) => dose.trim() || e.field !== "doseMg");
   const result = dose.trim() && errors.length === 0 ? calculateBlend(input) : null;
-  const errorFor = (f: string) => errors.find((e) => e.field === f)?.message;
+  const unclear: Record<string, string | undefined> = {
+    components: rows.map((r) => amountProblem(r.mg)).find(Boolean),
+    waterMl: amountProblem(waterMl),
+    doseMg: amountProblem(dose),
+  };
+  const errorFor = (f: string) => unclear[f] ?? errors.find((e) => e.field === f)?.message;
   const stack = stackId ? findStack(stackId) : undefined;
   const basisMg = input.components[input.basis]?.mg;
   // An untouched form isn't a mistake, so don't complain about it yet.
@@ -102,7 +108,7 @@ export function BlendConverter({ initialStack }: { initialStack?: string }) {
             <div className="blend-row" key={i}>
               <input value={r.name} onChange={(e) => updateRow(i, { name: e.target.value })} placeholder={`Peptide ${i + 1}`} aria-label={`Peptide ${i + 1} name`} />
               <span className="val">
-                <input inputMode="decimal" value={r.mg} placeholder="–" onChange={(e) => updateRow(i, { mg: e.target.value })} aria-label={`${r.name || `Peptide ${i + 1}`} amount in mg`} />
+                <input inputMode="decimal" value={r.mg} placeholder="–" style={{ width: `${Math.max(4, r.mg.length)}ch` }} onChange={(e) => updateRow(i, { mg: e.target.value })} aria-label={`${r.name || `Peptide ${i + 1}`} amount in mg`} />
                 <i>mg</i>
               </span>
               {rows.length > 2 && (
@@ -172,7 +178,7 @@ export function BlendConverter({ initialStack }: { initialStack?: string }) {
           <div className="cal-cta">
             <a
               className="button wide"
-              href={href("tracker", { peptide: stack ? `stack:${stack.id}` : undefined, amount: String(Math.round(result.basis.doseUnits * 10) / 10), unit: "units" })}
+              href={href("tracker", { peptide: stack ? `stack:${stack.id}` : undefined, amount: String(Math.round(result.basis.doseUnits * 100) / 100), unit: "units" })}
             >
               Log this dose
             </a>
