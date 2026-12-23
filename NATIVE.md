@@ -116,13 +116,12 @@ Do this on a Mac with Xcode open, alongside the store submission work.
 
 ## Regenerating icons and splash screens
 
-Source images live in `assets/` (`icon-only.png`, `icon-foreground.png`,
-`icon-background.png`, `splash.png`, `splash-dark.png`). After changing them:
+[`scripts/icons.cjs`](scripts/icons.cjs) draws the icon and writes every size: the website's
+icons, the iPhone and Android icons and launch screens, and the picture shown when a Fiala
+link is shared (its layout is in `scripts/og-image.html`). Change the drawing there, then run:
 
 ```bash
-npx @capacitor/assets generate --iosProject ios/App --androidProject android
+NODE_PATH=$(npm root -g) node scripts/icons.cjs
 ```
 
-(That tool also writes web icons and edits `public/manifest.webmanifest`; discard
-those changes with `git checkout public/manifest.webmanifest` and delete the
-generated top-level `icons/` folder. The website keeps its own icons.)
+It needs Playwright, which isn't one of the project's packages.

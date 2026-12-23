@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launch screen follows the phone's light or dark setting: dark colours are in values-night. -->
+    <color name="splash_top">#F6F9F8</color>
+    <color name="splash_background">#D3DBD9</color>
+</resources>

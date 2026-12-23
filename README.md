@@ -69,7 +69,7 @@ Plus shows as "coming soon" until both the checkout URL and the signing secret a
 ## Visit stats and link previews
 
 - **Visit stats:** set `ANALYTICS_TOKEN` in [`src/lib/site.ts`](src/lib/site.ts) to a Cloudflare Web Analytics site token. This adds cookie-free page counts to the website and its static pages, but never to the native apps. Leave it empty to turn them off. The privacy policy describes it.
-- **Link previews:** shared links show `public/og-image.png` (1200×630). Its source is [`scripts/og-image.html`](scripts/og-image.html): open it at 1200×630 and screenshot it to regenerate.
+- **Link previews:** shared links show `public/og-image.png` (1200×630). Its layout is in [`scripts/og-image.html`](scripts/og-image.html), and `scripts/icons.cjs` turns it into the picture.
 
 ## Tip jar
 
