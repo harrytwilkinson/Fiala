@@ -20,8 +20,11 @@ projects. They're committed to git, as Capacitor recommends.
 | Command | What it builds | Use it for |
 |---|---|---|
 | `npm run native:sync` | **Full** app, the same as the website | Trying things out on your own phone |
-| `npm run native:sync:store` | **Store** app: has the plain converter. Vial guides, the mixing guide, blend mode and dose steps are left out, because they're tied to named drugs | The App Store and Google Play |
+| `npm run native:sync:store` | **Store** app: has the plain converter. Vial guides, the mixing guide, blend mode and dose steps are left out, because they're tied to named drugs. Fiala Plus is left out too, because the stores don't allow unlocking features with a code or a payment made elsewhere | The App Store and Google Play |
 | `npm run native:sync:no-converter` | **Fallback** app: the store app without the converter | Resubmitting if Apple rejects the converter under guideline 1.4.2 |
+
+Fiala Plus has its own switch, `__PLUS__` in `vite.config.ts`, so it can go into the store apps once it's sold through
+Apple's and Google's own payments.
 
 What a flavour leaves out is compiled out completely (code and UI);
 `src/lib/flavours.test.ts` checks this on real builds.
@@ -85,7 +88,9 @@ Do this on a Mac with Xcode open, alongside the store submission work.
       `android/`, then run `npx cap add ios`, `npx cap add android` and the icon
       command below.
 - [ ] **Developer accounts**: Apple Developer Program (US$99/year) and Google Play
-      Console (US$25 one-time).
+      Console (US$25 one-time). Both as an organisation, not a person: Google requires
+      it for health apps, and Apple expects it. That needs a registered company and a
+      free D-U-N-S number.
 - [x] **Privacy policy URL** (required by both stores):
       `https://getfiala.com/privacy.html` (source: `src/site/help/privacy.html`).
 - [x] **Support URL** (required by Apple):
@@ -99,10 +104,14 @@ Do this on a Mac with Xcode open, alongside the store submission work.
       generate an upload key and build a signed App Bundle (*Build → Generate
       Signed App Bundle*) in Android Studio for Play.
 - [ ] **Google Play**: complete the Health apps declaration and the Data safety form.
-- [ ] **App Review notes (Apple)**: explain that the converter only converts units
-      for a dose the user enters, never recommends doses, and keeps all data on
-      the device. If it's rejected under 1.4.2, resubmit the fallback flavour
-      (`npm run native:sync:no-converter`).
+- [x] **App Store listing, screenshots and App Review notes**: ready to copy from
+      `app-store/listing.md`. If Apple rejects the converter under 1.4.2, resubmit
+      the fallback flavour (`npm run native:sync:no-converter`).
+- [x] **iPhone only**: the iOS app doesn't offer an iPad version yet, which would need
+      its own screenshots and testing.
+- [x] **Apple's privacy file**: `ios/App/App/PrivacyInfo.xcprivacy` declares why the
+      backup plugin reads file dates. Apple can reject uploads without it. Update it
+      if a new plugin's README asks for an entry.
 - [ ] **Medical review** of the library content.
 
 ## Regenerating icons and splash screens
