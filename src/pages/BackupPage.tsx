@@ -170,7 +170,8 @@ export function BackupPage() {
             <>
               <li>
                 <strong>Add Fiala to your home screen.</strong> Some browsers, including Safari, may clear data
-                for websites you haven't opened in a while. Apps on the home screen are kept.
+                for websites you haven't opened in a while. Apps on the home screen are kept. On iPhone, the home-screen
+                app keeps its own log, separate from Safari: save a backup here first, then restore it in the home-screen app.
               </li>
               <li>
                 Storage protection:{" "}

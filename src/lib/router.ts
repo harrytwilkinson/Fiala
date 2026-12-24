@@ -54,6 +54,9 @@ export function href(path: string, query?: Record<string, string | number | unde
 /** A link into the app itself, even where the website has its own page. */
 export const openInApp = (path: string) => (siteRoot ?? "") + appHref(path);
 
+/** A help page, e.g. "support" -> support.html: the same files in the app and on the website. */
+export const helpHref = (name: string) => `${siteRoot ?? ""}${name}.html`;
+
 function appHref(path: string, query?: Record<string, string | number | undefined>): string {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== "") params.set(k, String(v));

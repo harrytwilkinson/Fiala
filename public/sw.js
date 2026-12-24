@@ -9,7 +9,7 @@
 
 const CACHE = "fiala-v12";
 // Paths are relative to this file, so the app works under a subpath (GitHub Pages).
-const SHELL = ["manifest.webmanifest", "fiala.svg", "icons/icon-192.png", "icons/apple-touch-icon.png", "privacy.html", "support.html", "terms.html"];
+const SHELL = ["manifest.webmanifest", "fiala.svg", "icons/icon-192.png", "icons/apple-touch-icon.png", "privacy.html", "support.html", "terms.html", "library-checks.html"];
 
 // Website folders whose pages also exist inside the app, for when one is opened offline without being saved.
 const IN_APP = { peptides: "library", stacks: "stacks", "vial-guides": "guides", glossary: "glossary" };

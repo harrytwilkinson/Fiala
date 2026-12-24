@@ -9,7 +9,7 @@ import { STACKS } from "../src/data/stacks";
 import { VIAL_GUIDES } from "../src/data/vialGuides";
 import { parseFeed, type NewsItem } from "../src/lib/newsFeed";
 import { robots, sitemap } from "../src/lib/sitePages";
-import { glossaryPage, helpPages, libraryIndexPage, peptidePage, setSiteAssets, stackPage, stacksIndexPage, vialGuidePage, vialGuidesIndexPage } from "../src/site/pages";
+import { glossaryPage, helpPages, libraryIndexPage, notFoundPage, peptidePage, setSiteAssets, stackPage, stacksIndexPage, vialGuidePage, vialGuidesIndexPage, withNoScript } from "../src/site/pages";
 
 const DIST = resolve("dist");
 const NEWS_PER_PAGE = 5;
@@ -48,6 +48,8 @@ if (__FULL__) {
   files.set("vial-guides/index.html", vialGuidesIndexPage());
   for (const g of VIAL_GUIDES) files.set(`vial-guides/${g.id}/index.html`, vialGuidePage(g));
   files.set("glossary/index.html", glossaryPage());
+  files.set("404.html", notFoundPage());
+  files.set("index.html", withNoScript(await readFile(join(DIST, "index.html"), "utf8")));
   files.set("sitemap.xml", sitemap(PEPTIDES));
   files.set("robots.txt", robots());
 }

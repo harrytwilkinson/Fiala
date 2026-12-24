@@ -13,12 +13,13 @@ import { PeptideDial } from "../components/PeptideDial";
 import { TabBar } from "../components/TabBar";
 import { VialSimulator } from "../components/VialSimulator";
 import { sortedGlossary } from "../data/glossary";
-import { CATEGORIES, CATEGORY_SHORT, type Peptide } from "../data/peptides";
+import { CHECKED } from "../data/checked";
+import { CATEGORIES, CATEGORY_SHORT, PEPTIDES, type Peptide } from "../data/peptides";
 import { SEQUENCES } from "../data/sequences";
 import { componentName, type Stack } from "../data/stacks";
 import { VIAL_GUIDES, guidesFor, vialLabel, type VialGuide } from "../data/vialGuides";
 import type { NewsItem } from "../lib/newsFeed";
-import { href, openInApp, setSiteRoot } from "../lib/router";
+import { helpHref, href, openInApp, setSiteRoot } from "../lib/router";
 import type { Searchable } from "../lib/search";
 import { ANALYTICS_TOKEN, SHARE_IMAGE, SITE_URL, SUPPORT_URL, peptidePageUrl, stackPageUrl, vialGuidePageUrl } from "../lib/site";
 import { esc, metaDescription, peptideTitle, relatedPeptides, slug } from "../lib/sitePages";
@@ -28,6 +29,7 @@ import { StackDetailPage } from "../pages/StackDetailPage";
 import { StacksPage } from "../pages/StacksPage";
 import { VialGuidePage } from "../pages/VialGuidePage";
 import { GUIDED, GuideRow } from "../pages/VialGuidesPage";
+import libraryChecksText from "./help/library-checks.html?raw";
 import privacyText from "./help/privacy.html?raw";
 import supportText from "./help/support.html?raw";
 import termsText from "./help/terms.html?raw";
@@ -47,7 +49,8 @@ export const setSiteAssets = (a: SiteAssets) => {
 interface PageOptions {
   title: string;
   description: string;
-  canonical: string;
+  /** The page's address, or null for one that search engines shouldn't list. */
+  canonical: string | null;
   /** Path from this page back to the site root, e.g. "../../". */
   root: string;
   /** Which of the app's tabs this page belongs to. */
@@ -67,12 +70,12 @@ function page({ title, description, canonical, root, tab, jsonLd = [] }: PageOpt
   const head = [
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}" />`,
-    `<link rel="canonical" href="${esc(canonical)}" />`,
+    canonical ? `<link rel="canonical" href="${esc(canonical)}" />` : `<meta name="robots" content="noindex" />`,
     `<meta property="og:type" content="article" />`,
     `<meta property="og:site_name" content="Fiala" />`,
     `<meta property="og:title" content="${esc(title)}" />`,
     `<meta property="og:description" content="${esc(description)}" />`,
-    `<meta property="og:url" content="${esc(canonical)}" />`,
+    ...(canonical ? [`<meta property="og:url" content="${esc(canonical)}" />`] : []),
     `<meta property="og:image" content="${SHARE_IMAGE}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
@@ -102,7 +105,6 @@ function page({ title, description, canonical, root, tab, jsonLd = [] }: PageOpt
 }
 
 function Frame({ tab, children }: { tab?: string; children: ReactNode }) {
-  const help = (name: string) => `${href("")}${name}.html`;
   return (
     <>
       <main>
@@ -132,9 +134,10 @@ function Frame({ tab, children }: { tab?: string; children: ReactNode }) {
                 <a href={href("glossary")}>Glossary</a>
               </>
             )}
-            <a href={help("support")}>Help</a>
-            <a href={help("privacy")}>Privacy</a>
-            {__PLUS__ && <a href={help("terms")}>Terms</a>}
+            <a href={helpHref("library-checks")}>How we check</a>
+            <a href={helpHref("support")}>Help</a>
+            <a href={helpHref("privacy")}>Privacy</a>
+            {__PLUS__ && <a href={helpHref("terms")}>Terms</a>}
             {__FULL__ && SUPPORT_URL && (
               <a href={SUPPORT_URL} rel="noopener">
                 Support Fiala
@@ -171,13 +174,15 @@ function OpenApp({ title, children, path, action }: { title: ReactNode; children
         <a className="button" href={openInApp(path)}>
           {action}
         </a>
-        <a className="button secondary" href={`${href("")}support.html`}>
+        <a className="button secondary" href={helpHref("support")}>
           How to install
         </a>
       </div>
     </Sec>
   );
 }
+
+const FIALA = { "@type": "Organization", name: "Fiala", url: `${SITE_URL}/`, logo: `${SITE_URL}/icons/icon-512.png` };
 
 const crumbs = (...trail: [name: string, url: string][]) => ({
   "@context": "https://schema.org",
@@ -204,6 +209,9 @@ export function peptidePage(p: Peptide, all: Peptide[], news: NewsItem[] = []): 
           description: p.summary,
           inLanguage: "en",
           isPartOf: { "@type": "WebSite", name: "Fiala", url: `${SITE_URL}/` },
+          author: FIALA,
+          publisher: FIALA,
+          ...(CHECKED[p.id] && { lastReviewed: CHECKED[p.id] }),
           // "Substance", not "Drug": most entries aren't approved medicines.
           about: { "@type": "Substance", name: p.name, ...(p.aliases.length ? { alternateName: p.aliases } : {}) },
         },
@@ -492,10 +500,10 @@ export function helpText(
   );
 }
 
-const helpPage = (file: string, title: string, label: string, description: string, text: string): string =>
-  page({ title: `${title} · Fiala`, description, canonical: `${SITE_URL}/${file}`, root: "./" }, () => (
+const helpPage = (file: string, title: string, label: string, description: string, text: string, tab?: "library"): string =>
+  page({ title: `${title} · Fiala`, description, canonical: `${SITE_URL}/${file}`, root: "./", tab }, () => (
     <div className="page">
-      <BackHead href={href("")} back="Fiala" title={title} label={label} />
+      <BackHead href={href(tab ?? "")} back={tab ? "Library" : "Fiala"} title={title} label={label} />
       {/* Our own text from src/site/help, not user input. */}
       <div className="prose" dangerouslySetInnerHTML={{ __html: helpText(text) }} />
     </div>
@@ -505,8 +513,76 @@ const helpPage = (file: string, title: string, label: string, description: strin
 export const helpPages = (): Record<string, string> => ({
   "privacy.html": helpPage("privacy.html", "Privacy Policy", "Effective 24 December 2026", "Fiala privacy policy: your data stays on your device.", privacyText),
   "support.html": helpPage("support.html", "Support", "Help & contact", "Help and support for Fiala: installing, backups, reminders and contact.", supportText),
+  "library-checks.html": helpPage(
+    "library-checks.html",
+    "How the library is written and checked",
+    "About the library",
+    "Who writes Fiala's peptide library, which entries have been checked against outside sources, and what hasn't been reviewed yet.",
+    libraryChecksText.replace("{checked}", String(Object.keys(CHECKED).length)).replace("{entries}", String(PEPTIDES.length)),
+    "library",
+  ),
   // Nothing is for sale where Plus is left out.
   ...(__PLUS__ && {
     "terms.html": helpPage("terms.html", "Terms of Sale", "Effective 23 December 2026", "Fiala Plus terms of sale and refund policy.", termsText),
   }),
 });
+
+const ReadingLinks = () => (
+  <ul className="list component-list">
+    <li>
+      <a href={href("library")}>Peptide library</a>
+    </li>
+    <li>
+      <a href={href("stacks")}>Stacks and blends</a>
+    </li>
+    <li>
+      <a href={href("guides")}>Vial mixing guides</a>
+    </li>
+    <li>
+      <a href={href("glossary")}>Glossary</a>
+    </li>
+  </ul>
+);
+
+/** 404.html: GitHub Pages shows it at any address that doesn't exist, however deep, so its links start from the top. */
+export const notFoundPage = (): string =>
+  page({ title: "Page not found · Fiala", description: "There's no page at this address on Fiala.", canonical: null, root: "/" }, () => (
+    <div className="page">
+      <Head label="404" title="Page not found" />
+      <p className="cal-p">There's no page at this address. The link may be old, or have a typing mistake in it.</p>
+      <Sec title="Try one of these">
+        <ReadingLinks />
+      </Sec>
+      <div className="cal-cta">
+        <a className="button" href={href("")}>
+          Open Fiala
+        </a>
+        <a className="button secondary" href={helpHref("support")}>
+          Help
+        </a>
+      </div>
+    </div>
+  ));
+
+/** The app's own page is empty until its script runs, so say so, and point to the pages that work without one. */
+export function withNoScript(appPage: string): string {
+  const root = '<div id="root"></div>';
+  if (!appPage.includes(root)) throw new Error("[pages] index.html has no root element to put the no-JavaScript message after");
+  setSiteRoot("./");
+  try {
+    const message = renderToStaticMarkup(
+      <noscript>
+        <main>
+          <div className="page">
+            <Head label="Peptide library, converter and tracker" title="Fiala" />
+            <p className="cal-p">The Fiala app needs JavaScript, which is turned off in this browser. You can read these pages without it.</p>
+            <ReadingLinks />
+          </div>
+        </main>
+      </noscript>,
+    );
+    return appPage.replace(root, `${root}\n    ${message}`);
+  } finally {
+    setSiteRoot(null);
+  }
+}

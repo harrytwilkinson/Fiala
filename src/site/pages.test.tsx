@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CHECKED, checkedIn } from "../data/checked";
 import { GLOSSARY } from "../data/glossary";
 import { CATEGORIES, PEPTIDES, type Peptide } from "../data/peptides";
 import { SEQUENCES } from "../data/sequences";
@@ -8,7 +9,7 @@ import { href } from "../lib/router";
 import { slug, sitemap } from "../lib/sitePages";
 import privacyText from "./help/privacy.html?raw";
 import supportText from "./help/support.html?raw";
-import { glossaryPage, helpPages, helpText, libraryIndexPage, peptidePage, stackPage, stacksIndexPage, vialGuidePage, vialGuidesIndexPage } from "./pages";
+import { glossaryPage, helpPages, helpText, libraryIndexPage, notFoundPage, peptidePage, stackPage, stacksIndexPage, vialGuidePage, vialGuidesIndexPage, withNoScript } from "./pages";
 
 const library = libraryIndexPage(PEPTIDES);
 /** Every page, by its path from the site root. */
@@ -107,6 +108,44 @@ describe("peptide pages", () => {
     expect(html).toContain("A new study");
     expect(html).toContain("Latest research &amp; news");
     expect(site.get(`peptides/${PEPTIDES[0].id}/`)).not.toContain("Latest research");
+  });
+});
+
+describe("how the library is written and checked", () => {
+  it("dates only the entries that were checked, and every entry says where to read more", () => {
+    const ids = PEPTIDES.map((p) => p.id);
+    for (const id of Object.keys(CHECKED)) expect(ids).toContain(id);
+    expect(checkedIn("semaglutide")).toBe("December 2026");
+    for (const p of PEPTIDES) {
+      const html = site.get(`peptides/${p.id}/`)!;
+      expect(html, p.id).toContain('href="../../library-checks.html"');
+      expect(html.includes("Main facts last checked against outside sources in"), p.id).toBe(p.id in CHECKED);
+      expect(html.includes('"lastReviewed":"'), p.id).toBe(p.id in CHECKED);
+    }
+  });
+
+  it("gives the real counts, and says no clinician has reviewed it", () => {
+    const html = site.get("library-checks.html")!;
+    expect(html).toContain(`checked ${Object.keys(CHECKED).length} of its ${PEPTIDES.length}`);
+    expect(html).toContain("No doctor or pharmacist has reviewed it yet");
+    expect(html).not.toMatch(/\{(checked|entries)\}/);
+  });
+});
+
+describe("pages for when something is missing", () => {
+  it("a wrong address gets a page whose links work from any depth, and which search engines skip", () => {
+    const html = notFoundPage();
+    expect(html).toContain('<meta name="robots" content="noindex" />');
+    expect(html).not.toContain('rel="canonical"');
+    for (const [, path] of html.matchAll(/(?:href|src)="([^"]*)"/g)) expect(path).toMatch(/^(\/|https:)/);
+    for (const link of links(html).filter((l) => l.startsWith("/") && !l.startsWith("/#") && l !== "/")) expect(site.has(link.slice(1)), link).toBe(true);
+  });
+
+  it("the app's page has something to read without JavaScript", () => {
+    const html = withNoScript('<body>\n    <div id="root"></div>\n  </body>');
+    expect(html).toMatch(/<div id="root"><\/div>\s*<noscript>[\s\S]*needs JavaScript[\s\S]*<\/noscript>/);
+    for (const link of links(html)) expect(site.has(link.replace("./", "")), link).toBe(true);
+    expect(() => withNoScript("<body></body>")).toThrow();
   });
 });
 
