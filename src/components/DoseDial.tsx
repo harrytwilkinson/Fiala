@@ -35,6 +35,7 @@ const angle = (hour: number) => ((hour - 12) / 24) * 360;
 /** Today as a 24-hour instrument dial: a marker at each dose time, live hands, and small dials for the day's count and vial reserve. */
 export function DoseDial({ doses, reserve, week, todayIndex, streak }: Props) {
   const glow = `dial-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const face = useRef<HTMLDivElement>(null);
   const hourHand = useRef<SVGGElement>(null);
   const secondHand = useRef<SVGGElement>(null);
   const done = doses.filter((d) => d.taken).length;
@@ -42,22 +43,25 @@ export function DoseDial({ doses, reserve, week, todayIndex, streak }: Props) {
 
   useEffect(() => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0;
     let timer = 0;
     const paint = () => {
+      if (document.hidden) return;
       const d = new Date();
       hourHand.current?.setAttribute("transform", `rotate(${angle(d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600).toFixed(2)} ${C} ${C})`);
       secondHand.current?.setAttribute("transform", `rotate(${((d.getSeconds() + (still ? 0 : d.getMilliseconds() / 1000)) * 6).toFixed(2)} ${C} ${C})`);
     };
-    const loop = () => {
-      if (!document.hidden) paint();
-      raf = requestAnimationFrame(loop);
-    };
+    // Eight steps a second, like a mechanical watch, and only while the dial is on screen: drawing every frame kept the
+    // phone working for no visible gain.
+    const inView = new IntersectionObserver(([dial]) => {
+      clearInterval(timer);
+      if (!dial.isIntersecting) return;
+      paint();
+      timer = window.setInterval(paint, still ? 1000 : 125);
+    });
     paint();
-    if (still) timer = window.setInterval(paint, 1000);
-    else raf = requestAnimationFrame(loop);
+    inView.observe(face.current!);
     return () => {
-      cancelAnimationFrame(raf);
+      inView.disconnect();
       clearInterval(timer);
     };
   }, []);
@@ -65,7 +69,7 @@ export function DoseDial({ doses, reserve, week, todayIndex, streak }: Props) {
   const frac = reserve ? Math.min(1, Math.max(0, reserve.fraction)) : 0;
 
   return (
-    <div className="dial">
+    <div className="dial" ref={face}>
       <div className="dial-bezel" />
       <div className="dial-face" />
       <svg viewBox="0 0 340 340" role="img" aria-label={total ? `24-hour dial: ${done} of ${total} doses taken today` : "24-hour dial: nothing scheduled today"}>

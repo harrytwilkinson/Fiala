@@ -48,6 +48,7 @@ export function sitemap(all: Peptide[]): string {
     `${SITE_URL}/vial-guides/`,
     ...VIAL_GUIDES.map((g) => vialGuidePageUrl(g.id)),
     `${SITE_URL}/glossary/`,
+    `${SITE_URL}/library-checks.html`,
     `${SITE_URL}/support.html`,
     `${SITE_URL}/privacy.html`,
     `${SITE_URL}/terms.html`,

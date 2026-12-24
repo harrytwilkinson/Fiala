@@ -3,6 +3,7 @@ import { Sec } from "../components/Calibre";
 import { Icon } from "../components/Icon";
 import { PeptideDial, type PeptideDialProps } from "../components/PeptideDial";
 import { StageLadder, StageMeter } from "../components/Sequence";
+import { checkedIn } from "../data/checked";
 import { CATEGORY_SHORT, PEPTIDES, STATUS_LABEL, type Peptide } from "../data/peptides";
 import { STAGE_LABEL, researchStage } from "../data/researchStage";
 import { SEQUENCES } from "../data/sequences";
@@ -14,7 +15,7 @@ import { shareLink } from "../lib/files";
 import { peptidePageUrl } from "../lib/site";
 import { NewsDisclaimer, NewsList } from "../components/NewsList";
 import { filterNews, toggleFollow, useFollowing, useNews } from "../lib/news";
-import { href } from "../lib/router";
+import { helpHref, href } from "../lib/router";
 import { STATUS_SHORT } from "./LibraryPage";
 
 const NEWS_PREVIEW = 4;
@@ -74,6 +75,7 @@ export function PeptideSpecs({ peptide }: { peptide: Peptide }) {
 
 /** Everything written about a peptide. `named` puts its name in the headings, which is how people search the web. */
 export function PeptideBody({ peptide, named }: { peptide: Peptide; named?: boolean }) {
+  const checked = checkedIn(peptide.id);
   return (
     <>
       <Sec title="What people use it for">
@@ -106,6 +108,10 @@ export function PeptideBody({ peptide, named }: { peptide: Peptide; named?: bool
         </ul>
         <p className="cal-fine">
           Live searches of official databases. New to the terms? See the <a href={href("glossary")}>glossary</a>.
+        </p>
+        <p className="cal-fine">
+          {checked && `Main facts last checked against outside sources in ${checked}. `}
+          <a href={helpHref("library-checks")}>How the library is written and checked</a>
         </p>
       </Sec>
 

@@ -139,5 +139,5 @@ leave the EU out of the first release instead.
 | Rule | Why | What to do |
 |---|---|---|
 | 1.4.2, drug dosage calculators | They must come from an approved body, such as a drug manufacturer, hospital or pharmacy | Reply with the converter notes above. If they still refuse, submit the version without it (`npm run native:sync:no-converter`) |
-| 1.4.1, medical information | Reviewers may want a source for each claim. The library links to searches of official databases, not to individual papers | Offer to add references, starting with the approved medicines |
+| 1.4.1, medical information | Reviewers may want a source for each claim. The library links to searches of official databases, not to individual papers, and every entry links to "How the library is written and checked", which says who has and hasn't reviewed it | Add references to each entry before submitting, starting with the approved medicines |
 | 5.1.1(ix), regulated fields | Healthcare apps should come from a company, not a person | Use a company developer account |
