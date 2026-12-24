@@ -134,18 +134,25 @@ describe("vial guide pages", () => {
 
   it("ask for tips on the website only: app stores want those paid through them", () => {
     expect(site.get("support.html")).toContain("buymeacoffee.com");
-    const store = helpText(supportText, { converter: true, plus: false, website: false });
+    const store = helpText(supportText, { converter: true, plus: false, website: false, visits: false });
     expect(store).not.toMatch(/coffee|tip\b|Support Fiala/i);
     expect(store).toContain("How does the converter work?");
     expect(store).not.toMatch(/website|browser|home screen, tap the|Install app/i); // no use inside an app
     expect(store).toContain("support@getfiala.com");
-    expect(helpText(supportText, { converter: false, plus: false, website: false })).not.toMatch(/converter|coffee|<!--/i);
+    expect(helpText(supportText, { converter: false, plus: false, website: false, visits: false })).not.toMatch(/converter|coffee|<!--/i);
+  });
+
+  it("mention visit counts only while visits are counted", () => {
+    const has = { converter: true, plus: true, website: true };
+    expect(helpText(privacyText, { ...has, visits: true })).toMatch(/counts visits anonymously[\s\S]*Cloudflare/);
+    expect(helpText(privacyText, { ...has, visits: false })).not.toMatch(/visits|Cloudflare Web Analytics|<!--/i);
+    expect(site.get("privacy.html")).not.toMatch(/<!--/);
   });
 
   it("mention Fiala Plus only where it can be bought", () => {
     for (const text of [supportText, privacyText]) {
-      expect(helpText(text, { converter: true, plus: true, website: true })).toMatch(/Fiala Plus/);
-      expect(helpText(text, { converter: true, plus: false, website: false })).not.toMatch(/\bPlus\b|unlock code|Stripe|terms\.html|coffee|<!--/i);
+      expect(helpText(text, { converter: true, plus: true, website: true, visits: false })).toMatch(/Fiala Plus/);
+      expect(helpText(text, { converter: true, plus: false, website: false, visits: false })).not.toMatch(/\bPlus\b|unlock code|Stripe|terms\.html|coffee|<!--/i);
     }
   });
 });

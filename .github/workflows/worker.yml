@@ -5,7 +5,8 @@ name: Deploy Fiala Plus unlock service
 # worker/wrangler.toml. Needs these repository secrets:
 #   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID  - to deploy
 #   STRIPE_SECRET_KEY    - Stripe restricted key (Checkout Sessions: read)
-#   PLUS_SIGNING_SECRET  - long random secret; also used by the website build
+#   PLUS_SIGNING_SECRET  - long random secret the unlock codes are signed with
+# Each secret goes only to the steps that need it, never to npm ci, which runs other people's code.
 # Until CLOUDFLARE_API_TOKEN is set the deploy step is skipped.
 
 on:
@@ -21,9 +22,9 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
+      - id: setup
+        run: echo "ready=${{ secrets.CLOUDFLARE_API_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -31,8 +32,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx vitest run src/lib/plus.test.ts
+      - name: Check the app can read the codes this service signs
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          PLUS_SIGNING_SECRET: ${{ secrets.PLUS_SIGNING_SECRET }}
+        run: npm run -s plus-key
       - name: Deploy worker
-        if: env.CLOUDFLARE_API_TOKEN != ''
+        if: steps.setup.outputs.ready == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -45,5 +51,5 @@ jobs:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           PLUS_SIGNING_SECRET: ${{ secrets.PLUS_SIGNING_SECRET }}
       - name: Not configured yet
-        if: env.CLOUDFLARE_API_TOKEN == ''
+        if: steps.setup.outputs.ready != 'true'
         run: echo "CLOUDFLARE_API_TOKEN isn't set, so the unlock service wasn't deployed. See README (Fiala Plus)."

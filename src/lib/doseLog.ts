@@ -55,7 +55,8 @@ export function lastSiteFor(entries: DoseEntry[], peptideName: string): string |
 
 export function toCsv(entries: DoseEntry[]): string {
   const header = ["taken_at", "peptide", "amount", "unit", "site", "notes"];
-  const esc = (v: string | number | undefined) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  // Spreadsheets run text that starts like a formula, so those cells get a leading apostrophe to stay text.
+  const esc = (v: string | number | undefined) => `"${String(v ?? "").replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`;
   const rows = entries.map((e) => [e.takenAt, e.peptideName, e.amount, e.unit, e.site, e.notes].map(esc).join(","));
   return [header.join(","), ...rows].join("\n");
 }

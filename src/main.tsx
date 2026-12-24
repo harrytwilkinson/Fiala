@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { startAnalytics } from "./lib/analytics";
+import { clearExports } from "./lib/files";
 import { startReminderSync } from "./lib/nativeReminders";
 import { isNative } from "./lib/platform";
 import { preloadScreens, whenIdle } from "./lib/screens";
@@ -26,6 +27,7 @@ createRoot(document.getElementById("root")!).render(
 if (isNative) {
   // The app shell serves files locally, so no service worker; keep reminders in sync instead.
   startReminderSync();
+  void clearExports().catch(() => {});
 } else if (import.meta.env.PROD) {
   startAnalytics();
 }

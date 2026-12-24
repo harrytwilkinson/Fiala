@@ -3,6 +3,29 @@ import { isNative } from "./platform";
 // Saving a file works differently in a browser (download link or Web Share)
 // and in the native app (write to a cache file, then open the share sheet).
 
+const EXPORTED_KEY = "fiala:exported:v1";
+
+const exported = (): string[] => {
+  try {
+    const names = JSON.parse(localStorage.getItem(EXPORTED_KEY) ?? "[]");
+    return Array.isArray(names) ? names.filter((n) => typeof n === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * Phone apps: deletes the copies left behind by earlier exports. Done at the next start, because the app the file was
+ * shared to may still be reading it when the share sheet closes.
+ */
+export async function clearExports(): Promise<void> {
+  const names = exported();
+  if (!isNative || names.length === 0) return;
+  const { Filesystem, Directory } = await import("@capacitor/filesystem");
+  await Promise.allSettled(names.map((path) => Filesystem.deleteFile({ path, directory: Directory.Cache })));
+  localStorage.removeItem(EXPORTED_KEY);
+}
+
 export type SaveResult = "shared" | "downloaded" | "cancelled";
 
 function isAbort(e: unknown): boolean {
@@ -24,6 +47,11 @@ export function canShareFiles(): boolean {
 export async function saveFile(filename: string, contents: string, type: string, opts: { preferShare?: boolean; title?: string } = {}): Promise<SaveResult> {
   if (isNative) {
     const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([import("@capacitor/filesystem"), import("@capacitor/share")]);
+    try {
+      localStorage.setItem(EXPORTED_KEY, JSON.stringify([...new Set([...exported(), filename])]));
+    } catch {
+      // No room to note it down: the export still matters more.
+    }
     const { uri } = await Filesystem.writeFile({ path: filename, data: contents, directory: Directory.Cache, encoding: Encoding.UTF8 });
     try {
       await Share.share({ title: opts.title ?? filename, files: [uri] });

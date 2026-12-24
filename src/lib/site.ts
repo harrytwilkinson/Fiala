@@ -36,6 +36,13 @@ export interface PlusOffer {
 }
 
 /**
+ * The public half of the key Fiala Plus unlock codes are signed with. Not secret: it can check a code but not make one.
+ * The other half comes from PLUS_SIGNING_SECRET, which only the unlock service has (worker.yml checks that they match).
+ * Changing it would stop every code already sold from working.
+ */
+export const PLUS_KEY = "bd998fb5afd1f4d5b896d45e4b7d134a53b776a5b9337dba11dd41aede0a5f88";
+
+/**
  * What Fiala Plus costs, in order. The last offer has no end date. An empty checkoutUrl shows Plus as "coming soon".
  */
 export const PLUS_OFFERS: PlusOffer[] = [

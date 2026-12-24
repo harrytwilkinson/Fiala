@@ -88,7 +88,7 @@ export interface LevelCurve {
   fromMs: number;
   nowMs: number;
   toMs: number;
-  /** [time, fraction of the highest point in the window] */
+  /** [time, fraction of the highest point since the last dose or in the window, whichever goes back further] */
   past: [number, number][];
   future: [number, number][];
   nowFraction: number;
@@ -110,7 +110,11 @@ export function levelCurve(doses: DosePoint[], halfLifeHours: number, nowMs = Da
     all.push([t, levelAt(t, doses, halfLifeHours)]);
   }
   const nowLevel = levelAt(nowMs, doses, halfLifeHours);
-  const peak = Math.max(nowLevel, ...all.map((p) => p[1]));
+  // Long after the last dose, the highest point is no longer in the window: without it, a trace would be drawn as a peak.
+  const last = Math.max(...doses.map((d) => d.atMs).filter((t) => t <= nowMs));
+  const early: number[] = [];
+  if (Number.isFinite(last) && last < fromMs) for (let i = 0; i <= samples; i++) early.push(levelAt(last + ((fromMs - last) * i ** 3) / samples ** 3, doses, halfLifeHours));
+  const peak = Math.max(nowLevel, ...early, ...all.map((p) => p[1]));
   const norm = (v: number) => (peak > 0 ? v / peak : 0);
   return {
     fromMs,

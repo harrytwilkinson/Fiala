@@ -3,6 +3,7 @@ import { BackHead, Sec } from "../components/Calibre";
 import { BackupError, countRecords, parseBackup, type BackupData, type ParsedBackup } from "../lib/backup";
 import { canShareFiles, exportBackup, requestPersistentStorage, restoreBackup, useLastBackupAt, type PersistState } from "../lib/backupDevice";
 import { useDoseLog } from "../lib/doseLog";
+import { focusOn } from "../lib/focus";
 import { href } from "../lib/router";
 import { useMeasurements } from "../lib/body";
 import { isNative } from "../lib/platform";
@@ -153,7 +154,7 @@ export function BackupPage() {
           </div>
         )}
         {restoreMsg && (
-          <p className={restoreMsg.tone === "ok" ? "notice" : "alert danger"} role="status">
+          <p ref={focusOn} className={restoreMsg.tone === "ok" ? "notice" : "alert danger"} role="status">
             {restoreMsg.text}
           </p>
         )}

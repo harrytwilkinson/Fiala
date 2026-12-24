@@ -6,6 +6,7 @@ import { FREQUENCIES, MIXED_SHELF_DAYS, daysParts, mixRow, vialDuration, vialLab
 import { Figures, Sec } from "./Calibre";
 import { Stepper } from "./Instrument";
 import { DoseField, Readout } from "./Readout";
+import { Warnings } from "./Warnings";
 
 /**
  * The converter preset to one peptide and vial size, with its mixing table. Used by the app's vial guides and
@@ -33,6 +34,9 @@ export function VialSimulator({ peptideId, vialMg }: { peptideId: string; vialMg
   const duration = result ? vialDuration(vialMg, doseMg, frequency?.perDay ?? 1) : null;
   const lasts = duration && frequency ? daysParts(duration.days) : null;
   const mix = Number.isFinite(water) && water > 0 ? mixRow(vialMg, water) : null;
+  const warnings = [...(result?.warnings ?? [])];
+  if (frequency && duration && duration.days > MIXED_SHELF_DAYS)
+    warnings.push("At this rate the vial lasts longer than about 4 weeks. Mixed peptides often aren't stable that long, so check the supplier's use-by guidance for mixed vials.");
 
   return (
     <>
@@ -58,7 +62,7 @@ export function VialSimulator({ peptideId, vialMg }: { peptideId: string; vialMg
           </select>
         </label>
       </div>
-      {waterError && <p className="error small">{waterError}</p>}
+      {waterError && <p className="error small" role="alert">{waterError}</p>}
 
       <DoseField dose={dose} unit={doseUnit} onDose={setDose} onUnit={setDoseUnit} error={doseError} />
 
@@ -70,19 +74,7 @@ export function VialSimulator({ peptideId, vialMg }: { peptideId: string; vialMg
         ]}
       />
 
-      {result && (result.warnings.length > 0 || (frequency && duration && duration.days > MIXED_SHELF_DAYS)) && (
-        <ul className="warnings">
-          {result.warnings.map((w) => (
-            <li key={w}>{w}</li>
-          ))}
-          {frequency && duration && duration.days > MIXED_SHELF_DAYS && (
-            <li>
-              At this rate the vial lasts longer than about 4 weeks. Mixed peptides often aren't stable that long, so check the
-              supplier's use-by guidance for mixed vials.
-            </li>
-          )}
-        </ul>
-      )}
+      <Warnings items={warnings} />
 
       <div className="cal-cta">
         {result ? (

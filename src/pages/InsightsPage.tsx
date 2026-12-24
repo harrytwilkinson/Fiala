@@ -72,7 +72,7 @@ function Insights() {
       </Sec>
 
       <Sec title="Doses, side effects and weight" panel>
-        <p className="muted small">Everything you've logged on one timeline. Hover or long-press a mark for details.</p>
+        <p className="muted small">Everything you've logged on one timeline. Tap a day, or step through with the arrows, to see what's on it.</p>
         <OverlayTimeline entries={entries} symptoms={symptoms} measurements={measurements} unit={bodyUnits.weight} />
       </Sec>
 

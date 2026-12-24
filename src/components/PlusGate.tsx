@@ -5,8 +5,15 @@ import { href } from "../lib/router";
 
 export const daysLeftText = (days: number) => (days === 1 ? "Last day" : `${days} days left`);
 
+interface Props {
+  feature: string;
+  children: ReactNode;
+  /** What was made here, so it can still be deleted once a trial has ended. */
+  saved?: { count: number; what: string; clear: () => void };
+}
+
 /** Shows its children with Fiala Plus or during the free trial, or a short invitation to unlock it. */
-export function PlusGate({ feature, children }: { feature: string; children: ReactNode }) {
+export function PlusGate({ feature, children, saved }: Props) {
   const access = usePlusAccess();
   const pending = usePendingPurchase();
   if (access.state === "owned") return <>{children}</>;
@@ -55,6 +62,15 @@ export function PlusGate({ feature, children }: { feature: string; children: Rea
         <a className="button" href={href("plus")}>
           See Fiala Plus
         </a>
+      )}
+      {saved && saved.count > 0 && (
+        <p className="cal-fine">
+          {saved.count} {saved.what}
+          {saved.count === 1 ? "" : "s"} saved on this device.{" "}
+          <button type="button" className="link-button" onClick={() => confirm(`Delete ${saved.count === 1 ? `your ${saved.what}` : `all ${saved.count} ${saved.what}s`}? This can't be undone.`) && saved.clear()}>
+            Delete {saved.count === 1 ? "it" : "them"}
+          </button>
+        </p>
       )}
     </section>
   );

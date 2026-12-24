@@ -41,6 +41,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "nu
 function Report() {
   const [days, setDays] = useState(90);
   const [name, setName] = useState("");
+  const [withNotes, setWithNotes] = useState(false);
   const allDoses = useDoseLog();
   const schedules = useSchedules();
   const symptoms = useSymptoms();
@@ -73,6 +74,12 @@ function Report() {
           <span>Name on report (optional)</span>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Leave blank to keep it anonymous" />
         </label>
+        {doses.some((e) => e.notes) && (
+          <label className="tick">
+            <input type="checkbox" checked={withNotes} onChange={(e) => setWithNotes(e.target.checked)} />
+            <span>Include my dose notes</span>
+          </label>
+        )}
         {isNative ? (
           <p className="muted small">To save a PDF, open Fiala in your phone's browser at getfiala.com, then use this page there.</p>
         ) : (
@@ -243,8 +250,13 @@ function Report() {
                       {e.amount} {e.unit}
                     </td>
                     <td className="muted">
-                      {e.site ?? ""}
-                      {e.notes ? ` · ${e.notes}` : ""}
+                      {e.site}
+                      {withNotes && e.notes && (
+                        <>
+                          {e.site && <br />}
+                          Note: {e.notes}
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))}
