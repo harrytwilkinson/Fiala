@@ -275,6 +275,8 @@ legend { font-weight: 600; font-size: 0.9rem; padding: 0; margin-bottom: 0.3rem;
   width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; background: var(--surface); border: 1px solid var(--glass-line); border-radius: 28px;
   padding: 1.1rem 1.25rem 1.25rem; display: flex; flex-direction: column; gap: 1rem; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.45);
 }
+/* Never squeeze the slide: its text would run under the buttons. The whole card scrolls instead. */
+.onb > * { flex-shrink: 0; }
 .onb-top { display: flex; justify-content: space-between; align-items: center; min-height: 1.5rem; }
 .onb-slide { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.6rem; min-height: 22.5rem; animation: onb-in 0.28s ease-out; }
 .onb-slide h2 { font-size: 1.5rem; letter-spacing: -0.03em; margin: 0.25rem 0 0; outline: none; }
@@ -286,9 +288,13 @@ legend { font-weight: 600; font-size: 0.9rem; padding: 0; margin-bottom: 0.3rem;
   width: 100%; min-height: 168px; display: flex; align-items: center; justify-content: center; border-radius: 20px;
   border: 1px solid var(--glass-line); background: radial-gradient(90% 100% at 50% 0%, var(--glow), transparent 72%), var(--bg-2); padding: 1rem;
 }
+/* Short phones: give the room to the words. */
+@media (max-height: 720px) { .onb { gap: 0.75rem; } .onb-slide { min-height: 0; } }
+@media (max-height: 640px) { .onb-slide.has-agree .onb-art { display: none; } }
 .onb-icon { border-radius: 26px; box-shadow: 0 14px 30px -10px rgba(5, 9, 10, 0.6); }
 .onb-badges { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; }
-.onb-badges .badge { font-size: 0.8rem; padding: 0.25rem 0.75rem; }
+.onb-badges .badge { font-size: 0.8rem; padding: 0.25rem 0.75rem; max-width: 100%; white-space: normal; text-align: center; }
+.onb-slide > * { max-width: 100%; overflow-wrap: anywhere; }
 .onb-syringe { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; }
 .onb-syringe .syringe { margin: 0; }
 .onb-units { font-family: var(--f-mono); font-size: 2.2rem; font-weight: 700; letter-spacing: -0.04em; color: var(--accent); line-height: 1; }
@@ -308,7 +314,9 @@ legend { font-weight: 600; font-size: 0.9rem; padding: 0; margin-bottom: 0.3rem;
 .onb-dots { display: flex; justify-content: center; gap: 0.45rem; }
 .dot { width: 8px; height: 8px; border-radius: 999px; border: 0; padding: 0; background: var(--border); cursor: pointer; transition: width 0.2s, background 0.2s; }
 .dot.active { width: 22px; background: var(--accent-grad); }
-.onb-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+/* Side by side at normal text sizes; stacked when large text would push them off the card. */
+.onb-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 0.6rem; }
+.onb-actions .button { min-width: 0; white-space: normal; }
 .button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* backup & restore */

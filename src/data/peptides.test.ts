@@ -58,4 +58,12 @@ describe("library depth", () => {
     expect(sortedGlossary()[0].term).toBe("Agonist");
     expect(sitemap(PEPTIDES)).toContain("<loc>https://getfiala.com/glossary/</loc>");
   });
+
+  it("warns about sudden sight loss on everything that acts on GLP-1", () => {
+    const glp1 = ["semaglutide", "tirzepatide", "liraglutide", "dulaglutide", "exenatide", "lixisenatide", "albiglutide", "retatrutide", "mazdutide", "survodutide", "amycretin", "efpeglenatide", "pemvidutide", "cagrilintide"];
+    for (const id of glp1) expect(findPeptide(id)!.sideEffects.join(" "), id).toMatch(/sight.*Get urgent medical help/);
+    // Nothing new that acts on GLP-1 slips in without it.
+    const others = PEPTIDES.filter((p) => !glp1.includes(p.id) && /GLP-1 (receptor agonist|medicine|analogue)/i.test(p.summary));
+    expect(others.map((p) => p.id).filter((id) => id !== "petrelintide")).toEqual([]);
+  });
 });

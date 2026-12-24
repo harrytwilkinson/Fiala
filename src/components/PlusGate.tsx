@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { isNative } from "../lib/platform";
-import { TRIAL_DAYS, currentOffer, startTrial, usePlusAccess } from "../lib/plus";
+import { TRIAL_DAYS, currentOffer, startTrial, usePendingPurchase, usePlusAccess } from "../lib/plus";
 import { href } from "../lib/router";
 
 export const daysLeftText = (days: number) => (days === 1 ? "Last day" : `${days} days left`);
@@ -8,6 +8,7 @@ export const daysLeftText = (days: number) => (days === 1 ? "Last day" : `${days
 /** Shows its children with Fiala Plus or during the free trial, or a short invitation to unlock it. */
 export function PlusGate({ feature, children }: { feature: string; children: ReactNode }) {
   const access = usePlusAccess();
+  const pending = usePendingPurchase();
   if (access.state === "owned") return <>{children}</>;
   if (access.state === "trial")
     return (
@@ -18,6 +19,17 @@ export function PlusGate({ feature, children }: { feature: string; children: Rea
         </p>
         {children}
       </>
+    );
+  if (pending)
+    return (
+      <section className="card plus-upsell">
+        <span className="plus-badge">✦ Fiala Plus</span>
+        <h2>Your purchase hasn't unlocked yet</h2>
+        <p className="cal-p">If you've paid, you don't need to pay again.</p>
+        <a className="button" href={href("plus")}>
+          Finish unlocking
+        </a>
+      </section>
     );
   return (
     <section className="card plus-upsell">

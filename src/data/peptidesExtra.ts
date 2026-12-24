@@ -3,6 +3,7 @@
 // Written for Fiala; facts checked against regulators' labels and the published research.
 
 import type { Peptide } from "./peptides.ts";
+import { SIGHT_LOSS, SIGHT_LOSS_CLASS } from "./warnings.ts";
 
 const RESEARCH_STORAGE =
   "Powder vials are usually kept refrigerated or frozen and away from light. Once mixed, keep refrigerated and follow the supplier's stated use-by date.";
@@ -48,7 +49,13 @@ export const EXTRA_PEPTIDES: Peptide[] = [
       "Two copies of a GLP-1-like peptide fused to albumin, a blood protein. Like other GLP-1 medicines it boosts insulin release when blood sugar is high and lowers glucagon. The albumin fusion makes it last about a week.",
     evidence: "Strong: a large Phase 3 programme (HARMONY), including a heart outcomes trial that showed fewer heart attacks and strokes.",
     regulatory: "FDA-approved in 2014 as Tanzeum. Withdrawn worldwide in 2018 by its maker for commercial reasons, not safety.",
-    sideEffects: ["Nausea and diarrhoea", "Injection-site reactions", "Thyroid C-cell tumour warning shared by long-acting GLP-1 medicines", "Pancreatitis (rare)"],
+    sideEffects: [
+      "Nausea and diarrhoea",
+      SIGHT_LOSS,
+      "Injection-site reactions",
+      "Thyroid C-cell tumour warning shared by long-acting GLP-1 medicines",
+      "Pancreatitis (rare)",
+    ],
     route: "Injection under the skin, once weekly",
     halfLife: "About 5 days",
     avoidIf: ["Personal or family history of medullary thyroid cancer or MEN2", "History of pancreatitis", PREGNANCY],
@@ -65,7 +72,12 @@ export const EXTRA_PEPTIDES: Peptide[] = [
       "One molecule that activates two appetite systems: GLP-1 receptors, like semaglutide, and amylin receptors, like cagrilintide. Both reduce hunger and slow stomach emptying, and combining them may give more weight loss than either alone.",
     evidence: "Moderate: early-phase (Phase 1/2) trials showed large weight loss in people with overweight or obesity. Large Phase 3 trials are still needed.",
     regulatory: "Investigational. Not approved by the FDA or any regulator.",
-    sideEffects: ["Nausea, vomiting and diarrhoea, mostly while the dose is increased", "Reduced appetite", "Long-term safety unknown"],
+    sideEffects: [
+      "Nausea, vomiting and diarrhoea, mostly while the dose is increased",
+      SIGHT_LOSS_CLASS,
+      "Reduced appetite",
+      "Long-term safety unknown",
+    ],
     route: "Injection under the skin once weekly, or a daily tablet (in trials)",
     halfLife: "Long-acting injection designed for weekly dosing; full data not yet published",
     avoidIf: ["Anyone outside a clinical trial, as it isn't available as a medicine", PREGNANCY],
@@ -82,7 +94,12 @@ export const EXTRA_PEPTIDES: Peptide[] = [
       "An exendin-4-like GLP-1 receptor agonist attached to a carrier protein so it lasts much longer. It raises insulin when blood sugar is high, lowers glucagon, slows stomach emptying and reduces appetite.",
     evidence: "Strong for its stage: the AMPLITUDE-O trial in about 4,000 people with type 2 diabetes found fewer major heart events and kidney problems than placebo.",
     regulatory: "Investigational. Not approved by the FDA or EMA.",
-    sideEffects: ["Nausea, vomiting and diarrhoea", "Constipation", "Effects shared by other GLP-1 medicines"],
+    sideEffects: [
+      "Nausea, vomiting and diarrhoea",
+      SIGHT_LOSS_CLASS,
+      "Constipation",
+      "Effects shared by other GLP-1 medicines",
+    ],
     route: "Injection under the skin, once weekly (in trials)",
     halfLife: "Long-acting; designed for weekly or less frequent dosing",
     avoidIf: ["Personal or family history of medullary thyroid cancer or MEN2", "History of pancreatitis", PREGNANCY],
@@ -99,7 +116,12 @@ export const EXTRA_PEPTIDES: Peptide[] = [
       "A short-acting GLP-1 receptor agonist based on exendin-4. Its strongest effect is slowing stomach emptying, which blunts the rise in blood sugar after meals, alongside boosting insulin and lowering glucagon.",
     evidence: "Strong: the GetGoal trial programme, and the ELIXA heart safety trial, which found no increase in heart risk.",
     regulatory: "FDA-approved in 2016. The stand-alone Adlyxin pen was discontinued in the US in 2023; it remains available combined with insulin glargine as Soliqua.",
-    sideEffects: ["Nausea and vomiting", "Low blood sugar when combined with insulin or sulfonylureas", "Allergic reactions (rare)"],
+    sideEffects: [
+      "Nausea and vomiting",
+      SIGHT_LOSS,
+      "Low blood sugar when combined with insulin or sulfonylureas",
+      "Allergic reactions (rare)",
+    ],
     route: "Injection under the skin, once daily before a meal",
     halfLife: "About 3 hours",
     avoidIf: ["History of pancreatitis", "Severe stomach-emptying problems (gastroparesis)", PREGNANCY],
@@ -116,7 +138,12 @@ export const EXTRA_PEPTIDES: Peptide[] = [
       "A dual agonist: the GLP-1 part reduces appetite, while the glucagon part increases energy use and fat burning in the liver. The aim is weight loss with a strong effect on liver fat and better preservation of muscle.",
     evidence: "Moderate: Phase 2 trials showed meaningful weight loss and large drops in liver fat.",
     regulatory: "Investigational. Not approved by the FDA or any regulator.",
-    sideEffects: ["Nausea and vomiting", "Diarrhoea or constipation", "Long-term safety unknown"],
+    sideEffects: [
+      "Nausea and vomiting",
+      SIGHT_LOSS_CLASS,
+      "Diarrhoea or constipation",
+      "Long-term safety unknown",
+    ],
     route: "Injection under the skin, once weekly (in trials)",
     halfLife: "Long-acting; designed for weekly dosing",
     avoidIf: ["Anyone outside a clinical trial", PREGNANCY],

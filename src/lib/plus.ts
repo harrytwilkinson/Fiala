@@ -123,12 +123,61 @@ export function usePlusAccess(): PlusAccess {
 
 export class LicenceError extends Error {}
 
+// ---- A purchase that hasn't unlocked yet. Its reference is kept on this device until it has, so a dropped
+// connection can't leave someone who has paid with nothing but a Buy button.
+
+const PENDING_KEY = "fiala:plus-pending:v1";
+/** Long enough for a slow phone connection; without a limit, a service that never answers would look busy forever. */
+const CLAIM_TIMEOUT_MS = 15_000;
+
+function readPending(): string | null {
+  try {
+    return localStorage.getItem(PENDING_KEY);
+  } catch {
+    return null;
+  }
+}
+
+let pending = /* @__PURE__ */ readPending();
+
+/** Returns false if the device couldn't store it, in which case it only lasts for this visit. */
+function setPending(sessionId: string | null): boolean {
+  pending = sessionId;
+  let stored = true;
+  try {
+    if (sessionId) localStorage.setItem(PENDING_KEY, sessionId);
+    else localStorage.removeItem(PENDING_KEY);
+  } catch {
+    stored = false;
+  }
+  listeners.forEach((l) => l());
+  return stored;
+}
+
+/** The checkout reference of a purchase still waiting to unlock, if there is one. */
+export function usePendingPurchase(): string | null {
+  return useSyncExternalStore(subscribe, () => pending);
+}
+
+/** Keep the reference from Stripe's redirect. True once it's safe to drop it from the address. */
+export const rememberPurchase = (sessionId: string) => licence !== null || setPending(sessionId);
+
+/** For someone who never finished paying. */
+export const forgetPurchase = () => void setPending(null);
+
+/** Try again to unlock a purchase left over from an earlier visit. Quiet if it still can't. */
+export async function resumePurchase(): Promise<void> {
+  if (!pending || licence) return;
+  await claimPurchase(pending).catch(() => {});
+}
+
 /** Unlock with a code (pasted, or returned by the unlock service). */
 export function unlockWithCode(code: string): PlusLicence {
   const claim = verifyCode(code, PLUS_PUBLIC_KEY);
   if (!claim) throw new LicenceError("That unlock code isn't valid. Copy the whole code, starting with FIALA1.");
   const next = { code: code.trim().replace(/\s+/g, ""), claim, unlockedAt: new Date().toISOString() };
   save(next);
+  if (pending) setPending(null);
   return next;
 }
 
@@ -139,17 +188,42 @@ const CLAIM_ERRORS: Record<string, string> = {
   bad_session: "That link isn't a valid purchase link.",
 };
 
-/** Turn a Stripe Checkout session id (from the post-payment redirect) into an unlock. */
-export async function claimPurchase(sessionId: string, fetchImpl: typeof fetch = fetch): Promise<PlusLicence> {
-  let res: Response;
+/** Answers that asking again won't change. */
+const FINAL_ERRORS = new Set(["wrong_product", "bad_session"]);
+
+let claiming: { sessionId: string; result: Promise<PlusLicence> } | null = null;
+
+/** Turn a Stripe Checkout session id (from the post-payment redirect) into an unlock. Asking twice at once asks once. */
+export function claimPurchase(sessionId: string, fetchImpl: typeof fetch = fetch): Promise<PlusLicence> {
+  if (claiming?.sessionId === sessionId) return claiming.result;
+  const result = claim(sessionId, fetchImpl).finally(() => {
+    claiming = null;
+  });
+  claiming = { sessionId, result };
+  return result;
+}
+
+async function claim(sessionId: string, fetchImpl: typeof fetch): Promise<PlusLicence> {
+  setPending(sessionId);
+  const giveUp = new AbortController();
+  const timer = setTimeout(() => giveUp.abort(), CLAIM_TIMEOUT_MS);
+  let ok: boolean;
+  let body: { code?: string; error?: string };
   try {
-    res = await fetchImpl(`${CLAIM_URL}?session_id=${encodeURIComponent(sessionId)}`);
+    const res = await fetchImpl(`${CLAIM_URL}?session_id=${encodeURIComponent(sessionId)}`, { signal: giveUp.signal });
+    ok = res.ok;
+    body = await res.json().catch((err) => {
+      if (giveUp.signal.aborted) throw err;
+      return {};
+    });
   } catch {
-    throw new LicenceError("Couldn't reach the unlock service. Check your connection and try again; you won't be charged twice.");
+    throw new LicenceError("Couldn't reach the unlock service. Check your connection, then try again.");
+  } finally {
+    clearTimeout(timer);
   }
-  const body = (await res.json().catch(() => ({}))) as { code?: string; error?: string };
-  if (res.ok && body.code) return unlockWithCode(body.code);
-  throw new LicenceError(CLAIM_ERRORS[body.error ?? ""] ?? "Something went wrong unlocking Plus. Please try again, or email support@getfiala.com.");
+  if (ok && body.code) return unlockWithCode(body.code);
+  if (FINAL_ERRORS.has(body.error ?? "")) setPending(null);
+  throw new LicenceError(CLAIM_ERRORS[body.error ?? ""] ?? "The unlock service had a problem. Please try again in a few minutes.");
 }
 
 /** Forget the unlock on this device (the code still works elsewhere). */

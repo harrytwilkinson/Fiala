@@ -17,7 +17,7 @@ const ICON_URL = `${import.meta.env.BASE_URL}fiala.svg`;
 const SLIDES: Slide[] = [
   {
     title: "Welcome to Fiala",
-    body: "Learn what peptides do, mix them accurately and keep track of every dose, all in one place.",
+    body: `Learn what peptides do${__CONVERTER__ ? ", measure accurately" : ""} and keep track of every dose, all in one place.`,
     art: <img className="onb-icon" src={ICON_URL} alt="" width={112} height={112} />,
   },
   {
@@ -44,7 +44,7 @@ const SLIDES: Slide[] = [
                 10 <span>units</span>
               </div>
               <SyringeVisual syringe={SYRINGES[2]} units={10} />
-              <div className="muted small">5 mg vial + 2 mL water, 250 mcg dose</div>
+              <div className="muted small">An example: 5 mg vial + 2 mL water, 250 mcg dose</div>
             </div>
           ),
         },
@@ -68,17 +68,17 @@ const SLIDES: Slide[] = [
     art: (
       <div className="onb-today" aria-hidden>
         <div className="onb-today-row done">
-          <span>BPC-157 · 250 mcg</span>
+          <span>Morning dose</span>
           <span className="check">✓</span>
         </div>
         <div className="onb-today-row">
-          <span>TB-500 · 2 mg</span>
+          <span>Evening dose</span>
           <span className="onb-pill">Mark taken</span>
         </div>
         <div className="meter">
           <div className="meter-fill" style={{ width: "70%" }} />
         </div>
-        <div className="muted small">3.5 mg left · ≈ 14 doses</div>
+        <div className="muted small">Vial: about 14 doses left</div>
       </div>
     ),
   },
@@ -169,7 +169,7 @@ export function Onboarding() {
           )}
         </div>
 
-        <div className="onb-slide" key={index}>
+        <div className={isLast && !replay ? "onb-slide has-agree" : "onb-slide"} key={index}>
           <div className="onb-art">{slide.art}</div>
           <h2 id="onb-title" tabIndex={-1} ref={headingRef}>
             {slide.title}

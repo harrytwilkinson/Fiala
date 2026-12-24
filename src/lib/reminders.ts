@@ -3,13 +3,13 @@ import type { DoseEntry } from "./doseLog";
 import { isDueOn, takenOn, type Schedule } from "./schedules";
 
 // Native dose reminders. Rather than relying on each OS's own repeat rules
-// (which differ and can't express "every 3 days until a date"), we plan the
-// next couple of weeks of individual notifications from the same isDueOn()
-// logic the Today screen uses, and re-plan whenever schedules or doses change
-// or the app is reopened. iOS allows 64 pending notifications per app, so we
-// stay under that.
+// (which differ and can't express "every 3 days until a date"), we plan
+// individual notifications from the same isDueOn() logic the Today screen
+// uses, and re-plan whenever schedules or doses change or the app is reopened.
+// iOS allows 64 pending notifications per app, so we plan the next 60: about
+// two months of a daily dose, or a year of a weekly one, without opening Fiala.
 
-export const HORIZON_DAYS = 14;
+export const HORIZON_DAYS = 366;
 export const MAX_PENDING = 60;
 
 export interface PlannedReminder {
@@ -33,7 +33,8 @@ export function reminderId(scheduleId: string, dateKey: string): number {
 export function planReminders(schedules: Schedule[], entries: DoseEntry[], now = new Date(), horizonDays = HORIZON_DAYS, limit = MAX_PENDING): PlannedReminder[] {
   const today = localDateKey(now);
   const out: PlannedReminder[] = [];
-  for (let i = 0; i <= horizonDays; i++) {
+  // Days come in order, so once there is one more than fits, the rest can wait for the next plan.
+  for (let i = 0; i <= horizonDays && out.length <= limit; i++) {
     const day = addDays(today, i);
     for (const s of schedules) {
       if (!isDueOn(s, day)) continue;
@@ -51,5 +52,11 @@ export function planReminders(schedules: Schedule[], entries: DoseEntry[], now =
       });
     }
   }
-  return out.sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, limit);
+  out.sort((a, b) => a.at.getTime() - b.at.getTime());
+  if (out.length <= limit) return out;
+  // The phone holds no more after this one, so it has to say so itself.
+  const plan = out.slice(0, limit);
+  const last = plan[limit - 1];
+  plan[limit - 1] = { ...last, body: `${last.body}. Open Fiala to keep your reminders coming.` };
+  return plan;
 }

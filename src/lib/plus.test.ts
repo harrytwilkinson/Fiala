@@ -129,6 +129,65 @@ describe("app unlock", () => {
     expect(plus.hasPlus()).toBe(false);
   });
 
+  it("remembers a purchase until it unlocks, so nobody who paid is left with only a Buy button", async () => {
+    vi.stubEnv("VITE_PLUS_PUBLIC_KEY", PUBLIC);
+    vi.resetModules();
+    const kept = () => localStorage.getItem("fiala:plus-pending:v1");
+    let plus = await import("./plus");
+    const offline = vi.fn(async () => Promise.reject(new TypeError("offline")));
+    await expect(plus.claimPurchase("cs_test_9", offline)).rejects.toThrow(/Couldn't reach/);
+    expect(kept()).toBe("cs_test_9");
+    for (const [status, error] of [[402, "unpaid"], [404, "unknown_session"], [502, "stripe_unavailable"]] as const) {
+      await expect(plus.claimPurchase("cs_test_9", vi.fn(async () => new Response(JSON.stringify({ error }), { status })))).rejects.toThrow(plus.LicenceError);
+      expect(kept()).toBe("cs_test_9");
+    }
+
+    // The next visit tries again by itself.
+    const code = signClaim({ ref: "abc123", iat: 1 }, SECRET);
+    const working = vi.fn(async () => new Response(JSON.stringify({ code })));
+    vi.stubGlobal("fetch", working);
+    vi.resetModules();
+    plus = await import("./plus");
+    await plus.resumePurchase();
+    expect(plus.hasPlus()).toBe(true);
+    expect(kept()).toBeNull();
+    await plus.resumePurchase(); // nothing left to ask about
+    expect(working).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it("forgets a reference that can never unlock Plus, and one unlocked with a code", async () => {
+    vi.stubEnv("VITE_PLUS_PUBLIC_KEY", PUBLIC);
+    vi.resetModules();
+    const plus = await import("./plus");
+    for (const error of ["wrong_product", "bad_session"]) {
+      await expect(plus.claimPurchase("cs_test_9", vi.fn(async () => new Response(JSON.stringify({ error }), { status: 400 })))).rejects.toThrow();
+      expect(localStorage.getItem("fiala:plus-pending:v1")).toBeNull();
+    }
+    expect(plus.rememberPurchase("cs_test_9")).toBe(true);
+    plus.unlockWithCode(signClaim({ ref: "abc123", iat: 1 }, SECRET));
+    expect(localStorage.getItem("fiala:plus-pending:v1")).toBeNull();
+  });
+
+  it("gives up on a service that never answers, and asks once when asked twice", async () => {
+    vi.stubEnv("VITE_PLUS_PUBLIC_KEY", PUBLIC);
+    vi.useFakeTimers();
+    try {
+      vi.resetModules();
+      const plus = await import("./plus");
+      const silent = vi.fn((_: unknown, init?: RequestInit) => new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("aborted")))));
+      const first = plus.claimPurchase("cs_test_9", silent as typeof fetch);
+      const second = plus.claimPurchase("cs_test_9", silent as typeof fetch);
+      const outcome = expect(first).rejects.toThrow(/Couldn't reach/);
+      expect(second).toBe(first);
+      await vi.advanceTimersByTimeAsync(15_000);
+      await outcome;
+      expect(silent).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("gives one free trial of 14 full days, remembered on the device, that never counts as buying", async () => {
     vi.stubEnv("VITE_PLUS_PUBLIC_KEY", PUBLIC);
     vi.useFakeTimers({ now: new Date("2027-01-01T23:00:00Z") });

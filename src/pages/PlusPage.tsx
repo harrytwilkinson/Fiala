@@ -4,7 +4,7 @@ import { Icon, type IconName } from "../components/Icon";
 import { useEffect, useState, type FormEvent } from "react";
 import { daysLeftText } from "../components/PlusGate";
 import { formatDateKey, localDateKey } from "../lib/dates";
-import { LicenceError, TRIAL_DAYS, claimPurchase, currentOffer, hasPlus, plusAvailable, removePlus, startTrial, unlockWithCode, usePlus, usePlusAccess } from "../lib/plus";
+import { LicenceError, TRIAL_DAYS, claimPurchase, currentOffer, forgetPurchase, hasPlus, plusAvailable, rememberPurchase, removePlus, startTrial, unlockWithCode, usePendingPurchase, usePlus, usePlusAccess } from "../lib/plus";
 import { href } from "../lib/router";
 
 const FEATURES: { path: string; icon: IconName; title: string; text: string }[] = [
@@ -23,20 +23,28 @@ const DATE: Intl.DateTimeFormatOptions = { day: "numeric", month: "long" };
 export function PlusPage({ sessionId }: { sessionId?: string }) {
   const plus = usePlus();
   const access = usePlusAccess();
+  const pending = usePendingPurchase();
   const { offer, next } = currentOffer();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  // Coming back from Stripe Checkout: swap the session id for an unlock code.
-  useEffect(() => {
-    if (!sessionId || hasPlus()) return;
+  const claim = (id: string) => {
     setBusy(true);
-    claimPurchase(sessionId)
+    setMessage(null);
+    claimPurchase(id)
       .then(() => setMessage({ tone: "ok", text: "Payment received. Fiala Plus is unlocked. Thank you for supporting Fiala!" }))
       .catch((err) => setMessage({ tone: "error", text: err instanceof LicenceError ? err.message : "Something went wrong. Please try again." }))
       .finally(() => setBusy(false));
+  };
+
+  // Coming back from Stripe Checkout, or opening this page with a purchase still waiting: swap it for an unlock code.
+  useEffect(() => {
+    // Once it's stored here, the reference shouldn't stay in the address or the browser's history.
+    if (sessionId && rememberPurchase(sessionId)) history.replaceState(history.state, "", href("plus"));
+    const id = sessionId ?? pending;
+    if (id && !hasPlus()) claim(id);
   }, [sessionId]);
 
   const enterCode = (e: FormEvent) => {
@@ -89,6 +97,24 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
         </p>
       )}
 
+      {!plus && pending && !busy && (
+        <section className="card form">
+          <h2>Finish unlocking Fiala Plus</h2>
+          <p className="small">
+            If you've paid, <strong>you don't need to pay again</strong>. Your purchase is remembered on this device, and Fiala tries again each time you open it.
+          </p>
+          <button type="button" className="button" onClick={() => claim(pending)}>
+            Try again
+          </button>
+          <p className="muted small">
+            Still not working? Email <a href="mailto:support@getfiala.com">support@getfiala.com</a> with your Stripe receipt.{" "}
+            <button type="button" className="link-button neutral" onClick={() => { forgetPurchase(); setMessage(null); }}>
+              I didn't finish paying
+            </button>
+          </p>
+        </section>
+      )}
+
       <ul className="lib-list">
         {FEATURES.map((f) => (
           <li key={f.path}>
@@ -104,7 +130,7 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
       </ul>
 
       {/* Website only: the app stores require their own billing for anything unlocked inside an app. */}
-      {!plus && !isNative && (
+      {!plus && !pending && !isNative && (
         <section className="card form">
           {plusAvailable() ? (
             <>
