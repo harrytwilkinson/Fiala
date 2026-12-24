@@ -120,3 +120,16 @@ export function ReserveGauge({ fraction, low }: { fraction: number; low?: boolea
     </svg>
   );
 }
+
+/** A row of buttons where one is always chosen. */
+export function Segmented<T extends string>({ label, value, options, onChange, wide }: { label: string; value: T; options: [T, string][]; onChange: (value: T) => void; wide?: boolean }) {
+  return (
+    <div className={wide ? "segmented wide-buttons" : "segmented"} role="group" aria-label={label}>
+      {options.map(([v, text]) => (
+        <button type="button" key={v} className={v === value ? "active" : ""} aria-pressed={v === value} onClick={() => onChange(v)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}

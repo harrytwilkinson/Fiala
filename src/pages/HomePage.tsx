@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ReserveGauge, Sec, VialMark } from "../components/Calibre";
 import { DoseDial } from "../components/DoseDial";
 import { Icon } from "../components/Icon";
+import { ThemeSwitch } from "../components/ThemeSwitch";
 import { backupIsDue, countRecords } from "../lib/backup";
 import { currentData, useLastBackupAt } from "../lib/backupDevice";
 import { addDays, formatDateKey, localDateKey } from "../lib/dates";
@@ -345,6 +346,10 @@ export function HomePage() {
           </dl>
         </Sec>
       )}
+
+      <Sec title="Appearance">
+        <ThemeSwitch wide />
+      </Sec>
 
       <div className="home-links">
         <a href={href("settings")}>Settings</a>

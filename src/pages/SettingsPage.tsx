@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { BackHead, Sec } from "../components/Calibre";
+import { BackHead, Sec, Segmented } from "../components/Calibre";
+import { ThemeSwitch } from "../components/ThemeSwitch";
 import { setBodyUnits, useBodyUnits } from "../lib/body";
 import { setCurrency, useCurrency } from "../lib/currency";
 import { CURRENCIES, type Currency } from "../lib/insights";
 import { replayOnboarding } from "../lib/onboarding";
 import { isNative } from "../lib/platform";
 import { href } from "../lib/router";
-import { setTheme, useTheme } from "../lib/theme";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -20,13 +20,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (value: T) => void }) {
   return (
     <Row label={label}>
-      <div className="segmented" role="group" aria-label={label}>
-        {options.map(([v, text]) => (
-          <button type="button" key={v} className={v === value ? "active" : ""} aria-pressed={v === value} onClick={() => onChange(v)}>
-            {text}
-          </button>
-        ))}
-      </div>
+      <Segmented label={label} value={value} options={options} onChange={onChange} />
     </Row>
   );
 }
@@ -47,7 +41,6 @@ function Version() {
 }
 
 export function SettingsPage() {
-  const theme = useTheme();
   const units = useBodyUnits();
   const currency = useCurrency();
   return (
@@ -55,7 +48,10 @@ export function SettingsPage() {
       <BackHead href={href("")} back="Today" title="Settings" />
 
       <Sec title="Display" panel>
-        <Choice label="Appearance" value={theme} options={[["system", "Auto"], ["light", "Light"], ["dark", "Dark"]]} onChange={setTheme} />
+        <Row label="Appearance">
+          <ThemeSwitch />
+        </Row>
+        <p className="cal-fine set-note">Auto follows your phone or computer.</p>
       </Sec>
 
       <Sec title="Units" panel>
