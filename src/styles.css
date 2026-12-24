@@ -136,6 +136,7 @@ main { padding-bottom: 6.5rem; }
 .badge-approved { background: var(--b-approved); color: var(--b-approved-text); }
 .badge-approved-elsewhere { background: var(--b-elsewhere); color: var(--b-elsewhere-text); }
 .badge-investigational { background: var(--b-trial); color: var(--b-trial-text); }
+.badge-ended { background: var(--b-research); color: var(--b-research-text); }
 .badge-research-only { background: var(--b-research); color: var(--b-research-text); }
 
 /* forms */

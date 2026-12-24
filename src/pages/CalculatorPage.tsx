@@ -16,7 +16,7 @@ import {
 } from "../lib/reconstitution";
 import { amountProblem, parseAmount } from "../lib/numbers";
 import { href } from "../lib/router";
-import { Warnings } from "../components/Warnings";
+import { TooMuch, Warnings } from "../components/Warnings";
 
 // A general-purpose unit converter: it never suggests a dose and isn't tied to
 // any particular compound. The user enters the dose they've been prescribed.
@@ -151,6 +151,7 @@ function SingleConverter() {
         </a>
       </div>
       <p className="cal-fine">Double-check the result, and confirm with your pharmacist or clinician if you're unsure.</p>
+      <TooMuch />
 
       <Sec title="Prefer a round number?">
         <p className="cal-fine">Pick how many units you'd like each dose to be, and this shows how much water puts it there.</p>
@@ -201,11 +202,12 @@ function SingleConverter() {
 
       <Sec title="Mixing tips">
         <ul className="cal-list">
+          <li>Use a new, sterile syringe and needle to mix the vial, and another for every dose.</li>
           <li>Wipe vial tops with an alcohol swab and let them dry.</li>
           <li>Run the water slowly down the inside wall of the vial rather than spraying it onto the powder.</li>
           <li>Swirl or roll gently until dissolved. Don't shake, as it can damage the peptide.</li>
           <li>Label the vial with the date and concentration, and store it as directed.</li>
-          <li>Never share needles or reuse syringes.</li>
+          <li>Never share or reuse needles or syringes.</li>
         </ul>
       </Sec>
     </>

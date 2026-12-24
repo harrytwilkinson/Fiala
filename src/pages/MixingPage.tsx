@@ -19,7 +19,7 @@ const STEPS: Step[] = [
     title: "Get everything ready",
     body: (
       <>
-        <p>You'll need the peptide vial, bacteriostatic water, alcohol swabs, a syringe for mixing and a sharps container.</p>
+        <p>You'll need the peptide vial, bacteriostatic water, alcohol swabs, a new, sterile syringe and needle for mixing, and a sharps container.</p>
         <p>Wash your hands and work on a clean, dry surface. Check the label and expiry date on both vials.</p>
       </>
     ),
@@ -84,6 +84,7 @@ const STEPS: Step[] = [
     body: (
       <>
         <p>Write the date and how much water you added on the vial. Keep it in the fridge, away from light, and don't freeze it.</p>
+        <p>Put the mixing syringe and needle in the sharps container. Use a new, sterile one for every dose, and never share or reuse them.</p>
         <p>Log it as a mixed vial in Fiala to see how much is left and when to throw it away.</p>
       </>
     ),

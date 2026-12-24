@@ -24,7 +24,11 @@ export const VIAL_GUIDE_SPECS: VialGuideSpec[] = [
   { peptideId: "retatrutide", sizesMg: [5, 10, 20] },
   { peptideId: "cagrilintide", sizesMg: [5, 10] },
   { peptideId: "aod-9604", sizesMg: [2, 5] },
-  { peptideId: "tesamorelin", sizesMg: [2, 5, 10] },
+  {
+    peptideId: "tesamorelin",
+    sizesMg: [2, 5, 10],
+    note: "Prescribed tesamorelin (Egrifta) has its own instructions for what to mix it with, how much to use and how long it keeps. They differ between versions. Follow those, not this guide.",
+  },
   { peptideId: "sermorelin", sizesMg: [2, 5] },
   { peptideId: "cjc-1295", sizesMg: [2, 5] },
   { peptideId: "ipamorelin", sizesMg: [2, 5, 10] },

@@ -7,7 +7,7 @@ import { href } from "../lib/router";
 import { Icon } from "./Icon";
 import { Stepper } from "./Instrument";
 import { DoseField, Readout } from "./Readout";
-import { Warnings } from "./Warnings";
+import { TooMuch, Warnings } from "./Warnings";
 
 const PRESETS = /* @__PURE__ */ STACKS.filter((s) => s.exampleVial); // PURE: dropped from store builds along with the converter below
 
@@ -179,14 +179,15 @@ export function BlendConverter({ initialStack }: { initialStack?: string }) {
               Log this dose
             </a>
           </div>
+          <TooMuch />
         </>
       )}
 
       <Sec title="How blends work">
         <p className="small">
-          All the peptides share the same water, so each one's concentration is its own amount ÷ the water. For GLOW (50 mg
-          GHK-Cu, 10 mg BPC-157, 10 mg TB-500) in 3 mL, BPC-157 is 3.33 mg/mL. A 0.5 mg BPC-157 dose is 0.15 mL (15 units),
-          and that same draw also contains 0.5 mg of TB-500 and 2.5 mg of GHK-Cu.
+          All the peptides share the same water, so each one's concentration is its own amount ÷ the water. As an example, not
+          your numbers: a vial holds 50 mg of peptide A, 10 mg of B and 10 mg of C, mixed with 3 mL. B is then 3.33 mg/mL, so 0.5
+          mg of B is 0.15 mL (15 units), and that same draw also contains 2.5 mg of A and 0.5 mg of C.
         </p>
       </Sec>
     </>
