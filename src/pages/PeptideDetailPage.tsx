@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sec } from "../components/Calibre";
 import { Icon } from "../components/Icon";
 import { PeptideDial, type PeptideDialProps } from "../components/PeptideDial";
@@ -7,6 +7,7 @@ import { checkedIn } from "../data/checked";
 import { CATEGORY_SHORT, PEPTIDES, STATUS_LABEL, type Peptide } from "../data/peptides";
 import { STAGE_LABEL, researchStage } from "../data/researchStage";
 import { SEQUENCES } from "../data/sequences";
+import type { Source } from "../data/sources";
 import { stacksWith } from "../data/stacks";
 import { guidesFor, vialLabel } from "../data/vialGuides";
 import { evidenceLinks } from "../lib/evidenceLinks";
@@ -73,8 +74,36 @@ export function PeptideSpecs({ peptide }: { peptide: Peptide }) {
   );
 }
 
+let sourceList: typeof import("../data/sources") | undefined;
+
+/** An entry's sources. The list is long, so the app fetches it on its own: undefined while that happens, null if it can't. */
+function useSources(peptide: Peptide): Source[] | null | undefined {
+  const [list, setList] = useState<typeof sourceList | null>(sourceList);
+  useEffect(() => {
+    if (sourceList) return;
+    let open = true;
+    import("../data/sources").then(
+      (loaded) => {
+        sourceList = loaded;
+        if (open) setList(loaded);
+      },
+      () => open && setList(null),
+    );
+    return () => {
+      open = false;
+    };
+  }, []);
+  return list && list.sourcesFor(peptide);
+}
+
+interface BodyProps {
+  peptide: Peptide;
+  sources: Source[] | null | undefined;
+  named?: boolean;
+}
+
 /** Everything written about a peptide. `named` puts its name in the headings, which is how people search the web. */
-export function PeptideBody({ peptide, named }: { peptide: Peptide; named?: boolean }) {
+export function PeptideBody({ peptide, sources, named }: BodyProps) {
   const checked = checkedIn(peptide.id);
   return (
     <>
@@ -95,6 +124,29 @@ export function PeptideBody({ peptide, named }: { peptide: Peptide; named?: bool
         <StageLadder stage={researchStage(peptide)} />
       </Sec>
 
+      <Sec title="Sources">
+        {sources ? (
+          <ul className="list component-list">
+            {sources.map((s) => (
+              <li key={s.url}>
+                <a href={s.url} target="_blank" rel="noopener noreferrer">
+                  {s.title}
+                </a>
+                <span className="muted small"> · {new URL(s.url).hostname.replace(/^www\./, "")}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="cal-fine" role="status">
+            {sources === null ? "The sources couldn't load. Check your connection, then open this page again." : "Loading the sources…"}
+          </p>
+        )}
+        <p className="cal-fine">
+          {checked && `Main facts last checked in ${checked} against outside sources, including these. `}
+          <a href={helpHref("library-checks")}>How the library is written and checked</a>
+        </p>
+      </Sec>
+
       <Sec title="Look up the evidence">
         <ul className="list component-list">
           {evidenceLinks(peptide).map((l) => (
@@ -107,11 +159,7 @@ export function PeptideBody({ peptide, named }: { peptide: Peptide; named?: bool
           ))}
         </ul>
         <p className="cal-fine">
-          Live searches of official databases. New to the terms? See the <a href={href("glossary")}>glossary</a>.
-        </p>
-        <p className="cal-fine">
-          {checked && `Main facts last checked against outside sources in ${checked}. `}
-          <a href={helpHref("library-checks")}>How the library is written and checked</a>
+          Live searches of official databases, for newer research. New to the terms? See the <a href={href("glossary")}>glossary</a>.
         </p>
       </Sec>
 
@@ -173,6 +221,7 @@ export function PeptideBody({ peptide, named }: { peptide: Peptide; named?: bool
 
 export function PeptideDetailPage({ peptide }: { peptide: Peptide }) {
   const { feed } = useNews();
+  const sources = useSources(peptide);
   const followed = useFollowing();
   const isFollowing = followed.includes(peptide.id);
   const news = filterNews(feed?.items ?? [], "all", followed, peptide.id);
@@ -214,7 +263,7 @@ export function PeptideDetailPage({ peptide }: { peptide: Peptide }) {
         )}
       </Sec>
 
-      <PeptideBody peptide={peptide} />
+      <PeptideBody peptide={peptide} sources={sources} />
 
       <Sec
         title="Latest research & news"

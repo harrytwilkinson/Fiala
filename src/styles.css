@@ -851,7 +851,7 @@ body::before { display: none; }
 .cal-count b { font: 300 1.9rem/1 var(--f-display); font-variant-numeric: tabular-nums; }
 .cal-sec { margin-top: 0.5rem; }
 .cal-sec-h { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
-.cal-sec-h h2 { font: 500 0.6rem/1.2 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0; white-space: nowrap; }
+.cal-sec-h h2 { font: 500 0.6rem/1.2 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0; }
 .cal-sec-h > i { flex: 1; height: 1px; background: var(--glass-line); }
 .cal-note { margin: 0; padding: 0.7rem 0.8rem; border-left: 2px solid var(--amber); background: var(--surface); border-radius: 0 10px 10px 0; font-size: 0.8rem; color: var(--muted); }
 .cal-fine { margin: 0; font-size: 0.75rem; color: var(--dim); line-height: 1.45; } .cal-fine.center { text-align: center; }

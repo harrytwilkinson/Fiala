@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CHECKED, checkedIn } from "../data/checked";
+import { sourcesFor } from "../data/sources";
 import { GLOSSARY } from "../data/glossary";
 import { CATEGORIES, PEPTIDES, type Peptide } from "../data/peptides";
 import { SEQUENCES } from "../data/sequences";
@@ -112,21 +113,22 @@ describe("peptide pages", () => {
 });
 
 describe("how the library is written and checked", () => {
-  it("dates only the entries that were checked, and every entry says where to read more", () => {
-    const ids = PEPTIDES.map((p) => p.id);
-    for (const id of Object.keys(CHECKED)) expect(ids).toContain(id);
+  it("every entry lists its sources, says when it was checked and where to read more", () => {
     expect(checkedIn("semaglutide")).toBe("December 2026");
     for (const p of PEPTIDES) {
       const html = site.get(`peptides/${p.id}/`)!;
       expect(html, p.id).toContain('href="../../library-checks.html"');
-      expect(html.includes("Main facts last checked against outside sources in"), p.id).toBe(p.id in CHECKED);
-      expect(html.includes('"lastReviewed":"'), p.id).toBe(p.id in CHECKED);
+      expect(html, p.id).toContain(`Main facts last checked in ${checkedIn(p.id)} against outside sources, including these.`);
+      expect(html, p.id).toContain(`"lastReviewed":"${CHECKED[p.id]}"`);
+      expect(html, p.id).not.toMatch(/Loading the sources|sources couldn't load/);
+      for (const s of sourcesFor(p)) expect(links(html), p.id).toContain(s.url);
+      expect(html, p.id).toContain('"citation":[{"@type":"CreativeWork","name":"');
     }
   });
 
-  it("gives the real counts, and says no clinician has reviewed it", () => {
+  it("gives the real count, and says no clinician has reviewed it", () => {
     const html = site.get("library-checks.html")!;
-    expect(html).toContain(`checked ${Object.keys(CHECKED).length} of its ${PEPTIDES.length}`);
+    expect(html).toContain(`all ${PEPTIDES.length} entries against outside sources`);
     expect(html).toContain("No doctor or pharmacist has reviewed it yet");
     expect(html).not.toMatch(/\{(checked|entries)\}/);
   });
