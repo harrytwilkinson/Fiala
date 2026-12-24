@@ -61,11 +61,17 @@ request and push to `main`, and can be started by hand from the **Actions** tab:
 
 ## Reminders: how they work
 
-The app plans the next 14 days of reminders from your schedules and hands them
-to the phone as individual notifications (iOS allows at most 64 pending per
-app). It re-plans whenever a schedule or dose changes and whenever the app is
-reopened, so as long as the app is opened at least every couple of weeks,
-reminders keep coming. A reminder for today is skipped once that dose is logged.
+The app plans the next 60 reminders from your schedules, up to a year ahead, and
+hands them to the phone as individual notifications (iOS allows at most 64
+pending per app). That is about two months of a daily dose without opening the
+app. It re-plans whenever a schedule or dose changes and whenever the app is
+reopened; if more doses are due after the 60th, that reminder asks for the app
+to be opened. A reminder for today is skipped once that dose is logged.
+
+From Android 14, on-the-minute reminders need **Alarms & reminders** turned on in
+the phone's settings. Without it they can arrive up to an hour late. The app only
+opens that setting from the button on the Schedules screen.
+
 Notification permission is requested the first time you save a schedule, or from
 **Turn on reminders** on the Schedules screen.
 

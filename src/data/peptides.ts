@@ -66,6 +66,7 @@ const STANDARD_STORAGE =
   "Unreconstituted (powder) vials are usually kept refrigerated or frozen and away from light. Once mixed with bacteriostatic water, keep refrigerated and do not freeze; follow the supplier's stated beyond-use date.";
 
 import { EXTRA_PEPTIDES } from "./peptidesExtra.ts";
+import { SIGHT_LOSS, SIGHT_LOSS_CLASS } from "./warnings.ts";
 
 export const PEPTIDES: Peptide[] = [
   {
@@ -82,6 +83,7 @@ export const PEPTIDES: Peptide[] = [
     regulatory: "FDA-approved as Ozempic and Rybelsus (diabetes) and Wegovy (weight management, as a weekly injection or a daily tablet). Also part of Glemway, with cagrilintide. Compounded versions are subject to changing FDA rules.",
     sideEffects: [
       "Nausea, vomiting, diarrhea, constipation (most common, usually during dose increases)",
+      "Very rare (up to 1 in 10,000 people): sudden, painless loss or blurring of sight, usually in one eye (NAION), which can be permanent. Get urgent medical help",
       "Gallbladder problems and pancreatitis (uncommon)",
       "Boxed warning: thyroid C-cell tumors in rodents; contraindicated with a personal/family history of medullary thyroid cancer or MEN2",
       "Low blood sugar when combined with insulin or sulfonylureas",
@@ -110,6 +112,7 @@ export const PEPTIDES: Peptide[] = [
     regulatory: "FDA-approved as Mounjaro (diabetes) and Zepbound (weight management, sleep apnea).",
     sideEffects: [
       "Nausea, diarrhea, vomiting, constipation, reduced appetite",
+      SIGHT_LOSS,
       "Gallbladder disease and pancreatitis (uncommon)",
       "Boxed warning for thyroid C-cell tumors (same class warning as semaglutide)",
       "May reduce effectiveness of oral contraceptives during dose changes",
@@ -135,7 +138,12 @@ export const PEPTIDES: Peptide[] = [
       "Adds glucagon-receptor activity to GIP and GLP-1 agonism. Glucagon signalling is thought to increase energy expenditure and liver fat burning, on top of the appetite and insulin effects of the other two pathways.",
     evidence: "Moderate and growing: phase 2 results showed large weight reductions; phase 3 trials are ongoing.",
     regulatory: "Not approved. Products sold online as \"research peptides\" are unregulated.",
-    sideEffects: ["Gastrointestinal effects similar to other incretin drugs", "Increased heart rate observed in trials", "Long-term safety not yet established"],
+    sideEffects: [
+      "Gastrointestinal effects similar to other incretin drugs",
+      SIGHT_LOSS_CLASS,
+      "Increased heart rate observed in trials",
+      "Long-term safety not yet established",
+    ],
     route: "Injection under the skin once a week (in trials)",
     halfLife: "About 6 days",
     avoidIf: [
@@ -489,6 +497,7 @@ export const PEPTIDES: Peptide[] = [
     regulatory: "FDA-approved as Victoza (diabetes) and Saxenda (weight management). Generic versions are available in the US.",
     sideEffects: [
       "Nausea, diarrhea, vomiting, constipation",
+      SIGHT_LOSS,
       "Gallbladder problems and pancreatitis (uncommon)",
       "Boxed warning for thyroid C-cell tumors (GLP-1 class warning)",
       "Increased heart rate",
@@ -513,7 +522,12 @@ export const PEPTIDES: Peptide[] = [
       "Mimics amylin, a hormone released with insulin after meals. Amylin signals fullness to the brain, slows stomach emptying and lowers glucagon. Its effects add to those of GLP-1, which is why it is given together with semaglutide.",
     evidence: "Strong for the combination with semaglutide: large phase 3 trials (REDEFINE program) showed substantial weight loss. Much less is known about cagrilintide on its own.",
     regulatory: "FDA-approved on 17 December 2026 as Glemway, a once-weekly injection combining it with semaglutide (developed as CagriSema). Cagrilintide on its own is not approved, and vials sold online are unregulated.",
-    sideEffects: ["Nausea, vomiting, constipation, diarrhea", "Fatigue", "Long-term safety still being established"],
+    sideEffects: [
+      "Nausea, vomiting, constipation, diarrhea",
+      "The approved injection contains semaglutide, so its warnings apply too, including rare, sudden sight loss in one eye. Get urgent medical help",
+      "Fatigue",
+      "Long-term safety still being established",
+    ],
     route: "Injection under the skin once a week, combined with semaglutide",
     halfLife: "About 1 week",
     avoidIf: [
@@ -534,7 +548,12 @@ export const PEPTIDES: Peptide[] = [
       "Combines GLP-1 activity (appetite, insulin) with glucagon-receptor activity, which is thought to raise energy expenditure and help burn liver fat. It is related to the oxyntomodulin hormone, which naturally hits both receptors.",
     evidence: "Moderate: phase 3 trials in China (GLORY, DREAMS programs).",
     regulatory: "Approved in China for weight management and type 2 diabetes. Not approved in the US or EU.",
-    sideEffects: ["Nausea, diarrhea, vomiting, reduced appetite", "Increased heart rate", "Limited data outside Chinese populations"],
+    sideEffects: [
+      "Nausea, diarrhea, vomiting, reduced appetite",
+      SIGHT_LOSS_CLASS,
+      "Increased heart rate",
+      "Limited data outside Chinese populations",
+    ],
     route: "Injection under the skin once a week",
     halfLife: "Long-acting, designed for weekly dosing",
     avoidIf: [
@@ -838,7 +857,12 @@ export const PEPTIDES: Peptide[] = [
       "Activates GLP-1 receptors, which reduce appetite and slow stomach emptying, and glucagon receptors, which increase energy use and fat breakdown in the liver. The glucagon effect is why it is being studied for liver fat as well as weight.",
     evidence: "Moderate and growing: phase 2 trials showed substantial weight loss and improvements in liver fat; larger phase 3 programmes are under way.",
     regulatory: "Not approved anywhere; in phase 3 trials (Boehringer Ingelheim with Zealand Pharma).",
-    sideEffects: ["Nausea, vomiting, diarrhoea and constipation", "Increased heart rate", "Reduced appetite"],
+    sideEffects: [
+      "Nausea, vomiting, diarrhoea and constipation",
+      SIGHT_LOSS_CLASS,
+      "Increased heart rate",
+      "Reduced appetite",
+    ],
     route: "Injection under the skin, once a week (in trials)",
     halfLife: "Long-acting, designed for weekly dosing",
     avoidIf: [
@@ -861,6 +885,7 @@ export const PEPTIDES: Peptide[] = [
     regulatory: "Approved as Trulicity in the US, UK and EU for type 2 diabetes. It is not licensed for weight loss.",
     sideEffects: [
       "Nausea, vomiting, diarrhoea (most common)",
+      SIGHT_LOSS,
       "Pancreatitis and gallbladder problems (uncommon)",
       "Boxed warning: thyroid C-cell tumours in rodents; not for people with a personal or family history of medullary thyroid cancer or MEN2",
       "Low blood sugar when combined with insulin or sulfonylureas",
@@ -889,6 +914,7 @@ export const PEPTIDES: Peptide[] = [
     regulatory: "Approved for type 2 diabetes as Byetta (twice daily) and Bydureon (weekly) in many countries. Availability of individual brands varies by country.",
     sideEffects: [
       "Nausea and vomiting (common, especially early on)",
+      SIGHT_LOSS,
       "Lumps or nodules at the injection site (extended-release form)",
       "Pancreatitis (uncommon); use with caution in kidney disease",
       "Low blood sugar when combined with insulin or sulfonylureas",

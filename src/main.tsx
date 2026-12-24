@@ -30,6 +30,9 @@ if (isNative) {
   startAnalytics();
 }
 
+// Only contacts the unlock service if a purchase is still waiting.
+if (__PLUS__) void import("./lib/plus").then((m) => m.resumePurchase());
+
 if (import.meta.env.PROD) {
   window.addEventListener("load", () => {
     // Only in production builds: a service worker in dev would cache stale modules.
@@ -42,11 +45,16 @@ if (import.meta.env.PROD) {
     whenIdle(async () => {
       await preloadScreens();
       if (!offline) return;
-      // The service worker only sees requests made after it starts, so on a first visit hand it everything
-      // already downloaded. Without this, the app wouldn't open offline until the second visit.
-      const { active } = await navigator.serviceWorker.ready;
-      const urls = performance.getEntriesByType("resource").map((r) => r.name);
-      active?.postMessage({ type: "save", urls: urls.filter((u) => u.startsWith(new URL("./assets/", location.href).href)) });
+      // The service worker only sees requests made after it starts, so hand it everything already downloaded.
+      // Without this, the app wouldn't fully open offline until the second visit.
+      const save = async () => {
+        const { active } = await navigator.serviceWorker.ready;
+        const urls = performance.getEntriesByType("resource").map((r) => r.name);
+        active?.postMessage({ type: "save", urls: urls.filter((u) => u.startsWith(new URL("./assets/", location.href).href)) });
+      };
+      // A new version of the service worker starts with an almost empty cache of its own.
+      navigator.serviceWorker.addEventListener("controllerchange", () => void save());
+      await save();
     });
   });
 }

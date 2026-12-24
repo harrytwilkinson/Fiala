@@ -192,7 +192,7 @@ export const STACKS: Stack[] = [
     regulatory: "FDA-approved on 17 December 2026 as Glemway. Approval in other countries may differ. Mixing separate vials is not the same as the approved medicine.",
     risks: [
       "Nausea, vomiting, diarrhoea and constipation (common)",
-      "The same warnings as semaglutide (see its library page)",
+      "The same warnings as semaglutide, including rare, sudden sight loss in one eye that needs urgent medical help (see its library page)",
     ],
   },
 ];

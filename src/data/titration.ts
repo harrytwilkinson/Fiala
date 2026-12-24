@@ -7,6 +7,8 @@ export interface TitrationStep {
   mg: number;
   /** Minimum weeks on this step before the label allows the next one; undefined for the last step. */
   minWeeks?: number;
+  /** Set on the dose most people stay on, when the label has a higher one. Says who the higher one is for. */
+  usualUnless?: string;
 }
 
 export interface TitrationProduct {
@@ -25,8 +27,8 @@ export const TITRATION_PRODUCTS: TitrationProduct[] = [
     brand: "Wegovy",
     peptideId: "semaglutide",
     frequency: "weekly",
-    steps: [{ mg: 0.25, minWeeks: 4 }, { mg: 0.5, minWeeks: 4 }, { mg: 1, minWeeks: 4 }, { mg: 1.7, minWeeks: 4 }, { mg: 2.4 }],
-    note: "The label raises the dose every 4 weeks to a maintenance dose, and allows delaying a step if side effects aren't tolerated. A higher 7.2 mg dose has since been approved for some adults; it isn't shown here yet, so follow your prescriber.",
+    steps: [{ mg: 0.25, minWeeks: 4 }, { mg: 0.5, minWeeks: 4 }, { mg: 1, minWeeks: 4 }, { mg: 1.7, minWeeks: 4 }, { mg: 2.4, minWeeks: 4, usualUnless: "adults who still need to lose more weight" }, { mg: 7.2 }],
+    note: "For adults losing weight, the label raises the dose every 4 weeks and recommends staying on 2.4 mg, or 1.7 mg for some. It allows delaying a step if side effects aren't tolerated. 7.2 mg is a higher dose for some adults, not a step everyone takes.",
   },
   {
     id: "ozempic",

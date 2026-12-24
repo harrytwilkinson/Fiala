@@ -66,7 +66,11 @@ function PlanCard({ plan, product }: { plan: TitrationPlan; product: TitrationPr
             <span className="muted small">
               {i === plan.stepIndex
                 ? `You're here · week ${status.weeksOnStep + 1}`
-                : step.minWeeks
+                : step.usualUnless
+                  ? "Usual long-term dose"
+                  : product.steps[i - 1]?.usualUnless
+                    ? "Only for some adults"
+                    : step.minWeeks
                   ? `At least ${step.minWeeks} week${step.minWeeks === 1 ? "" : "s"}`
                   : "Top of the label schedule"}
             </span>
@@ -77,7 +81,9 @@ function PlanCard({ plan, product }: { plan: TitrationPlan; product: TitrationPr
       <p className="small">
         {status.isLast
           ? "You're on the last step of the label schedule."
-          : status.nextAllowed
+          : product.steps[plan.stepIndex].usualUnless
+            ? `This is the usual long-term dose. The label allows ${fmtMg(product.steps[plan.stepIndex + 1].mg)} from ${formatDateKey(status.earliestNext!)}, only for ${product.steps[plan.stepIndex].usualUnless}, if your prescriber decides.`
+            : status.nextAllowed
             ? `The label allows the next step from ${formatDateKey(status.earliestNext!)}, if your prescriber decides to move you on.`
             : `The earliest the label allows the next step is ${formatDateKey(status.earliestNext!, { weekday: "short", month: "short", day: "numeric" })}.`}
       </p>

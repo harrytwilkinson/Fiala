@@ -45,8 +45,15 @@ describe("titration", () => {
     expect(titrationStatus(plan, product, "2026-10-29").nextAllowed).toBe(true);
   });
 
-  it("has no next step at maintenance", () => {
-    expect(titrationStatus({ ...plan, stepIndex: 4 }, product, "2026-12-01").isLast).toBe(true);
+  it("has no next step at the top", () => {
+    expect(titrationStatus({ ...plan, stepIndex: 5 }, product, "2026-12-01").isLast).toBe(true);
+  });
+
+  it("follows Wegovy's label: 2.4 mg is the usual long-term dose, and 7.2 mg needs 4 weeks on it", () => {
+    expect(product.steps.map((s) => s.mg)).toEqual([0.25, 0.5, 1, 1.7, 2.4, 7.2]); // new doses go at the end: plans store the step's position
+    expect(product.steps[4].usualUnless).toBeTruthy();
+    expect(titrationStatus({ ...plan, stepIndex: 4 }, product, "2026-10-28").nextAllowed).toBe(false);
+    expect(titrationStatus({ ...plan, stepIndex: 4 }, product, "2026-10-29").nextAllowed).toBe(true);
   });
 
   it("keeps history when moving", () => {
