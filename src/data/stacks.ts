@@ -65,7 +65,7 @@ export const STACKS: Stack[] = [
     evidence:
       "None for the blend: there are no published studies of GLOW itself. The evidence for each ingredient is weak, mostly from animal and cell studies, and combining them hasn't been tested for benefit or safety.",
     regulatory:
-      "Not approved anywhere; sold online as a 'research chemical'. It contains BPC-157 and TB-500, which are prohibited in sport by WADA.",
+      "Not approved anywhere; sold online as a 'research chemical'. It contains BPC-157 and TB-500, which are prohibited in sport by WADA. The US policy that lets licensed pharmacies make BPC-157 or TB-500 on prescription for now covers each on its own, not blends.",
     risks: [
       "Each ingredient's own risks apply (see their library pages)",
       "Unknown interactions between the ingredients",
@@ -99,7 +99,7 @@ export const STACKS: Stack[] = [
     evidence:
       "None for the blend: no published studies of KLOW. Each ingredient's evidence is weak and mostly from animal or cell research.",
     regulatory:
-      "Not approved anywhere; sold online as a 'research chemical'. It contains BPC-157 and TB-500, which are prohibited in sport by WADA.",
+      "Not approved anywhere; sold online as a 'research chemical'. It contains BPC-157 and TB-500, which are prohibited in sport by WADA. The US policy that lets licensed pharmacies make BPC-157 or TB-500 on prescription for now covers each on its own, not blends.",
     risks: [
       "Each ingredient's own risks apply (see their library pages)",
       "Unknown interactions between four ingredients",
@@ -130,7 +130,7 @@ export const STACKS: Stack[] = [
     whyCombined:
       "The two are thought to help healing in complementary ways: BPC-157 through blood-vessel growth and growth-factor signalling, TB-500 by helping cells move into injured tissue. They are sold pre-mixed or taken as separate vials.",
     evidence: "None for the combination, and weak for each peptide on its own (mostly animal studies).",
-    regulatory: "Not approved anywhere. Both ingredients are prohibited in sport by WADA.",
+    regulatory: "Not approved anywhere. Both ingredients are prohibited in sport by WADA. The US policy that lets licensed pharmacies make BPC-157 or TB-500 on prescription for now covers each on its own, not blends.",
     risks: [
       "Each ingredient's own risks apply (see their library pages)",
       "Theoretical concern about promoting blood-vessel growth in existing tumours",

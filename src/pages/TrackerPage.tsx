@@ -7,6 +7,7 @@ import { TrackerNav } from "../components/TrackerNav";
 import { addDays, formatDateKey, localDateKey, localDateTimeValue } from "../lib/dates";
 import { doses, lastSiteFor, siteLastUsed, toCsv, useDoseLog, type DoseEntry, type DoseUnit } from "../lib/doseLog";
 import { SiteMap } from "../components/SiteMap";
+import { TooMuch } from "../components/Warnings";
 import { saveFile } from "../lib/files";
 import { amountProblem, parseAmount } from "../lib/numbers";
 import { href } from "../lib/router";
@@ -241,6 +242,7 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
           {saved ? "Saved ✓" : "Save dose"}
         </button>
       </form>
+      <TooMuch />
 
       <div className="cal-sec-h log-h">
         <h2>History</h2>

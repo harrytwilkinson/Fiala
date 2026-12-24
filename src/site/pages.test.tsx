@@ -120,6 +120,17 @@ describe("the library and glossary pages", () => {
 });
 
 describe("vial guide pages", () => {
+  it("never put an approval badge on a powder vial, and say what to do after taking too much", () => {
+    for (const g of VIAL_GUIDES) {
+      const html = text(site.get(`vial-guides/${g.id}/`)!);
+      expect(html, g.id).not.toMatch(/badge-approved/);
+      expect(html.includes("covers the licensed medicine, not powder vials sold online"), g.id).toBe(/^approved/.test(g.peptide.status));
+      expect(html, g.id).toContain("Taken too much?");
+      expect(html, g.id).toContain("new, sterile syringe and needle for every dose");
+    }
+    expect(text(site.get("vial-guides/tesamorelin-2mg/")!)).toContain("Prescribed tesamorelin (Egrifta) has its own instructions");
+  });
+
   it("show the simulator with an empty dose: a guide never suggests one", () => {
     for (const g of VIAL_GUIDES) {
       const html = site.get(`vial-guides/${g.id}/`)!;

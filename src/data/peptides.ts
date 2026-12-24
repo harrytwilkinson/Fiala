@@ -23,7 +23,7 @@ export type Category =
   | "Cancer & imaging"
   | "Brain & nerves";
 
-export type ApprovalStatus = "approved" | "approved-elsewhere" | "investigational" | "research-only" | "supplement" | "cosmetic";
+export type ApprovalStatus = "approved" | "approved-elsewhere" | "investigational" | "ended" | "research-only" | "supplement" | "cosmetic";
 
 export interface Peptide {
   id: string;
@@ -57,6 +57,7 @@ export const STATUS_LABEL: Record<ApprovalStatus, string> = {
   approved: "FDA-approved drug",
   "approved-elsewhere": "Approved outside the US",
   investigational: "In clinical trials",
+  ended: "Trials ended",
   "research-only": "Research compound",
   supplement: "Dietary supplement",
   cosmetic: "Cosmetic ingredient",
@@ -66,7 +67,7 @@ const STANDARD_STORAGE =
   "Unreconstituted (powder) vials are usually kept refrigerated or frozen and away from light. Once mixed with bacteriostatic water, keep refrigerated and do not freeze; follow the supplier's stated beyond-use date.";
 
 import { EXTRA_PEPTIDES } from "./peptidesExtra.ts";
-import { SIGHT_LOSS, SIGHT_LOSS_CLASS } from "./warnings.ts";
+import { SIGHT_LOSS, SIGHT_LOSS_CLASS, US_COMPOUNDING_ALLOWED, US_COMPOUNDING_REFUSED } from "./warnings.ts";
 
 export const PEPTIDES: Peptide[] = [
   {
@@ -85,6 +86,7 @@ export const PEPTIDES: Peptide[] = [
       "Nausea, vomiting, diarrhea, constipation (most common, usually during dose increases)",
       "Very rare (up to 1 in 10,000 people): sudden, painless loss or blurring of sight, usually in one eye (NAION), which can be permanent. Get urgent medical help",
       "Gallbladder problems and pancreatitis (uncommon)",
+      "Tingling, burning or sore skin, more often on the highest Wegovy dose (7.2 mg)",
       "Boxed warning: thyroid C-cell tumors in rodents; contraindicated with a personal/family history of medullary thyroid cancer or MEN2",
       "Low blood sugar when combined with insulin or sulfonylureas",
     ],
@@ -109,7 +111,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Activates both GIP and GLP-1 receptors. Together these boost insulin secretion when glucose is high, reduce appetite and slow gastric emptying. In trials it produced greater average weight loss than GLP-1-only agonists.",
     evidence: "Strong: large randomized controlled trials (SURPASS, SURMOUNT programs).",
-    regulatory: "FDA-approved as Mounjaro (diabetes) and Zepbound (weight management, sleep apnea).",
+    regulatory: "FDA-approved as Mounjaro (diabetes) and Zepbound (weight management, sleep apnea). In the UK and EU, Mounjaro is licensed for both diabetes and weight management.",
     sideEffects: [
       "Nausea, diarrhea, vomiting, constipation, reduced appetite",
       SIGHT_LOSS,
@@ -136,12 +138,13 @@ export const PEPTIDES: Peptide[] = [
     commonUses: ["Obesity and weight loss (clinical trials)", "Type 2 diabetes and fatty liver disease (clinical trials)"],
     mechanism:
       "Adds glucagon-receptor activity to GIP and GLP-1 agonism. Glucagon signalling is thought to increase energy expenditure and liver fat burning, on top of the appetite and insulin effects of the other two pathways.",
-    evidence: "Moderate and growing: phase 2 results showed large weight reductions; phase 3 trials are ongoing.",
-    regulatory: "Not approved. Products sold online as \"research peptides\" are unregulated.",
+    evidence: "Strong so far: phase 3 results its maker announced in July 2026 showed average weight loss of up to 20.8% in people with type 2 diabetes and 22.6% in people with obesity and heart disease, at the highest doses. Other trials are ongoing.",
+    regulatory: "Not approved anywhere. Its maker, Lilly, has said it plans to apply to the FDA in early 2027. Products sold online as \"research peptides\" are unregulated.",
     sideEffects: [
       "Gastrointestinal effects similar to other incretin drugs",
       SIGHT_LOSS_CLASS,
       "Increased heart rate observed in trials",
+      "Unusual skin sensations such as tingling or burning (about 5 to 7 in 100 people in two phase 3 trials, and about 1 in 100 on placebo)",
       "Long-term safety not yet established",
     ],
     route: "Injection under the skin once a week (in trials)",
@@ -163,7 +166,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Based on the C-terminal end of growth hormone, the region thought to drive fat breakdown (lipolysis). It was designed to keep this effect without growth hormone's impact on blood sugar or IGF-1.",
     evidence: "Weak: human trials did not show meaningful weight loss versus placebo, and development as an obesity drug was stopped.",
-    regulatory: "Not approved as a drug in the US.",
+    regulatory: `Not approved as a drug in the US. ${US_COMPOUNDING_REFUSED} Prohibited in sport by WADA.`,
     sideEffects: ["Injection-site reactions", "Headache", "Limited long-term human safety data"],
     storage: STANDARD_STORAGE,
     route: "Injection under the skin (popular use)",
@@ -171,6 +174,7 @@ export const PEPTIDES: Peptide[] = [
     avoidIf: [
       "Pregnant or breastfeeding",
       "Under 18",
+      "Competitive athletes (prohibited by WADA)",
     ],
   },
   {
@@ -184,7 +188,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "A stabilized version of growth hormone–releasing hormone (GHRH). It signals the pituitary to release more of the body's own growth hormone in natural pulses, which raises IGF-1 and preferentially reduces visceral (deep belly) fat.",
     evidence: "Strong for its approved indication (randomized controlled trials).",
-    regulatory: "FDA-approved as Egrifta for HIV-associated lipodystrophy.",
+    regulatory: "FDA-approved as Egrifta for HIV-associated lipodystrophy. Prohibited in sport by WADA.",
     sideEffects: ["Joint pain, muscle aches, swelling", "Injection-site reactions", "Raised blood sugar", "Not for use in pregnancy"],
     route: "Injection under the skin once daily",
     halfLife: "About 30 minutes",
@@ -193,6 +197,7 @@ export const PEPTIDES: Peptide[] = [
       "Pituitary surgery, tumour or head radiation",
       "Active cancer",
       "Diabetes (it can raise blood sugar; monitoring needed)",
+      "Competitive athletes (prohibited by WADA)",
     ],
   },
   {
@@ -206,7 +211,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Consists of the first 29 amino acids of GHRH — the active portion. It prompts the pituitary to release growth hormone, which preserves the body's normal feedback loops. Its effect is short-lived.",
     evidence: "Moderate for GH deficiency in children; limited for anti-aging uses in adults.",
-    regulatory: "Was FDA-approved (Geref) but the branded product was discontinued by its manufacturer. Now mainly available through compounding pharmacies.",
+    regulatory: "Was FDA-approved (Geref) but the branded product was discontinued by its manufacturer. Now mainly available through compounding pharmacies. Prohibited in sport by WADA.",
     sideEffects: ["Injection-site pain, redness or swelling", "Flushing, headache", "Dizziness"],
     storage: STANDARD_STORAGE,
     route: "Injection under the skin, usually at night",
@@ -215,6 +220,7 @@ export const PEPTIDES: Peptide[] = [
       "Pregnant or breastfeeding",
       "Active cancer",
       "Under 18 (except under specialist care)",
+      "Competitive athletes (prohibited by WADA)",
     ],
   },
   {
@@ -228,8 +234,16 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "A modified GHRH analog. The \"DAC\" (drug affinity complex) version binds to albumin in the blood, extending its action to several days; the version without DAC (Mod GRF 1-29) is short-acting. Both stimulate pituitary growth hormone release.",
     evidence: "Limited: small early-phase human studies showed sustained rises in GH and IGF-1; clinical development was discontinued.",
-    regulatory: "Not approved. Prohibited in sport by WADA.",
-    sideEffects: ["Injection-site reactions", "Flushing, headache", "Water retention", "Theoretical risks of chronically elevated GH/IGF-1"],
+    regulatory: `Not approved. ${US_COMPOUNDING_REFUSED} Prohibited in sport by WADA.`,
+    sideEffects: [
+      "Injection-site reactions",
+      "Flushing, warmth and a brief drop in blood pressure (3 in 10 people in one study of the DAC version)",
+      "Headache",
+      "Water retention",
+      "Allergic reactions, which the FDA lists as a concern",
+      "One person in a trial died of a heart attack. The doctor treating them thought existing heart disease was the most likely cause",
+      "Theoretical risks of chronically elevated GH/IGF-1",
+    ],
     storage: STANDARD_STORAGE,
     route: "Injection under the skin",
     halfLife: "About 6–8 days with DAC; about 30 minutes without",
@@ -251,8 +265,14 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Activates the ghrelin receptor (GHS-R1a) in the pituitary, triggering a pulse of growth hormone. It is considered more selective than older secretagogues, with less effect on cortisol and prolactin.",
     evidence: "Limited: animal data and small human trials; a phase 2 trial for postoperative ileus did not meet its goals.",
-    regulatory: "Not approved. Prohibited in sport by WADA.",
-    sideEffects: ["Increased hunger", "Headache, flushing", "Injection-site reactions"],
+    regulatory: `Not approved. ${US_COMPOUNDING_REFUSED} Prohibited in sport by WADA.`,
+    sideEffects: [
+      "Increased hunger",
+      "Headache, flushing",
+      "Injection-site reactions",
+      "Higher blood sugar, low potassium and trouble sleeping (seen in a hospital trial)",
+      "Two people died in that trial, which gave it into a vein after bowel surgery. It isn't clear whether ipamorelin was the cause",
+    ],
     storage: STANDARD_STORAGE,
     route: "Injection under the skin",
     halfLife: "About 2 hours",
@@ -274,7 +294,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Derived from a protein found in gastric juice. Animal studies suggest it promotes new blood-vessel growth (angiogenesis), interacts with the nitric-oxide system and growth-factor signalling, and speeds healing of several tissue types.",
     evidence: "Weak in humans: most data come from rodent studies, largely from one research group; very few published human studies.",
-    regulatory: "Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. In July 2026 an advisory committee voted to recommend letting pharmacies compound it, against the advice of FDA staff. That vote is not binding, and no final decision had been published when this was checked in December 2026. Prohibited in sport by WADA.",
+    regulatory: `Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. ${US_COMPOUNDING_ALLOWED} Prohibited in sport by WADA.`,
     sideEffects: ["Injection-site reactions", "Unknown long-term effects", "Theoretical concern about promoting blood-vessel growth in existing tumors"],
     storage: STANDARD_STORAGE,
     route: "Injection under the skin or into muscle, or by mouth (popular use)",
@@ -296,7 +316,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Thymosin beta-4 is a natural protein that binds actin, a building block of the cell skeleton. This helps cells migrate to injured areas, and research links it to new blood-vessel formation and reduced inflammation. TB-500 products are typically a short active fragment or synthetic version.",
     evidence: "Weak in humans: mostly animal and cell studies; some small human trials of full thymosin beta-4 for wounds and eye conditions.",
-    regulatory: "Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. In July 2026 an advisory committee voted to recommend letting pharmacies compound it, against the advice of FDA staff. That vote is not binding, and no final decision had been published when this was checked in December 2026. Prohibited in sport by WADA.",
+    regulatory: `Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. ${US_COMPOUNDING_ALLOWED} Prohibited in sport by WADA.`,
     sideEffects: ["Injection-site reactions", "Fatigue, headache", "Unknown long-term effects"],
     storage: STANDARD_STORAGE,
     route: "Injection under the skin or into muscle (popular use)",
@@ -388,7 +408,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "A modified fragment of adrenocorticotropic hormone that does not stimulate the adrenal glands. Research suggests it increases brain-derived neurotrophic factor (BDNF) and influences dopamine and serotonin signalling.",
     evidence: "Limited outside Russia: most studies are Russian-language and small.",
-    regulatory: "Approved in Russia and some neighbouring countries (usually as a nasal spray). Not approved in the US or EU. In the US, the FDA took it off its list of compounding ingredients with significant safety risks in April 2026, after its nomination was withdrawn. In July 2026 an advisory committee voted to recommend letting pharmacies compound it, against the advice of FDA staff. That vote is not binding, and no final decision had been published when this was checked in December 2026.",
+    regulatory: `Approved in Russia and some neighbouring countries (usually as a nasal spray). Not approved in the US or EU. In the US, the FDA took it off its list of compounding ingredients with significant safety risks in April 2026, after its nomination was withdrawn. ${US_COMPOUNDING_ALLOWED}`,
     sideEffects: ["Nasal irritation", "Headache", "Limited safety data outside Russian studies"],
     route: "Nasal drops or spray",
     halfLife: "Minutes in the blood",
@@ -429,7 +449,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Modelled on epithalamin, an extract of the pineal gland. Laboratory studies report effects on telomerase activity and melatonin production, though how this translates to people is unclear.",
     evidence: "Weak: mostly cell, animal and small human studies from a single research group.",
-    regulatory: "Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. In July 2026 an advisory committee voted to recommend letting pharmacies compound it, against the advice of FDA staff. That vote is not binding, and no final decision had been published when this was checked in December 2026.",
+    regulatory: `Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. ${US_COMPOUNDING_ALLOWED}`,
     sideEffects: ["Injection-site reactions", "Long-term effects unknown"],
     storage: STANDARD_STORAGE,
     route: "Injection or nasal spray (popular use)",
@@ -450,7 +470,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Encoded in mitochondrial DNA. In animal studies it activates AMPK, a cellular energy sensor, improving glucose uptake and insulin sensitivity and acting somewhat like an \"exercise mimetic\".",
     evidence: "Weak in humans: promising animal data, minimal human trials.",
-    regulatory: "Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. In July 2026 an advisory committee voted to recommend letting pharmacies compound it, against the advice of FDA staff. That vote is not binding, and no final decision had been published when this was checked in December 2026. Prohibited in sport by WADA.",
+    regulatory: `Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. ${US_COMPOUNDING_ALLOWED} Prohibited in sport by WADA.`,
     sideEffects: ["Injection-site reactions", "Long-term effects unknown"],
     storage: STANDARD_STORAGE,
     route: "Injection under the skin (popular use)",
@@ -472,7 +492,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "A natural peptide produced by the thymus. It enhances T-cell maturation and function and modulates immune signalling (including toll-like receptors), helping the immune system respond to infections.",
     evidence: "Moderate: clinical trials for hepatitis and as a vaccine adjunct; mixed results in other conditions.",
-    regulatory: "Approved as Zadaxin in a number of countries outside the US. Not FDA-approved.",
+    regulatory: `Approved as Zadaxin in a number of countries outside the US. Not FDA-approved. ${US_COMPOUNDING_REFUSED}`,
     sideEffects: ["Injection-site discomfort", "Generally well tolerated in trials"],
     storage: STANDARD_STORAGE,
     route: "Injection under the skin, usually twice a week",
@@ -666,7 +686,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Kisspeptin activates GnRH neurons in the hypothalamus. These release GnRH, which tells the pituitary to release LH and FSH, the hormones that drive testosterone, estrogen and egg or sperm production.",
     evidence: "Moderate in clinical research: human studies show reliable LH rises, and longer forms have been trialled to trigger egg maturation in IVF.",
-    regulatory: "Not approved.",
+    regulatory: `Not approved. ${US_COMPOUNDING_REFUSED} Prohibited by WADA for male athletes.`,
     sideEffects: ["Generally well tolerated in short studies", "Injection-site reactions", "Continuous exposure may blunt its effect"],
     storage: STANDARD_STORAGE,
     route: "Injection or drip in research settings",
@@ -674,6 +694,7 @@ export const PEPTIDES: Peptide[] = [
     avoidIf: [
       "Pregnant or breastfeeding",
       "Hormone-sensitive cancers (such as breast or prostate)",
+      "Male competitive athletes (prohibited by WADA)",
     ],
   },
   {
@@ -709,7 +730,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Made in the hypothalamus and released by the pituitary. It makes the uterus contract and triggers milk release. In the brain it acts on circuits involved in trust, bonding and stress.",
     evidence: "Strong for obstetric uses; mixed and mostly disappointing for psychiatric and social uses in larger trials.",
-    regulatory: "FDA-approved as an IV/IM injection for obstetric use in hospitals. Nasal sprays are not approved in the US.",
+    regulatory: "FDA-approved as an IV/IM injection for obstetric use in hospitals. A boxed warning says it isn't for starting labor without a medical reason. Nasal sprays are not approved in the US.",
     sideEffects: ["Excessive uterine contractions (obstetric use)", "Water retention and low sodium at high doses", "Headache, nausea (nasal use)"],
     route: "Drip or injection in hospital; nasal spray in research and unofficial use",
     halfLife: "A few minutes",
@@ -772,7 +793,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "The last three amino acids of alpha-melanocyte-stimulating hormone. It keeps alpha-MSH's anti-inflammatory activity, reducing NF-κB signalling inside cells, but does not cause tanning. In animal models it calmed inflammation in the bowel.",
     evidence: "Weak: cell and animal studies; no meaningful human trials.",
-    regulatory: "Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. In July 2026 an advisory committee voted to recommend letting pharmacies compound it, against the advice of FDA staff. That vote is not binding, and no final decision had been published when this was checked in December 2026.",
+    regulatory: `Not approved. In April 2026 the FDA took it off its list of compounding ingredients with significant safety risks, after its nomination was withdrawn. ${US_COMPOUNDING_ALLOWED}`,
     sideEffects: ["Limited human safety data"],
     storage: STANDARD_STORAGE,
     route: "Capsules by mouth, creams, or injection (popular use)",
@@ -832,8 +853,8 @@ export const PEPTIDES: Peptide[] = [
     summary: "Experimental compound derived from angiotensin IV, studied in animals for memory.",
     commonUses: ["Memory and cognition (popular use)", "Alzheimer's disease (animal research)"],
     mechanism:
-      "Strengthens signalling by hepatocyte growth factor (HGF) through its receptor, c-Met. In animal studies this encouraged new connections between neurons and improved performance in memory tasks.",
-    evidence: "Very weak: animal studies only; no published human trials.",
+      "Thought to strengthen signalling by hepatocyte growth factor (HGF) through its receptor, c-Met. In animal studies this encouraged new connections between neurons and improved performance in memory tasks.",
+    evidence: "Very weak: animal studies only; no published human trials. A key paper on how it works was retracted in 2025, after a university investigation found falsified data.",
     regulatory: "Not approved.",
     sideEffects: ["Unknown in humans", "Theoretical cancer concern, because the HGF/c-Met pathway can drive tumor growth"],
     route: "By mouth, on the skin or injection (unofficial use)",
@@ -855,10 +876,10 @@ export const PEPTIDES: Peptide[] = [
     commonUses: ["Obesity and weight management (clinical trials)", "MASH, a form of fatty liver disease (clinical trials)"],
     mechanism:
       "Activates GLP-1 receptors, which reduce appetite and slow stomach emptying, and glucagon receptors, which increase energy use and fat breakdown in the liver. The glucagon effect is why it is being studied for liver fat as well as weight.",
-    evidence: "Moderate and growing: phase 2 trials showed substantial weight loss and improvements in liver fat; larger phase 3 programmes are under way.",
-    regulatory: "Not approved anywhere; in phase 3 trials (Boehringer Ingelheim with Zealand Pharma).",
+    evidence: "Strong so far for weight: in phase 3 trials reported in 2026, average weight loss reached 16.6% in people without diabetes and 13.1% in people with type 2 diabetes.",
+    regulatory: "Not approved anywhere. Being developed by Boehringer Ingelheim with Zealand Pharma.",
     sideEffects: [
-      "Nausea, vomiting, diarrhoea and constipation",
+      "Nausea, vomiting, diarrhoea and constipation. About 1 in 5 people stopped because of them in two phase 3 trials, against 2 to 3 in 100 on placebo",
       SIGHT_LOSS_CLASS,
       "Increased heart rate",
       "Reduced appetite",
@@ -911,16 +932,17 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "A synthetic version of exendin-4, a hormone from the Gila monster lizard that mimics human GLP-1 but resists breakdown. It increases insulin release when blood sugar is high, reduces glucagon and slows stomach emptying. Byetta is short-acting; Bydureon is an extended-release form.",
     evidence: "Strong for blood-sugar control; its cardiovascular outcomes trial (EXSCEL) showed safety but not a clear benefit.",
-    regulatory: "Approved for type 2 diabetes as Byetta (twice daily) and Bydureon (weekly) in many countries. Availability of individual brands varies by country.",
+    regulatory: "Approved for type 2 diabetes. Its maker has discontinued both brands, Byetta (twice daily) and Bydureon (weekly), and their EU licences ended on 1 January 2026. A generic version of the twice-daily pen went on sale in the US in 2025.",
     sideEffects: [
       "Nausea and vomiting (common, especially early on)",
       SIGHT_LOSS,
       "Lumps or nodules at the injection site (extended-release form)",
       "Pancreatitis (uncommon); use with caution in kidney disease",
+      "Boxed warning on the weekly form: thyroid C-cell tumors in rodents",
       "Low blood sugar when combined with insulin or sulfonylureas",
     ],
     storage: "Pens: refrigerate before first use; follow the patient leaflet.",
-    route: "Injection under the skin, twice daily (Byetta) or weekly (Bydureon)",
+    route: "Injection under the skin, twice daily (or weekly, for the discontinued Bydureon)",
     halfLife: "About 2–3 hours (short-acting form)",
     avoidIf: [
       "Severe kidney problems",
@@ -961,27 +983,32 @@ export const PEPTIDES: Peptide[] = [
     aliases: ["Imcivree"],
     category: "Metabolic & weight",
     status: "approved",
-    summary: "MC4R agonist approved for rare genetic causes of severe obesity.",
+    summary: "MC4R agonist approved for obesity caused by certain rare genetic conditions or by damage to the hypothalamus.",
     commonUses: [
       "Obesity caused by POMC, PCSK1 or LEPR deficiency (approved use)",
       "Obesity and hunger in Bardet-Biedl syndrome (approved use)",
+      "Obesity caused by damage to the hypothalamus, the brain's appetite centre (approved in the US from age 4)",
     ],
     mechanism:
-      "Activates the melanocortin-4 receptor (MC4R) in the brain, a key switch in the pathway that controls hunger and energy use. In certain genetic conditions this pathway is broken upstream, and setmelanotide restores the signal.",
+      "Activates the melanocortin-4 receptor (MC4R) in the brain, a key switch in the pathway that controls hunger and energy use. In certain genetic conditions, or after damage to the hypothalamus, this pathway is broken upstream, and setmelanotide restores the signal.",
     evidence: "Strong for the approved rare conditions (phase 3 trials); not studied as a general weight-loss drug.",
-    regulatory: "Approved as Imcivree in the US, UK and EU for specific genetic obesity disorders, confirmed by genetic testing or diagnosis.",
+    regulatory: "Approved as Imcivree in the US, UK and EU for specific genetic obesity disorders, confirmed by genetic testing or diagnosis. In March 2026 the FDA also approved it for obesity caused by damage to the hypothalamus, from age 4.",
     sideEffects: [
       "Darkening of the skin and moles",
       "Injection-site reactions, nausea",
       "Spontaneous erections",
       "Depression and suicidal thoughts (monitoring advised)",
+      "Serious allergic reactions, including anaphylaxis. Get emergency help",
+      "Sudden adrenal insufficiency, or changes in blood sodium, in people whose obesity comes from hypothalamus damage",
     ],
     route: "Injection under the skin, once daily",
     halfLife: "About 11 hours",
     avoidIf: [
       "Pregnant or breastfeeding",
       "History of depression or suicidal thoughts (needs monitoring)",
-      "Obesity without one of the approved genetic diagnoses",
+      "Obesity without one of the approved diagnoses",
+      "A past serious allergic reaction to it",
+      "Adrenal insufficiency or diabetes insipidus after hypothalamus damage (needs checks before and during treatment)",
     ],
   },
   {
@@ -1020,7 +1047,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "A small molecule that mimics ghrelin, the hunger hormone, at its receptor in the brain and pituitary gland. This triggers growth hormone release and raises IGF-1 levels for as long as it is taken.",
     evidence: "Limited: small clinical trials showed raised GH and IGF-1 and some changes in body composition, but no clear functional benefit; development as a medicine did not go ahead.",
-    regulatory: "Not approved anywhere. Sold online as a 'research chemical'. Prohibited in sport by WADA.",
+    regulatory: `Not approved anywhere. Sold online as a 'research chemical'. ${US_COMPOUNDING_REFUSED} Prohibited in sport by WADA.`,
     sideEffects: [
       "Increased hunger",
       "Water retention, swelling and joint pain",
@@ -1093,7 +1120,7 @@ export const PEPTIDES: Peptide[] = [
     commonUses: ["Dry eye and corneal healing (clinical trials, as eye drops)", "Wound and heart repair (research)"],
     mechanism:
       "A 43-amino-acid protein found in most cells. It binds actin, helping cells move to and repair injured tissue, and has been linked to blood-vessel growth and reduced inflammation.",
-    evidence: "Limited to moderate: small human trials of eye-drop and gel formulations showed some benefits; injected use is not established.",
+    evidence: "Limited: small trials of eye drops and gels showed some benefits, but the largest, in 700 people with dry eye (ARISE-3), missed its main goals. Injected use is not established.",
     regulatory: "Not approved; prescription formulations are in clinical development. Prohibited in sport by WADA.",
     sideEffects: ["Eye irritation (eye drops)", "Injection-site reactions (injected, unofficial use)", "Unknown long-term effects of injection"],
     storage: STANDARD_STORAGE,

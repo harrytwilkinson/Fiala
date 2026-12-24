@@ -6,7 +6,7 @@ import { FREQUENCIES, MIXED_SHELF_DAYS, daysParts, mixRow, vialDuration, vialLab
 import { Figures, Sec } from "./Calibre";
 import { Stepper } from "./Instrument";
 import { DoseField, Readout } from "./Readout";
-import { Warnings } from "./Warnings";
+import { TooMuch, Warnings } from "./Warnings";
 
 /**
  * The converter preset to one peptide and vial size, with its mixing table. Used by the app's vial guides and
@@ -90,6 +90,7 @@ export function VialSimulator({ peptideId, vialMg }: { peptideId: string; vialMg
           Save vial
         </a>
       </div>
+      <TooMuch />
 
       <Sec title={<>Mixing table · {vialLabel(vialMg)} vial</>}>
         <table className="blend-table">
@@ -132,11 +133,11 @@ export function MixSteps() {
     <>
       <ol className="steps">
         <li>Wash your hands. Wipe the tops of the peptide vial and the water vial with an alcohol swab and let them dry.</li>
-        <li>Draw up the amount of bacteriostatic water you've chosen with a fresh syringe.</li>
+        <li>Draw up the amount of bacteriostatic water you've chosen with a new, sterile syringe and needle.</li>
         <li>Push the needle through the rubber top and let the water run slowly down the inside wall, not straight onto the powder.</li>
         <li>Swirl or roll the vial gently until the powder dissolves. Don't shake it.</li>
         <li>Label the vial with the date and strength, and keep it in the fridge.</li>
-        <li>Use a new sterile syringe for every dose, and never share needles.</li>
+        <li>Use a new, sterile syringe and needle for every dose. Never share or reuse them.</li>
       </ol>
       <p className="cal-fine">If the liquid is cloudy or has bits in it when it shouldn't, don't use it.</p>
     </>

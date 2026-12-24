@@ -16,17 +16,15 @@ export const STAGE_LABEL: Record<ResearchStage, string> = {
 
 /** Stages for entries that aren't approved anywhere. Approved entries are stage 5. */
 const STAGES: Record<string, ResearchStage> = {
-  // In clinical trials
+  // In clinical trials, or whose trials have ended
   retatrutide: 4,
   survodutide: 4,
   "thymosin-beta-4": 3,
   "ara-290": 3,
   amycretin: 3,
-  efpeglenatide: 4,
   pemvidutide: 3,
   petrelintide: 3,
   apraglutide: 4,
-  glepaglutide: 4,
   larazotide: 4,
   "pn-943": 3,
   selepressin: 4,

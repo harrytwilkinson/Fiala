@@ -13,6 +13,7 @@ export const STATUS_SHORT: Record<Peptide["status"], string> = {
   approved: "Approved",
   "approved-elsewhere": "Approved abroad",
   investigational: "In trials",
+  ended: "Trials ended",
   "research-only": "Research",
   supplement: "Supplement",
   cosmetic: "Cosmetic",

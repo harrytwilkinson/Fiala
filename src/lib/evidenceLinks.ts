@@ -37,11 +37,12 @@ export function evidenceLinks(p: Pick<Peptide, "id" | "name" | "status">): Evide
     { label: "Clinical trials on PubMed", url: `https://pubmed.ncbi.nlm.nih.gov/?term=${q}&filter=pubt.clinicaltrial`, note: "Published studies in people" },
     { label: "ClinicalTrials.gov", url: `https://clinicaltrials.gov/search?intr=${q}`, note: "Registered trials, past and ongoing" },
   ];
+  // Only medicines approved in the US have a US label.
+  if (p.status === "approved") {
+    links.push({ label: "Prescribing information (DailyMed, US)", url: `https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=all&query=${q}`, note: "Official US label" });
+  }
   if (p.status === "approved" || p.status === "approved-elsewhere") {
-    links.push(
-      { label: "Prescribing information (DailyMed, US)", url: `https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=all&query=${q}`, note: "Official US label" },
-      { label: "Patient leaflets (emc, UK)", url: `https://www.medicines.org.uk/emc/search?q=${q}`, note: "Official UK product information" },
-    );
+    links.push({ label: "Patient leaflets (emc, UK)", url: `https://www.medicines.org.uk/emc/search?q=${q}`, note: "Official UK product information, if it's sold there" });
   }
   return links;
 }
