@@ -9,7 +9,7 @@ import {
   calculate,
   doseForUnits,
   fmt,
-  toMg,
+  readTyped,
   validate,
   waterForTargetUnits,
   type MassUnit,
@@ -69,12 +69,7 @@ function SingleConverter() {
   const [targetUnits, setTargetUnits] = useState("10");
 
   const syringe = SYRINGES.find((s) => s.id === syringeId) ?? SYRINGES[2];
-  const input = {
-    vialMg: parseAmount(vialMg),
-    waterMl: parseAmount(waterMl),
-    doseMg: toMg(parseAmount(dose), doseUnit),
-    syringe,
-  };
+  const input = readTyped({ vialMg, waterMl, dose }, doseUnit, syringe);
   const errors = validate(input);
   const result = errors.length ? null : calculate(input);
   // An empty box isn't a mistake yet, so only what's been typed is questioned.

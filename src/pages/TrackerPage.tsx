@@ -123,7 +123,7 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
   const tape = useMemo(() => <LogTape entries={entries} today={today} />, [entries, today]);
   const weekStart = addDays(today, -6);
   const weekCount = entries.filter((e) => localDateKey(new Date(e.takenAt)) >= weekStart).length;
-  const streak = doseStreak(allSchedules, entries, today);
+  const streak = doseStreak(allSchedules, entries);
   const sinceLast = entries[0] ? (Date.now() - new Date(entries[0].takenAt).getTime()) / 3_600_000 : undefined;
   const lastAgo = sinceLast === undefined ? "nothing logged yet" : sinceLast < 1 ? "last dose under 1 h ago" : sinceLast < 48 ? `last dose ${Math.round(sinceLast)} h ago` : `last dose ${Math.round(sinceLast / 24)} d ago`;
 
@@ -248,7 +248,7 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
         <h2>History</h2>
         <i aria-hidden />
         {entries.length > 0 && (
-          <button type="button" className="pusher" onClick={() => saveFile(`fiala-dose-log-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(entries), "text/csv", { title: "Fiala dose log" })}>
+          <button type="button" className="pusher" onClick={() => exportCsv(entries, allVials)}>
             Export CSV
           </button>
         )}
@@ -260,6 +260,12 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
       {entries.length === 0 ? <p className="cal-empty">No doses logged yet.</p> : <History entries={entries} vials={allVials} />}
     </div>
   );
+}
+
+function exportCsv(entries: DoseEntry[], all: Vial[]) {
+  const byId = new Map(all.map((v) => [v.id, vialLabel(v)]));
+  const csv = toCsv(entries, (e) => (e.vialId ? byId.get(e.vialId) : undefined));
+  void saveFile(`fiala-dose-log-${localDateKey()}.csv`, csv, "text/csv", { title: "Fiala dose log" }).catch(() => alert("The file couldn't be saved. Check your device has space, then try again."));
 }
 
 const vialLabel = (v: Vial) => `${v.vialMg} mg vial mixed ${formatDateKey(v.mixedOn)}`;

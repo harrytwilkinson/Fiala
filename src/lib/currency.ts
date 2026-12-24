@@ -25,6 +25,8 @@ export function useCurrency(): Currency {
   );
 }
 
+export const currentCurrency = () => currency;
+
 export function setCurrency(next: Currency) {
   currency = next;
   try {

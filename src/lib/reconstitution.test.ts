@@ -1,9 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { calculate, calculateBlend, doseForUnits, marksNote, roundToTick, SYRINGES, toMg, tooBigNote, unitsText, validate, validateBlend, waterForTargetUnits } from "./reconstitution";
+import { calculate, calculateBlend, doseForUnits, marksNote, readTyped, roundToTick, SYRINGES, toMg, tooBigNote, unitsText, validate, validateBlend, waterForTargetUnits } from "./reconstitution";
 
 const [syr30, syr50, syr100] = SYRINGES;
 
+describe("the converter's boxes", () => {
+  it("read a dose in the unit chosen: 250 mcg from 10 mg in 2 mL is 5 units", () => {
+    const boxes = { vialMg: "10", waterMl: "2", dose: "250" };
+    expect(calculate(readTyped(boxes, "mcg", syr100)).doseUnits).toBeCloseTo(5);
+    expect(calculate(readTyped({ ...boxes, dose: "0.25" }, "mg", syr100)).doseUnits).toBeCloseTo(5);
+    expect(calculate(readTyped({ ...boxes, waterMl: "2,5" }, "mcg", syr100)).doseUnits).toBeCloseTo(6.25);
+  });
+
+  it("are never guessed at when empty or unreadable", () => {
+    expect(validate(readTyped({ vialMg: "", waterMl: "2", dose: "x" }, "mcg", syr100)).map((e) => e.field)).toEqual(["vialMg", "doseMg"]);
+  });
+});
+
 describe("calculate", () => {
+  it("knows how each syringe is marked", () => {
+    // 0.3 mL: every half unit. 0.5 mL: every unit. 1 mL: every 2 units.
+    const marked = (units: number) => SYRINGES.map((s) => calculate({ vialMg: 1, waterMl: 1, doseMg: units / 100, syringe: s }).between === null);
+    expect(marked(7.5)).toEqual([true, false, false]);
+    expect(marked(7)).toEqual([true, true, false]);
+    expect(marked(8)).toEqual([true, true, true]);
+  });
+
+  it("doesn't round up the doses in a vial, and questions far too much water", () => {
+    expect(calculate({ vialMg: 5, waterMl: 2, doseMg: 2, syringe: syr100 }).dosesPerVial).toBeCloseTo(2.5);
+    expect(calculate({ vialMg: 100, waterMl: 10, doseMg: 1, syringe: syr100 }).warnings).toEqual([]);
+    expect(calculate({ vialMg: 100, waterMl: 11, doseMg: 1, syringe: syr100 }).warnings[0]).toMatch(/unusually large/);
+  });
+
   it("handles the classic 5 mg vial + 2 mL water, 250 mcg dose", () => {
     const r = calculate({ vialMg: 5, waterMl: 2, doseMg: 0.25, syringe: syr100 });
     expect(r.concentrationMgPerMl).toBeCloseTo(2.5);

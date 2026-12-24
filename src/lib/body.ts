@@ -60,6 +60,8 @@ export function useBodyUnits(): BodyUnits {
   );
 }
 
+export const currentBodyUnits = () => units;
+
 export function setBodyUnits(next: Partial<BodyUnits>) {
   units = { ...units, ...next };
   try {

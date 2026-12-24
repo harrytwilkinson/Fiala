@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BackupError, backupFileName, backupIsDue, buildBackup, mergeData, parseBackup, type BackupData } from "./backup";
+import { BACKUP_VERSION, BackupError, backupFileName, backupIsDue, buildBackup, mergeData, parseBackup, type BackupData } from "./backup";
 
 const data: BackupData = {
   doses: [{ id: "d1", peptideId: "bpc-157", peptideName: "BPC-157", amount: 250, unit: "mcg", takenAt: "2026-10-05T08:00:00.000Z", vialId: "v1", site: "Abdomen – left" }],
@@ -33,6 +33,22 @@ describe("parseBackup validation", () => {
     expect(() => parseBackup("not json")).toThrow(BackupError);
     expect(() => parseBackup(JSON.stringify({ hello: "world" }))).toThrow(/isn't a Fiala backup/);
     expect(() => parseBackup(JSON.stringify([1, 2]))).toThrow(BackupError);
+  });
+
+  it("skips dates and repeats that would never come round", () => {
+    const file = JSON.parse(JSON.stringify(buildBackup(data)));
+    const vial = data.vials[0];
+    const every = (everyDays: unknown) => ({ ...data.schedules[1], id: `e${everyDays}`, frequency: { kind: "interval", everyDays } });
+    file.data.vials = [vial, { ...vial, id: "x", mixedOn: "2026-10-01T08:00" }, { ...vial, id: "y", mixedOn: "1 October" }];
+    file.data.schedules = [every(3), every(0), every(1.5), every("2")];
+    const parsed = parseBackup(JSON.stringify(file));
+    expect(parsed.data.vials).toEqual([vial]);
+    expect(parsed.data.schedules).toEqual([every(3)]);
+    expect(parsed.skipped).toBe(5);
+  });
+
+  it("rejects backups from the very next version", () => {
+    expect(() => parseBackup(JSON.stringify({ ...buildBackup(data), version: BACKUP_VERSION + 1 }))).toThrow(/newer version/);
   });
 
   it("rejects backups from a newer app version", () => {

@@ -64,6 +64,11 @@ export class ScreenBoundary extends Component<{ children: ReactNode }, { failed:
         <button type="button" className="button" onClick={() => window.location.reload()}>
           Try again
         </button>
+        {navigator.onLine && (
+          <a className="button secondary" href="#/backup">
+            Save a backup
+          </a>
+        )}
       </section>
     );
   }

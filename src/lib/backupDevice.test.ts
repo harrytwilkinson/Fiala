@@ -66,6 +66,21 @@ describe("backup and restore on a device", () => {
     expect(ids(currentData())).toEqual(ids(sample("3")));
   });
 
+  it("only counts as backed up once the file is really saved", async () => {
+    const saved = vi.fn<() => Promise<string>>();
+    vi.doMock("./files", () => ({ saveFile: saved, canShareFiles: () => true }));
+    const { exportBackup } = await import("./backupDevice");
+    saved.mockResolvedValueOnce("cancelled");
+    expect(await exportBackup(true, {})).toBe("cancelled");
+    saved.mockRejectedValueOnce(new Error("no room"));
+    await expect(exportBackup(true, {})).rejects.toThrow("no room");
+    expect(data.has("fiala:last-backup")).toBe(false);
+    saved.mockResolvedValueOnce("shared");
+    await exportBackup(true, {});
+    expect(data.has("fiala:last-backup")).toBe(true);
+    vi.doUnmock("./files");
+  });
+
   it("puts everything back as it was when the device has no room", async () => {
     const { currentData, restoreBackup } = await import("./backupDevice");
     const { hasUnsaved } = await import("./store");
@@ -78,5 +93,38 @@ describe("backup and restore on a device", () => {
     expect(currentData()).toEqual(sample("1"));
     expect(data).toEqual(stored);
     expect(hasUnsaved()).toBe(false);
+  });
+
+  it("carries units, currency, theme and followed peptides to a new device", async () => {
+    vi.stubGlobal("document", { styleSheets: [], documentElement: { style: { removeProperty() {} } }, querySelectorAll: () => [] });
+    const old = await import("./settings");
+    old.applySettings({ weight: "st", length: "in", currency: "USD", theme: "dark", following: ["bpc-157"] }, true);
+    const { buildBackup, parseBackup } = await import("./backup");
+    const file = parseBackup(JSON.stringify(buildBackup(sample("1"), new Date(), old.currentSettings())));
+
+    device({ "fiala:following:v1": '["semaglutide"]' });
+    const { applySettings, currentSettings } = await import("./settings");
+    // Added to a device already in use: only what's followed is added.
+    applySettings(file.settings, false);
+    expect(currentSettings()).toEqual({ weight: "kg", length: "cm", currency: "GBP", theme: "system", following: ["semaglutide", "bpc-157"] });
+    applySettings(file.settings, true);
+    expect(currentSettings()).toEqual(old.currentSettings());
+    // The names they're saved under: renaming one would reset it for everyone.
+    expect([data.get("fiala:currency:v1"), data.get("fiala:theme:v1"), data.get("fiala:body-units:v1"), data.get("fiala:following:v1")]).toEqual([
+      "USD",
+      "dark",
+      '{"weight":"st","length":"in"}',
+      '["bpc-157"]',
+    ]);
+  });
+
+  it("ignores settings it doesn't know, and copes with older backups that have none", async () => {
+    const { buildBackup, parseBackup } = await import("./backup");
+    const { applySettings, currentSettings } = await import("./settings");
+    const before = currentSettings();
+    const odd = { weight: "ton", length: 3, currency: "XYZ", theme: "pink", following: "all" } as never;
+    applySettings(parseBackup(JSON.stringify(buildBackup(sample("1"), new Date(), odd))).settings, true);
+    applySettings(parseBackup(JSON.stringify(buildBackup(sample("1")))).settings, true);
+    expect(currentSettings()).toEqual(before);
   });
 });

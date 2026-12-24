@@ -1,5 +1,5 @@
 import { addDays, daysBetween, localDateKey, parseDateKey } from "./dates";
-import type { DoseEntry, DoseUnit } from "./doseLog";
+import { wallClock, type DoseEntry, type DoseUnit } from "./doseLog";
 import { isSchedule } from "./backup";
 import { createCollection } from "./store";
 
@@ -44,21 +44,24 @@ export const schedules = createCollection<Schedule>(
 
 export const useSchedules = () => schedules.use();
 
-export function isDueOn(schedule: Schedule, dateKey: string): boolean {
+/** Whether the schedule had started, hadn't ended and wasn't paused on this day, due or not. */
+export function isRunning(schedule: Schedule, dateKey: string): boolean {
   const pauses = schedule.pauses ?? [];
   // Paused before pauses were recorded: which days it ran isn't known, so none count.
   if (!schedule.active && !pauses.some((p) => !p.to)) return false;
   if (pauses.some((p) => dateKey >= p.from && (!p.to || dateKey <= p.to))) return false;
-  const sinceStart = daysBetween(schedule.startDate, dateKey);
-  if (sinceStart < 0) return false;
-  if (schedule.endDate && daysBetween(dateKey, schedule.endDate) < 0) return false;
+  if (daysBetween(schedule.startDate, dateKey) < 0) return false;
+  return !schedule.endDate || daysBetween(dateKey, schedule.endDate) >= 0;
+}
 
+export function isDueOn(schedule: Schedule, dateKey: string): boolean {
+  if (!isRunning(schedule, dateKey)) return false;
   const { frequency } = schedule;
   if (frequency.kind === "weekly") {
     const [y, m, d] = dateKey.split("-").map(Number);
     return frequency.days.includes(new Date(y, m - 1, d).getDay());
   }
-  return frequency.everyDays > 0 && sinceStart % frequency.everyDays === 0;
+  return frequency.everyDays > 0 && daysBetween(schedule.startDate, dateKey) % frequency.everyDays === 0;
 }
 
 /** Pause from today, or from tomorrow if today's dose is already logged. */
@@ -89,14 +92,6 @@ const EARLY_MINUTES = 2 * 60;
 const DAY_MINUTES = 24 * 60;
 
 const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-
-/** The day and time of day on the clock where the dose was taken. */
-function wallClock(e: DoseEntry): { day: string; minutes: number } {
-  const at = new Date(e.takenAt);
-  const local = new Date(at.getTime() - (e.tzOffset ?? at.getTimezoneOffset()) * 60_000);
-  if (Number.isNaN(local.getTime())) return { day: "", minutes: 0 };
-  return { day: local.toISOString().slice(0, 10), minutes: local.getUTCHours() * 60 + local.getUTCMinutes() };
-}
 
 /** Each scheduled dose (schedule and day) with the logged dose that covers it. */
 function coverage(entries: DoseEntry[], all: Schedule[]): Map<string, DoseEntry> {
@@ -169,6 +164,15 @@ export function lateFromYesterday(all: Schedule[], entries: DoseEntry[], now = n
   return all
     .filter((s) => isDueOn(s, yesterday) && stillYesterdays(s, now) && !takenOn(s, entries, yesterday, all))
     .sort((a, b) => a.time.localeCompare(b.time));
+}
+
+/** The next day this schedule is due, from today, skipping any dose already logged. */
+export function nextDue(s: Schedule, entries: DoseEntry[], today: string, all: Schedule[]): string | undefined {
+  for (let i = 0; i <= 366; i++) {
+    const day = addDays(today, i);
+    if (isDueOn(s, day) && !(i <= 1 && takenOn(s, entries, day, all))) return day;
+  }
+  return undefined;
 }
 
 export function describeFrequency(f: Frequency): string {

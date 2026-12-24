@@ -8,6 +8,7 @@ import { href } from "../lib/router";
 import { useMeasurements } from "../lib/body";
 import { isNative } from "../lib/platform";
 import { useSchedules } from "../lib/schedules";
+import { applySettings, currentSettings } from "../lib/settings";
 import { useSymptoms } from "../lib/symptoms";
 import { useVials } from "../lib/vials";
 import { useCycles } from "../lib/cycles";
@@ -55,7 +56,7 @@ export function BackupPage() {
   const doExport = async () => {
     setBusy(true);
     setExportMsg("");
-    const result = await exportBackup(shareable).catch(() => "failed" as const);
+    const result = await exportBackup(shareable, currentSettings()).catch(() => "failed" as const);
     setBusy(false);
     if (result === "failed") setExportMsg("The backup couldn't be saved. Check your device has space, then try again.");
     if (result === "shared") setExportMsg("Backup saved. Keep it somewhere safe.");
@@ -85,6 +86,7 @@ export function BackupPage() {
     if (mode === "replace" && total > 0 && !confirm(`Replace everything on this device (${summary(all)}) with this backup? This can't be undone.`)) return;
     const added = restoreBackup(pending.data, mode);
     if (added === null) return setRestoreMsg({ tone: "error", text: "This device had no room for that backup, so nothing was changed. Free up some space, then try again." });
+    applySettings(pending.settings, mode === "replace" || total === 0);
     setPending(null);
     setRestoreMsg({
       tone: "ok",
@@ -108,8 +110,8 @@ export function BackupPage() {
         <h2>Back up</h2>
         <p className="muted small">
           {shareable
-            ? "Saves one file with all your doses, vials, schedules, measurements and side-effect notes. Choose Save to Files, iCloud Drive or Google Drive, or email it to yourself."
-            : "Downloads one file with all your doses, vials, schedules, measurements and side-effect notes. Move it somewhere safe, like cloud storage or an email to yourself."}
+            ? "Saves one file with everything you've logged and planned, and your settings. Choose Save to Files, iCloud Drive or Google Drive, or email it to yourself."
+            : "Downloads one file with everything you've logged and planned, and your settings. Move it somewhere safe, like cloud storage or an email to yourself."}
         </p>
         <button type="button" className="button" onClick={doExport} disabled={busy || total === 0}>
           {busy ? "Preparing…" : shareable ? "Save backup…" : "Download backup"}
@@ -144,7 +146,7 @@ export function BackupPage() {
             <button type="button" className="button" onClick={() => apply("merge")}>
               Add to what's on this device
             </button>
-            <small className="hint">Keeps everything you have now and adds anything from the backup that's missing.</small>
+            <small className="hint">Keeps every record you have now and adds any from the backup that are missing.</small>
             <button type="button" className="button danger" onClick={() => apply("replace")}>
               Replace everything with this backup
             </button>

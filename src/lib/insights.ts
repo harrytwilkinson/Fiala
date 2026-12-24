@@ -3,7 +3,7 @@
 
 import { addDays, localDateKey } from "./dates";
 import type { DoseEntry } from "./doseLog";
-import { isDueOn, takenOn, type Schedule } from "./schedules";
+import { isDueOn, lateFromYesterday, takenOn, type Schedule } from "./schedules";
 import { LOOK_BACK_DAYS } from "./streak";
 import type { SymptomEntry } from "./symptoms";
 import { doseMg, type Vial } from "./vials";
@@ -22,19 +22,23 @@ export interface Adherence {
 }
 
 /** How often a schedule was kept to. `all` is every schedule, so a dose shared by two of them counts for only one. */
-export function adherence(s: Schedule, entries: DoseEntry[], from: string, to: string, all: Schedule[], today = localDateKey()): Adherence {
+export function adherence(s: Schedule, entries: DoseEntry[], from: string, to: string, all: Schedule[], now = new Date()): Adherence {
+  const today = localDateKey(now);
+  // Just after midnight, last night's dose can still be logged for last night.
+  const lastNight = lateFromYesterday(all, entries, now).some((x) => x.id === s.id) ? addDays(today, -1) : undefined;
+  const missedDay = (day: string) => day < today && day !== lastNight;
   const takenDay = (day: string) => !!takenOn(s, entries, day, all);
   const days: string[] = [];
   for (let d = from; d <= to; d = addDays(d, 1)) if (isDueOn(s, d)) days.push(d);
   // Today only counts once it's been logged, so a dose later today isn't a "miss".
-  const counted = days.filter((d) => d < today || takenDay(d));
+  const counted = days.filter((d) => missedDay(d) || takenDay(d));
   const taken = counted.filter((d) => takenDay(d));
-  // The streak goes back past `from`, so it agrees with Today's.
+  // The streak goes back past `from`, so a long one isn't cut short by the period.
   let streak = 0;
   for (let d = to, i = 0; i < LOOK_BACK_DAYS && d >= s.startDate; d = addDays(d, -1), i++) {
     if (!isDueOn(s, d)) continue;
     if (takenDay(d)) streak++;
-    else if (d < today) break;
+    else if (missedDay(d)) break;
   }
   return {
     due: counted.length,

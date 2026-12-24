@@ -28,6 +28,13 @@ describe("unlock codes", () => {
   });
 });
 
+describe("codes already sold", () => {
+  it("keep working: the key made from a secret never changes", () => {
+    // If this fails, every buyer's code has stopped working. Don't update the value: undo the change.
+    expect(PUBLIC).toBe("d38583927a41da5186e58ba09b356c4b9b4158c8a7c420eeff54eef6435a6928");
+  });
+});
+
 describe("unlock service (worker)", () => {
   const env: Env = { STRIPE_SECRET_KEY: "rk_test_x", PLUS_SIGNING_SECRET: SECRET, STRIPE_PRODUCT_ID: "prod_plus" };
   const session = (over: object = {}) => ({
@@ -65,6 +72,8 @@ describe("unlock service (worker)", () => {
   it("refuses unpaid, unknown, other-product and malformed sessions", async () => {
     const statusOf = async (id: string, f: typeof fetch) => (await claim(id, f)).status;
     expect(await statusOf("cs_test_a1b2c3d4e5f6g7h8i9", stripe(200, session({ payment_status: "unpaid", status: "open" })))).toBe(402);
+    // Finished at the checkout, but the money hasn't arrived.
+    expect(await statusOf("cs_test_a1b2c3d4e5f6g7h8i9", stripe(200, session({ payment_status: "unpaid" })))).toBe(402);
     expect(await statusOf("cs_test_a1b2c3d4e5f6g7h8i9", stripe(404, { error: {} }))).toBe(404);
     expect(await statusOf("cs_test_a1b2c3d4e5f6g7h8i9", stripe(200, session({ line_items: { data: [{ price: { product: "prod_other" } }] } })))).toBe(403);
     expect(await statusOf("cs_test_a1b2c3d4e5f6g7h8i9", stripe(500, {}))).toBe(502);
@@ -117,6 +126,28 @@ describe("app unlock", () => {
 
     reloaded.removePlus();
     expect(reloaded.hasPlus()).toBe(false);
+  });
+
+  it("shows a paid feature to buyers and people on a trial, and to nobody else", async () => {
+    const shown = async () => {
+      vi.stubEnv("VITE_PLUS_PUBLIC_KEY", PUBLIC);
+      vi.resetModules();
+      const [{ createElement }, { renderToStaticMarkup }, { PlusGate }] = await Promise.all([import("react"), import("react-dom/server"), import("../components/PlusGate")]);
+      return renderToStaticMarkup(createElement(PlusGate, { feature: "Insights", children: "the insights" }));
+    };
+    expect(await shown()).not.toContain("the insights");
+    // Text put in storage by hand isn't a purchase.
+    localStorage.setItem("fiala:plus:v2", JSON.stringify({ code: "FIALA1.bought.honest", unlockedAt: "2026-10-01T00:00:00.000Z" }));
+    expect(await shown()).not.toContain("the insights");
+
+    localStorage.setItem("fiala:plus:v2", JSON.stringify({ code: signClaim({ ref: "r", iat: 1 }, SECRET), unlockedAt: "2026-10-01T00:00:00.000Z" }));
+    expect(await shown()).toBe("the insights");
+
+    localStorage.removeItem("fiala:plus:v2");
+    localStorage.setItem("fiala:plus-trial:v1", new Date().toISOString());
+    const trial = await shown();
+    expect(trial).toContain("the insights");
+    expect(trial).toContain("Free trial");
   });
 
   it("explains failures and rejects bad codes", async () => {
@@ -298,6 +329,13 @@ describe("prices", () => {
   it("switch the day after the last day of an offer", () => {
     expect(currentOffer("2027-02-28", offers)).toEqual({ offer: offers[0], next: offers[1] });
     expect(currentOffer("2027-03-01", offers)).toEqual({ offer: offers[1], next: undefined });
+  });
+
+  it("shown are the ones the two checkout pages charge", () => {
+    expect(PLUS_OFFERS.map((o) => [o.price, o.paymentLinkId])).toEqual([
+      ["£19.99", "plink_1UpoOjBgMDUpX9F0v8kQZvfL"],
+      ["£29.99", "plink_1UpoOmBgMDUpX9F0aYOwclsY"],
+    ]);
   });
 
   it("on sale are in date order, end with one that lasts, and can all be unlocked", () => {

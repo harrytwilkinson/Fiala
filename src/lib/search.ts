@@ -8,11 +8,18 @@ export interface Searchable {
   category?: string;
 }
 
+/** British and American spellings of the words people look up, so either finds the other. */
 const fold = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "");
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ageing/g, "aging")
+    .replace(/(tum|lab)our/g, "$1or")
+    .replace(/analogue/g, "analog")
+    .replace(/oe(strogen|dema|sophag)/g, "e$1")
+    .replace(/rrhoea/g, "rrhea")
+    .replace(/aemi/g, "emi");
 /** Letters and digits only, so hyphens and spaces don't matter. */
 const squash = (s: string) => fold(s).replace(/[^\p{L}\p{N}]+/gu, "");
 const words = (s: string) => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);

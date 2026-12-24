@@ -4,6 +4,8 @@
 // U-100 means 100 units per 1 mL, so 1 unit = 0.01 mL regardless of the
 // syringe's total capacity.
 
+import { parseAmount } from "./numbers";
+
 export const UNITS_PER_ML = 100;
 
 export type MassUnit = "mcg" | "mg";
@@ -34,6 +36,11 @@ export interface ReconstitutionInput {
   /** Desired dose, in mg. */
   doseMg: number;
   syringe: Syringe;
+}
+
+/** What was typed in the converter's boxes, as numbers. One that can't be read is NaN, which validate() reports. */
+export function readTyped(typed: { vialMg: string; waterMl: string; dose: string }, doseUnit: MassUnit, syringe: Syringe): ReconstitutionInput {
+  return { vialMg: parseAmount(typed.vialMg), waterMl: parseAmount(typed.waterMl), doseMg: toMg(parseAmount(typed.dose), doseUnit), syringe };
 }
 
 export interface Between {

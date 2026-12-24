@@ -47,7 +47,7 @@ function Insights() {
         ) : (
           <ul className="list">
             {schedules.map((s) => {
-              const a = adherence(s, entries, from > s.startDate ? from : s.startDate, today, allSchedules, today);
+              const a = adherence(s, entries, from > s.startDate ? from : s.startDate, today, allSchedules);
               const pct = a.rate === null ? null : Math.round(a.rate * 100);
               return (
                 <li key={s.id} className="adherence">
@@ -61,7 +61,7 @@ function Insights() {
                     <div className="meter-fill" style={{ width: `${pct ?? 0}%` }} />
                   </div>
                   <div className="muted small">
-                    {describeFrequency(s.frequency)} · {a.taken} of {a.due} logged · streak {a.streak}
+                    {describeFrequency(s.frequency)} · {a.taken} of {a.due} logged · {a.streak} in a row
                     {a.missed.length > 0 && <> · missed {a.missed.slice(0, 4).map((d) => formatDateKey(d)).join(", ")}{a.missed.length > 4 ? "…" : ""}</>}
                   </div>
                 </li>

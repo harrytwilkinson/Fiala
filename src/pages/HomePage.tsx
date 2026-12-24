@@ -2,19 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { ReserveGauge, Sec, VialMark } from "../components/Calibre";
 import { DoseDial } from "../components/DoseDial";
 import { Icon } from "../components/Icon";
-import { backupIsDue } from "../lib/backup";
-import { useLastBackupAt } from "../lib/backupDevice";
+import { backupIsDue, countRecords } from "../lib/backup";
+import { currentData, useLastBackupAt } from "../lib/backupDevice";
 import { addDays, formatDateKey, localDateKey } from "../lib/dates";
 import { doses, useDoseLog } from "../lib/doseLog";
 import { focusOn } from "../lib/focus";
 import { isNative } from "../lib/platform";
 import { SUPPORT_URL } from "../lib/site";
 import { href, navigate } from "../lib/router";
-import { dueDay, formatTime, isDueOn, lateFromYesterday, takenOn, useSchedules, type Schedule } from "../lib/schedules";
+import { dueDay, formatTime, isDueOn, lateFromYesterday, nextDue, takenOn, useSchedules, type Schedule } from "../lib/schedules";
 import { hasUnsaved, hideUnreadable, unreadableCopy, useUnreadable } from "../lib/store";
 import { saveFile } from "../lib/files";
 import { doseStreak, weekProgress } from "../lib/streak";
-import { defaultVialFor, runsOutOn, useVials, vialStatus, vials } from "../lib/vials";
+import { defaultVialFor, runOutDates, useVials, vialStatus, vials } from "../lib/vials";
 import { vialAlert } from "./VialsPage";
 import { tapFeedback } from "../lib/haptics";
 
@@ -57,21 +57,29 @@ export function HomePage() {
 
   const dueToday = allSchedules.filter((s) => isDueOn(s, today)).sort((a, b) => a.time.localeCompare(b.time));
   const upcoming = upcomingDays(allSchedules, today);
+  // With nothing due today, say when the next dose is.
+  const [ahead] = (dueToday.length ? [] : allSchedules)
+    .flatMap((s) => {
+      const day = nextDue(s, entries, today, allSchedules);
+      return day ? [{ s, day }] : [];
+    })
+    .sort((a, b) => `${a.day} ${a.s.time}`.localeCompare(`${b.day} ${b.s.time}`));
   const alerts = allVials
     .filter((v) => !v.finished)
     .map((v) => ({ vial: v, alert: vialAlert(vialStatus(v, entries, today)) }))
     .filter((a) => a.alert);
+  const runOuts = runOutDates(allVials, allSchedules, entries, today);
   const gauges = allVials
     .filter((v) => !v.finished)
     .map((vial) => {
       const status = vialStatus(vial, entries, today);
-      return { vial, status, runsOut: runsOutOn(vial, status.dosesLeft, allSchedules, entries, today) };
+      return { vial, status, runsOut: runOuts.get(vial.id) };
     });
   const lowest = [...gauges].sort((a, b) => a.status.remainingFraction - b.status.remainingFraction)[0];
   const last = entries[0];
   const lastBackupAt = useLastBackupAt();
   const unreadable = useUnreadable();
-  const showBackupNudge = backupIsDue(lastBackupAt, entries.length + allVials.length + allSchedules.length > 0, today);
+  const showBackupNudge = backupIsDue(lastBackupAt, countRecords(currentData()) > 0, today);
 
   // A tap on Log is easy to do by accident, so offer to take it back for a few seconds.
   const [justLogged, setJustLogged] = useState<{ id: string; name: string; row: string; byKeyboard: boolean } | null>(null);
@@ -116,7 +124,7 @@ export function HomePage() {
   const nowHour = nowDate.getHours() + nowDate.getMinutes() / 60;
   const hourOf = (s: Schedule) => Number(s.time.slice(0, 2)) + Number(s.time.slice(3, 5)) / 60;
   let nextTone = "idle";
-  let nextText = "Nothing scheduled today";
+  let nextText = ahead ? `Next · ${ahead.s.peptideName} · ${ahead.day === addDays(today, 1) ? "tomorrow" : dayName(ahead.day)}` : "Nothing scheduled today";
   if (late.length > 0) {
     nextTone = "due";
     nextText = `Not logged · ${late[0].peptideName} · ${formatTime(late[0].time)} yesterday`;
@@ -159,7 +167,7 @@ export function HomePage() {
         }
         week={week.days}
         todayIndex={week.todayIndex}
-        streak={doseStreak(allSchedules, entries, today)}
+        streak={doseStreak(allSchedules, entries)}
       />
       <p className={`dial-next ${nextTone}`}>
         <i aria-hidden />
@@ -169,7 +177,19 @@ export function HomePage() {
       <Sec title="Today's doses">
         {rows.length === 0 ? (
           <p className="cal-empty">
-            Nothing scheduled today. <a href={href("tracker/schedules")}>Set up a schedule</a> to see your doses here.
+            {ahead ? (
+              <>
+                Nothing due today. Next is {ahead.s.peptideName}, {ahead.s.amount} {ahead.s.unit}, {ahead.day === addDays(today, 1) ? "tomorrow" : `on ${dayName(ahead.day)}`} at {formatTime(ahead.s.time)}.
+              </>
+            ) : allSchedules.length > 0 ? (
+              <>
+                Nothing coming up. Your <a href={href("tracker/schedules")}>schedules</a> are paused or have ended.
+              </>
+            ) : (
+              <>
+                Nothing scheduled today. <a href={href("tracker/schedules")}>Set up a schedule</a> to see your doses here.
+              </>
+            )}
           </p>
         ) : (
           <ul className="dose-list">
@@ -246,7 +266,7 @@ export function HomePage() {
                       </>
                     )}
                   </span>
-                  <span className={d <= 3 ? "cal-label warn" : "cal-label"}>{d < 0 ? "Past discard" : d === 0 ? "Discard today" : `Discard · ${d} d`}</span>
+                  <span className={d <= 3 ? "cal-label warn" : "cal-label"}>{d < 0 ? "Past discard" : d === 0 ? "Discard today" : `Discard · ${d}\u00a0d`}</span>
                   {runsOut && <span className="cal-label">Out · {formatDateKey(runsOut, { month: "short", day: "numeric" })}</span>}
                 </a>
               );
@@ -315,7 +335,7 @@ export function HomePage() {
 
       {last && (
         <Sec title="Last dose">
-          <dl className="spec">
+          <dl className="spec names">
             <div>
               <dt>{last.peptideName}</dt>
               <dd>
@@ -368,7 +388,7 @@ export function HomePage() {
 
       <p className="cal-note">
         <strong>Important.</strong> Fiala is for education and personal record-keeping only and is not medical advice. Many
-        peptides sold online are not approved for human use and may be impure or mislabeled. Always talk to a qualified
+        peptides sold online are not approved for human use and may be impure or mislabelled. Always talk to a qualified
         healthcare professional before using any peptide, and double-check every calculation before you inject.
       </p>
     </div>
