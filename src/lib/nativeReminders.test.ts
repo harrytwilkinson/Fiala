@@ -39,7 +39,7 @@ vi.mock("@capacitor/local-notifications", () => ({
   },
 }));
 
-const { allowRemindersOnTime, syncReminders } = await import("./nativeReminders");
+const { allowRemindersOnTime, startReminderSync, syncReminders } = await import("./nativeReminders");
 const { schedules } = await import("./schedules");
 
 const daily = (id: string): Schedule => ({
@@ -115,5 +115,14 @@ describe("reminders on the phone", () => {
     await syncReminders();
     expect(phone.pending.size).toBe(60);
     warn.mockRestore();
+  });
+
+  it("plans again by itself when a schedule changes", async () => {
+    vi.stubGlobal("document", { addEventListener() {}, visibilityState: "visible" });
+    startReminderSync();
+    await vi.waitFor(() => expect(phone.pending.size).toBe(60));
+    schedules.replaceAll([]);
+    await vi.waitFor(() => expect(phone.pending.size).toBe(0), { timeout: 2000 });
+    vi.unstubAllGlobals();
   });
 });

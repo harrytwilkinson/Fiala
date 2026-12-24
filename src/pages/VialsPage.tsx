@@ -11,7 +11,7 @@ import { useDoseLog } from "../lib/doseLog";
 import { useSwapFocus } from "../lib/focus";
 import { fmt } from "../lib/reconstitution";
 import { href } from "../lib/router";
-import { DEFAULT_DISCARD_DAYS, concentrationMgPerMl, useVials, vialStatus, vials, type Vial, type VialStatus, runsOutOn } from "../lib/vials";
+import { DEFAULT_DISCARD_DAYS, concentrationMgPerMl, useVials, vialStatus, vials, type Vial, type VialStatus, runOutDates } from "../lib/vials";
 import { tapFeedback } from "../lib/haptics";
 import { amountProblem, parseAmount, parseWhole } from "../lib/numbers";
 
@@ -39,6 +39,7 @@ export function VialsPage({ prefill }: { prefill: VialPrefill }) {
 
   const active = allVials.filter((v) => !v.finished);
   const finished = allVials.filter((v) => v.finished);
+  const runsOut = runOutDates(allVials, allSchedules, entries);
 
   return (
     <div className="page">
@@ -66,7 +67,7 @@ export function VialsPage({ prefill }: { prefill: VialPrefill }) {
 
       <ul className="list">
         {active.map((v) => (
-          <VialCard key={v.id} vial={v} status={vialStatus(v, entries)} runsOut={runsOutOn(v, vialStatus(v, entries).dosesLeft, allSchedules, entries, localDateKey())} />
+          <VialCard key={v.id} vial={v} status={vialStatus(v, entries)} runsOut={runsOut.get(v.id)} />
         ))}
       </ul>
 
@@ -220,7 +221,7 @@ function VialCard({ vial, status, runsOut }: { vial: Vial; status: VialStatus; r
         <button type="button" className="pusher" onClick={() => vials.update(vial.id, { finished: !vial.finished })}>
           {vial.finished ? "Reactivate" : "Finish"}
         </button>
-        <DeleteButton label={`Delete this ${vial.peptideName} vial`} ask={`Delete this ${vial.peptideName} vial? Logged doses are kept.`} onDelete={() => vials.remove(vial.id)} />
+        <DeleteButton label={`Delete this ${vial.peptideName} vial`} ask={`Delete this ${vial.peptideName} vial? Logged doses are kept, but any in syringe units lose their strength${vial.cost ? ", and its cost leaves your spending" : ""}. If it's used up, choose Finish instead.`} onDelete={() => vials.remove(vial.id)} />
       </div>
     </li>
   );

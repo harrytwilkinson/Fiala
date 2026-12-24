@@ -100,8 +100,12 @@ export function useFollowing(): string[] {
   return useSyncExternalStore(subscribe, () => following);
 }
 
-export function toggleFollow(peptideId: string) {
-  following = following.includes(peptideId) ? following.filter((id) => id !== peptideId) : [...following, peptideId];
+export const currentFollowing = () => following;
+
+export const toggleFollow = (peptideId: string) => setFollowing(following.includes(peptideId) ? following.filter((id) => id !== peptideId) : [...following, peptideId]);
+
+export function setFollowing(next: string[]) {
+  following = next;
   try {
     localStorage.setItem(FOLLOWING_KEY, JSON.stringify(following));
   } catch {

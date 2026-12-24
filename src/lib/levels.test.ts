@@ -50,4 +50,17 @@ describe("half-life table", () => {
   it("only names library peptides", () => {
     for (const id of Object.keys(HALF_LIFE_HOURS)) expect(findPeptide(id), id).toBeDefined();
   });
+
+  it("agrees with what each library entry says", () => {
+    const HOURS = { minute: 1 / 60, hour: 1, day: 24, week: 168 };
+    const checked = Object.entries(HALF_LIFE_HOURS).filter(([id, hours]) => {
+      const said = /(\d+(?:\.\d+)?)(?:(?:[–-]| to )(\d+(?:\.\d+)?))? (minute|hour|day|week)/.exec(findPeptide(id)!.halfLife);
+      if (!said) return false;
+      const unit = HOURS[said[3] as keyof typeof HOURS];
+      expect(hours, `${id}: ${said[0]}`).toBeGreaterThanOrEqual(Number(said[1]) * unit * 0.75);
+      expect(hours, `${id}: ${said[0]}`).toBeLessThanOrEqual(Number(said[2] ?? said[1]) * unit * 1.25);
+      return true;
+    });
+    expect(checked.length).toBeGreaterThan(20);
+  });
 });

@@ -1,9 +1,10 @@
 import { daysBetween, localDateKey } from "./dates";
 import type { DoseEntry, DoseUnit } from "./doseLog";
-import type { Measurement } from "./body";
+import type { LengthUnit, Measurement, WeightUnit } from "./body";
 import type { Schedule } from "./schedules";
 import type { Severity, SymptomEntry } from "./symptoms";
 import type { Cycle } from "./cycles";
+import type { Theme } from "./theme";
 import type { TitrationPlan } from "./titration";
 import type { Vial } from "./vials";
 
@@ -29,24 +30,36 @@ export interface BackupData {
   titrations: TitrationPlan[];
 }
 
+/** Added later: missing from older backups. */
+export interface BackupSettings {
+  weight?: WeightUnit;
+  length?: LengthUnit;
+  currency?: string;
+  theme?: Theme;
+  /** Peptides followed in News, by id. */
+  following?: string[];
+}
+
 export interface BackupFile {
   app: typeof BACKUP_APP;
   version: number;
   exportedAt: string;
   data: BackupData;
+  settings?: BackupSettings;
 }
 
 export interface ParsedBackup {
   exportedAt?: string;
   data: BackupData;
+  settings: BackupSettings;
   /** Records that failed validation and were left out. */
   skipped: number;
 }
 
 export class BackupError extends Error {}
 
-export function buildBackup(data: BackupData, now = new Date()): BackupFile {
-  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), data };
+export function buildBackup(data: BackupData, now = new Date(), settings?: BackupSettings): BackupFile {
+  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), data, settings };
 }
 
 export function backupFileName(now = new Date()): string {
@@ -95,7 +108,20 @@ export function parseBackup(text: string): ParsedBackup {
       cycles: pick(raw.data.cycles, isCycle),
       titrations: pick(raw.data.titrations, isTitration),
     },
+    settings: parseSettings(raw.settings),
     skipped,
+  };
+}
+
+function parseSettings(raw: unknown): BackupSettings {
+  if (!isObject(raw)) return {};
+  const one = <T extends string>(x: unknown, allowed: readonly T[]) => (allowed.includes(x as T) ? (x as T) : undefined);
+  return {
+    weight: one(raw.weight, ["kg", "lb", "st"]),
+    length: one(raw.length, ["cm", "in"]),
+    currency: str(raw.currency) ? raw.currency : undefined,
+    theme: one(raw.theme, ["system", "light", "dark"]),
+    following: Array.isArray(raw.following) ? raw.following.filter(str) : undefined,
   };
 }
 

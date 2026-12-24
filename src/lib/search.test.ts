@@ -25,6 +25,14 @@ describe("searchItems", () => {
   it("still finds peptides by what they're used for", () => {
     expect(ids("weight").length).toBeGreaterThan(1);
   });
+  it("finds British and American spellings alike", () => {
+    const names = (q: string) => searchItems(PEPTIDES, q).map((p) => p.id);
+    expect(names("anti-aging").length).toBeGreaterThan(0);
+    expect(names("anti-aging")).toEqual(names("anti-ageing"));
+    expect(names("insulin analogue")).toEqual(["insulin-analogs"]);
+    expect(names("insulin analog")).toEqual(["insulin-analogs"]);
+    expect(names("labor")).toEqual(names("labour"));
+  });
   it("copes with common misspellings", () => {
     expect(ids("semiglutide")[0]).toBe("semaglutide");
     expect(ids("tirzepitide")[0]).toBe("tirzepatide");

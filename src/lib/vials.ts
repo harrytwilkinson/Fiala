@@ -115,29 +115,33 @@ export function defaultVialFor(all: Vial[], peptideName: string, entries: DoseEn
 }
 
 /**
- * The day the last dose in this vial is due, following the active schedules for its peptide.
- * Doses already taken don't count. Undefined when nothing is scheduled
- * or doses left isn't known yet.
+ * The day each active vial gives its last dose, by vial id, following the active schedules for its peptide. Vials of
+ * the same peptide are used up in turn, oldest first, as new doses are logged. A vial has no date when nothing is
+ * scheduled, when it's past its discard date, or when that date comes first: then it's thrown away, not used up.
  */
-export function runsOutOn(
-  vial: Pick<Vial, "peptideName">,
-  dosesLeft: number | undefined,
-  allSchedules: Schedule[],
-  entries: DoseEntry[],
-  today = localDateKey(),
-  horizonDays = 365,
-): string | undefined {
-  if (!dosesLeft || dosesLeft <= 0) return undefined;
-  const own = allSchedules.filter((s) => s.active && s.peptideName === vial.peptideName);
-  if (own.length === 0) return undefined;
-  let left = dosesLeft;
-  for (let i = 0; i <= horizonDays; i++) {
-    const day = addDays(today, i);
-    for (const s of own) {
-      if (!isDueOn(s, day) || (i <= 1 && takenOn(s, entries, day, allSchedules))) continue;
-      left -= 1;
-      if (left === 0) return day;
+export function runOutDates(all: Vial[], allSchedules: Schedule[], entries: DoseEntry[], today = localDateKey(), horizonDays = 365): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const name of new Set(all.map((v) => v.peptideName))) {
+    const own = allSchedules.filter((s) => s.active && s.peptideName === name && (!s.endDate || s.endDate >= today));
+    const inTurn = all
+      .filter((v) => !v.finished && v.peptideName === name)
+      .sort((a, b) => a.mixedOn.localeCompare(b.mixedOn))
+      .map((vial) => {
+        const { remainingMg, discardOn } = vialStatus(vial, entries, today);
+        return { vial, left: remainingMg, discardOn };
+      });
+    // A hair of room for sums that come out as 0.24999999999999997.
+    const holds = (v: (typeof inTurn)[number], s: Schedule) => v.left * (1 + 1e-9) >= doseMg(s, v.vial);
+    for (let i = 0; i <= horizonDays && inTurn.length > 0; i++) {
+      const day = addDays(today, i);
+      for (const s of own) {
+        if (!isDueOn(s, day) || (i <= 1 && takenOn(s, entries, day, allSchedules))) continue;
+        const from = inTurn.find((v) => v.discardOn >= day && holds(v, s));
+        if (!from) continue;
+        from.left -= doseMg(s, from.vial);
+        if (!own.some((x) => holds(from, x))) out.set(from.vial.id, day);
+      }
     }
   }
-  return undefined;
+  return out;
 }

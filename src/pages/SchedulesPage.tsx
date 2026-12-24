@@ -7,11 +7,11 @@ import { PeptideField, choiceId, choiceName, emptyChoice, type PeptideChoice } f
 import { TrackerNav } from "../components/TrackerNav";
 import { addDays, formatDateKey, localDateKey, parseDateKey } from "../lib/dates";
 import { amountProblem, parseAmount, parseWhole } from "../lib/numbers";
-import { useDoseLog, type DoseEntry, type DoseUnit } from "../lib/doseLog";
+import { useDoseLog, type DoseUnit } from "../lib/doseLog";
 import { saveFile } from "../lib/files";
 import { allowRemindersOnTime, requestReminderPermission, useReminderPermission, useRemindersOnTime, type ReminderPermission } from "../lib/nativeReminders";
 import { isNative } from "../lib/platform";
-import { WEEKDAYS, describeFrequency, formatTime, isDueOn, paused, resumed, schedules, takenOn, toIcs, useSchedules, type Frequency, type Schedule } from "../lib/schedules";
+import { WEEKDAYS, describeFrequency, formatTime, isDueOn, nextDue, paused, resumed, schedules, takenOn, toIcs, useSchedules, type Frequency, type Schedule } from "../lib/schedules";
 
 export function SchedulesPage({ prefill }: { prefill: { peptide?: string } }) {
   const all = useSchedules();
@@ -88,15 +88,6 @@ function ReminderStatus() {
       )}
     </div>
   );
-}
-
-/** The next day this schedule is due, from today (skipping any already logged), looking up to two months ahead. */
-function nextDue(s: Schedule, entries: DoseEntry[], today: string, all: Schedule[]): string | undefined {
-  for (let i = 0; i <= 62; i++) {
-    const day = addDays(today, i);
-    if (isDueOn(s, day) && !(i <= 1 && takenOn(s, entries, day, all))) return day;
-  }
-  return undefined;
 }
 
 function ScheduleCard({ schedule: s }: { schedule: Schedule }) {

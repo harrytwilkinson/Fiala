@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DoseEntry } from "./doseLog";
-import { defaultVialFor, doseMg, runsOutOn, vialStatus, type Vial } from "./vials";
+import { defaultVialFor, doseMg, runOutDates, vialStatus, type Vial } from "./vials";
 
 const vial: Vial = {
   id: "v1",
@@ -57,6 +57,15 @@ describe("vialStatus", () => {
     expect(over.low).toBe(false);
   });
 
+  it("starts each warning on the right day and dose", () => {
+    const on = (day: string) => vialStatus(vial, [], day); // discard by 29 October
+    expect([on("2026-10-25").expiringSoon, on("2026-10-26").expiringSoon, on("2026-10-29").expiringSoon]).toEqual([false, true, true]);
+    expect([on("2026-10-29").expired, on("2026-10-30").expired]).toEqual([false, true]);
+    const left = (mg: number) => vialStatus({ ...vial, vialMg: mg + 1 }, [dose(1, "mg", "2026-10-03T08:00:00Z")], "2026-10-05");
+    expect([left(3).dosesLeft, left(3).low]).toEqual([3, false]);
+    expect([left(2).dosesLeft, left(2).low]).toEqual([2, true]);
+  });
+
   it("has no dose estimate before any dose is logged", () => {
     expect(vialStatus(vial, [], "2026-10-05").dosesLeft).toBeUndefined();
   });
@@ -68,6 +77,7 @@ describe("defaultVialFor", () => {
     const finished = { ...vial, id: "v0", mixedOn: "2026-09-01", finished: true };
     expect(defaultVialFor([newer, vial, finished], "BPC-157", [], "2026-10-05")?.id).toBe("v1");
     expect(defaultVialFor([newer], "TB-500", [], "2026-10-05")).toBeUndefined();
+    expect(defaultVialFor([finished], "BPC-157", [], "2026-09-05")).toBeUndefined();
   });
 
   it("skips a vial that's empty or past its discard date while a good one is open", () => {
@@ -79,7 +89,7 @@ describe("defaultVialFor", () => {
   });
 });
 
-describe("runsOutOn", () => {
+describe("runOutDates", () => {
   const daily = {
     id: "s1",
     peptideId: "bpc-157",
@@ -91,24 +101,49 @@ describe("runsOutOn", () => {
     startDate: "2026-10-01",
     active: true,
   };
+  const today = "2026-10-10";
+  const small: Vial = { ...vial, vialMg: 0.75 }; // three doses, discard by 29 October
+  const dates = (vials: Vial[], schedules = [daily], entries: DoseEntry[] = []) => Object.fromEntries(runOutDates(vials, schedules, entries, today));
 
-  it("counts forward through scheduled days", () => {
-    // 3 doses left, once daily from today: today, tomorrow, the day after
-    expect(runsOutOn(vial, 3, [daily], [], "2026-10-10")).toBe("2026-10-12");
+  it("counts forward through scheduled days, before any dose is logged from it too", () => {
+    expect(dates([small])).toEqual({ v1: "2026-10-12" });
   });
 
   it("skips today's dose once it has been taken", () => {
     const taken = { ...dose(250, "mcg", new Date(2026, 9, 10, 8).toISOString()), scheduleId: "s1" };
-    expect(runsOutOn(vial, 3, [daily], [taken], "2026-10-10")).toBe("2026-10-13");
+    expect(dates([{ ...small, vialMg: 1 }], [daily], [taken])).toEqual({ v1: "2026-10-13" });
   });
 
   it("counts twice-daily schedules twice", () => {
-    expect(runsOutOn(vial, 4, [daily, { ...daily, id: "s2", time: "20:00" }], [], "2026-10-10")).toBe("2026-10-11");
+    expect(dates([{ ...small, vialMg: 1 }], [daily, { ...daily, id: "s2", time: "20:00" }])).toEqual({ v1: "2026-10-11" });
   });
 
-  it("is unknown without a schedule or doses left", () => {
-    expect(runsOutOn(vial, 3, [], [], "2026-10-10")).toBeUndefined();
-    expect(runsOutOn(vial, undefined, [daily], [], "2026-10-10")).toBeUndefined();
-    expect(runsOutOn(vial, 3, [{ ...daily, peptideName: "TB-500" }], [], "2026-10-10")).toBeUndefined();
+  it("reads syringe units by the vial's own strength", () => {
+    // 0.75 mg in 1 mL: 25 units is 0.1875 mg, so four doses.
+    expect(dates([{ ...small, waterMl: 1 }], [{ ...daily, amount: 25, unit: "units" as never }])).toEqual({ v1: "2026-10-13" });
+  });
+
+  it("uses vials of the same peptide in turn, oldest first", () => {
+    const second: Vial = { ...small, id: "v2", mixedOn: "2026-10-09" };
+    expect(dates([second, small])).toEqual({ v1: "2026-10-12", v2: "2026-10-15" });
+  });
+
+  it("gives no date to a vial that will be thrown away first, and moves on to the next", () => {
+    expect(dates([{ ...vial, mixedOn: "2026-09-14" }])).toEqual({}); // 20 doses, but 2 days left
+    const second: Vial = { ...small, id: "v2", mixedOn: "2026-10-09" };
+    expect(dates([{ ...vial, mixedOn: "2026-09-14" }, second])).toEqual({ v2: "2026-10-15" }); // from the 13th
+    expect(dates([{ ...small, mixedOn: "2026-08-01" }])).toEqual({}); // past its date already
+    // Mixed later, but with a shorter life: its date still counts.
+    const short: Vial = { ...vial, id: "v2", mixedOn: "2026-10-09", discardAfterDays: 5 };
+    expect(dates([small, short])).toEqual({ v1: "2026-10-12" });
+  });
+
+  it("is unknown when nothing is scheduled or the vial is finished", () => {
+    expect(dates([small], [])).toEqual({});
+    expect(dates([small], [{ ...daily, peptideName: "TB-500" }])).toEqual({});
+    expect(dates([small], [{ ...daily, active: false }])).toEqual({});
+    // Nor does a paused, smaller dose keep a vial going that the running one has used up.
+    expect(dates([{ ...small, vialMg: 0.8 }], [daily, { ...daily, id: "s2", amount: 10, active: false }])).toEqual({ v1: "2026-10-12" });
+    expect(dates([{ ...small, finished: true }])).toEqual({});
   });
 });

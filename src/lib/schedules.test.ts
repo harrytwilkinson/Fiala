@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DoseEntry } from "./doseLog";
-import { describeFrequency, dueDay, isDueOn, lateFromYesterday, paused, resumed, takenOn, toIcs, type Schedule } from "./schedules";
+import { describeFrequency, dueDay, isDueOn, lateFromYesterday, nextDue, paused, resumed, takenOn, toIcs, type Schedule } from "./schedules";
 
 const base: Schedule = {
   id: "s1",
@@ -78,6 +78,13 @@ describe("takenOn", () => {
     }
   });
 
+  it("keeps a dose with the schedule it was logged for, even nearer another one's time", () => {
+    const am: Schedule = { ...base, id: "am", frequency: { kind: "interval", everyDays: 1 }, time: "08:00" };
+    const pm: Schedule = { ...am, id: "pm", time: "20:00" };
+    const early = { id: "e", peptideId: "bpc-157", peptideName: "BPC-157", amount: 250, unit: "mcg" as const, takenAt: new Date(2026, 9, 6, 9).toISOString(), scheduleId: "pm" };
+    expect(takenOn(am, [early], "2026-10-06", [am, pm])).toBeUndefined();
+    expect(takenOn(pm, [early], "2026-10-06", [am, pm])).toBe(early);
+  });
   it("never takes a dose already linked to another schedule, but reuses one whose schedule is gone", () => {
     expect(takenOn(evening, [at("am", 9, { scheduleId: "s1" })], day, both)).toBeUndefined();
     expect(takenOn(evening, [at("am", 9, { scheduleId: "deleted" })], day, [evening])?.id).toBe("am");
@@ -217,6 +224,19 @@ describe("pausing", () => {
   });
 });
 
+describe("nextDue", () => {
+  const monthly: Schedule = { id: "n", peptideId: null, peptideName: "Test", amount: 1, unit: "mg", frequency: { kind: "interval", everyDays: 90 }, time: "08:00", startDate: "2026-10-01", active: true };
+  it("looks past a dose already logged, and far enough for rare ones", () => {
+    expect(nextDue(monthly, [], "2026-10-01", [monthly])).toBe("2026-10-01");
+    const taken = { id: "d", peptideId: null, peptideName: "Test", amount: 1, unit: "mg" as const, takenAt: new Date(2026, 9, 1, 8).toISOString(), scheduleId: "n" };
+    expect(nextDue(monthly, [taken], "2026-10-01", [monthly])).toBe("2026-12-30");
+  });
+  it("is nothing once it has ended or been paused", () => {
+    expect(nextDue({ ...monthly, endDate: "2026-10-31" }, [], "2026-10-02", [])).toBeUndefined();
+    expect(nextDue({ ...monthly, active: false }, [], "2026-10-02", [])).toBeUndefined();
+  });
+});
+
 describe("describeFrequency", () => {
   it("summarises frequencies", () => {
     expect(describeFrequency({ kind: "weekly", days: [4, 1] })).toBe("Mon, Thu");
@@ -235,6 +255,9 @@ describe("toIcs", () => {
     expect(ics).toContain("RRULE:FREQ=WEEKLY;BYDAY=MO,TH;UNTIL=20261231T235959\r\n");
     expect(ics).toContain("SUMMARY:BPC-157 – 250 mcg\r\n");
     expect(ics).toContain("BEGIN:VALARM");
+    expect(ics).toContain("TRIGGER:PT0M\r\n"); // at the time itself
+    const everyDay = toIcs({ ...base, frequency: { kind: "weekly", days: [0, 1, 2, 3, 4, 5, 6] } });
+    expect(everyDay).toContain("BYDAY=SU,MO,TU,WE,TH,FR,SA\r\n");
     expect(ics).toContain("DTSTAMP:20261005T120000Z");
   });
 

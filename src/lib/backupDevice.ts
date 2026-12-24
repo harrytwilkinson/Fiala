@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { backupFileName, buildBackup, countRecords, mergeData, type BackupData } from "./backup";
+import { backupFileName, buildBackup, countRecords, mergeData, type BackupData, type BackupSettings } from "./backup";
 import { doses } from "./doseLog";
 import { canShareFiles, saveFile, type SaveResult } from "./files";
 import { measurements } from "./body";
@@ -63,9 +63,9 @@ export type ExportResult = SaveResult;
  * Prefer the system share sheet (Save to Files, iCloud Drive, AirDrop, email)
  * where available; otherwise download the file.
  */
-export async function exportBackup(preferShare: boolean): Promise<ExportResult> {
+export async function exportBackup(preferShare: boolean, settings: BackupSettings): Promise<ExportResult> {
   const now = new Date();
-  const json = JSON.stringify(buildBackup(currentData(), now), null, 2);
+  const json = JSON.stringify(buildBackup(currentData(), now, settings), null, 2);
   const result = await saveFile(backupFileName(now), json, "application/json", { preferShare, title: "Fiala backup" });
   if (result !== "cancelled") markBackedUp(now);
   return result;

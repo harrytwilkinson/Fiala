@@ -48,17 +48,31 @@ export const doses = createCollection<DoseEntry>("fiala:doses:v1", sortByDate, "
 
 export const useDoseLog = () => doses.use();
 
+/** The day and time of day on the clock where the dose was taken. */
+export function wallClock(e: DoseEntry): { day: string; minutes: number } {
+  const at = new Date(e.takenAt);
+  const local = new Date(at.getTime() - (e.tzOffset ?? at.getTimezoneOffset()) * 60_000);
+  if (Number.isNaN(local.getTime())) return { day: "", minutes: 0 };
+  return { day: local.toISOString().slice(0, 10), minutes: local.getUTCHours() * 60 + local.getUTCMinutes() };
+}
+
 /** Most recently used site for a peptide, so the UI can suggest rotating. */
 export function lastSiteFor(entries: DoseEntry[], peptideName: string): string | undefined {
   return entries.find((e) => e.peptideName === peptideName && e.site)?.site;
 }
 
-export function toCsv(entries: DoseEntry[]): string {
-  const header = ["taken_at", "peptide", "amount", "unit", "site", "notes"];
+/** For a spreadsheet: the date and time on the clock where the dose was taken, and the exact moment (UTC) last. */
+export function toCsv(entries: DoseEntry[], vialLabel: (e: DoseEntry) => string | undefined = () => undefined): string {
+  const header = ["date", "time", "peptide", "amount", "unit", "vial", "site", "notes", "taken_at_utc"];
   // Spreadsheets run text that starts like a formula, so those cells get a leading apostrophe to stay text.
   const esc = (v: string | number | undefined) => `"${String(v ?? "").replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`;
-  const rows = entries.map((e) => [e.takenAt, e.peptideName, e.amount, e.unit, e.site, e.notes].map(esc).join(","));
-  return [header.join(","), ...rows].join("\n");
+  const rows = entries.map((e) => {
+    const { day, minutes } = wallClock(e);
+    const time = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+    return [day, time, e.peptideName, e.amount, e.unit, vialLabel(e), e.site, e.notes, e.takenAt].map(esc).join(",");
+  });
+  // The mark at the start tells Excel it's UTF-8, or accents and "µ" in notes come out garbled.
+  return `\uFEFF${[header.join(","), ...rows].join("\n")}`;
 }
 
 /** Days since each injection site was last used (sites never used are absent). */

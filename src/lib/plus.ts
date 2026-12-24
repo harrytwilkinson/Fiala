@@ -67,7 +67,7 @@ export const subscribe = (l: () => void) => {
 
 /** The bought licence, if there is one. A free trial isn't a licence: see usePlusAccess. */
 export function usePlus(): PlusLicence | null {
-  return useSyncExternalStore(subscribe, () => licence);
+  return useSyncExternalStore(subscribe, () => licence, () => licence);
 }
 
 export const hasPlus = () => licence !== null;
@@ -138,7 +138,7 @@ export type PlusAccess =
 /** Whether Plus features are open on this device, and why. */
 export function usePlusAccess(): PlusAccess {
   const owned = usePlus();
-  const start = useSyncExternalStore(subscribe, () => trialStart);
+  const start = useSyncExternalStore(subscribe, () => trialStart, () => trialStart);
   if (owned) return { state: "owned" };
   const left = start === null ? null : trialLeft(start);
   if (left) return { state: "trial", ...left };
@@ -180,7 +180,7 @@ function setPending(sessionId: string | null): boolean {
 
 /** The checkout reference of a purchase still waiting to unlock, if there is one. */
 export function usePendingPurchase(): string | null {
-  return useSyncExternalStore(subscribe, () => pending);
+  return useSyncExternalStore(subscribe, () => pending, () => pending);
 }
 
 /** Keep the reference from Stripe's redirect. True once it's safe to drop it from the address. */

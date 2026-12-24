@@ -163,7 +163,7 @@ function Report() {
               </thead>
               <tbody>
                 {activeSchedules.map((s) => {
-                  const a = adherence(s, allDoses, from > s.startDate ? from : s.startDate, today, schedules, today);
+                  const a = adherence(s, allDoses, from > s.startDate ? from : s.startDate, today, schedules);
                   return (
                     <tr key={s.id}>
                       <th scope="row">
