@@ -54,6 +54,28 @@ describe("parseBackup validation", () => {
     expect(parsed.data).toEqual(data);
   });
 
+  it("keeps pauses, scheduled days and time zones, and rejects broken ones", () => {
+    const file = JSON.parse(JSON.stringify(buildBackup(data)));
+    const held = { ...data.schedules[0], id: "p1", active: false, pauses: [{ from: "2026-10-01", to: "2026-10-04" }, { from: "2026-10-09" }] };
+    const dosed = { ...data.doses[0], id: "z1", scheduleId: "s1", dueOn: "2026-10-05", tzOffset: -60 };
+    file.data.schedules = [held, { ...held, id: "p2", pauses: [{ to: "2026-10-04" }] }, { ...held, id: "p3", pauses: "x" }];
+    file.data.doses = [dosed, { ...dosed, id: "z2", dueOn: "today" }, { ...dosed, id: "z3", tzOffset: "GMT" }];
+    const parsed = parseBackup(JSON.stringify(file));
+    expect(parsed.data.schedules).toEqual([held]);
+    expect(parsed.data.doses).toEqual([dosed]);
+    expect(parsed.skipped).toBe(4);
+  });
+
+  it("takes a record that's in the file twice once, and says so when a whole section is damaged", () => {
+    const file = JSON.parse(JSON.stringify(buildBackup(data)));
+    file.data.doses.push(file.data.doses[0]);
+    file.data.vials = "oops";
+    const parsed = parseBackup(JSON.stringify(file));
+    expect(parsed.data.doses).toHaveLength(1);
+    expect(parsed.data.vials).toEqual([]);
+    expect(parsed.skipped).toBe(1);
+  });
+
   it("still restores backups made under the app's old name", () => {
     const legacy = { ...buildBackup(data), app: "peptide-compass" };
     expect(parseBackup(JSON.stringify(legacy)).data).toEqual(data);

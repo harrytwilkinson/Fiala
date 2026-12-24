@@ -39,6 +39,14 @@ describe("planReminders", () => {
     expect(plan[0].at.getDate()).toBe(8);
   });
 
+  it("keeps tonight's reminder after last night's dose is logged late, and drops tomorrow's once taken early", () => {
+    const daily: Schedule = { ...weekly, frequency: { kind: "interval", everyDays: 1 } };
+    const log = (d: number, h: number, min: number): DoseEntry[] => [{ id: "d", peptideId: "bpc-157", peptideName: "BPC-157", amount: 250, unit: "mcg", takenAt: at(2026, 10, d, h, min).toISOString() }];
+    const days = (time: string, entries: DoseEntry[], now: Date) => planReminders([{ ...daily, time }], entries, now, 2).map((r) => r.at.getDate());
+    expect(days("23:30", log(7, 0, 10), at(2026, 10, 7, 0, 15))).toEqual([7, 8, 9]);
+    expect(days("00:30", log(7, 23, 50), at(2026, 10, 7, 23, 55))).toEqual([9]);
+  });
+
   it("ignores paused and ended schedules and respects interval schedules", () => {
     const paused = { ...weekly, id: "p", active: false };
     const ended = { ...weekly, id: "e", endDate: "2026-10-01" };

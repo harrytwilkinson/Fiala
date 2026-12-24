@@ -9,8 +9,9 @@ import { doses, useDoseLog } from "../lib/doseLog";
 import { isNative } from "../lib/platform";
 import { SUPPORT_URL } from "../lib/site";
 import { href, navigate } from "../lib/router";
-import { formatTime, isDueOn, takenOn, useSchedules, type Schedule } from "../lib/schedules";
-import { hasUnsaved } from "../lib/store";
+import { dueDay, formatTime, isDueOn, lateFromYesterday, takenOn, useSchedules, type Schedule } from "../lib/schedules";
+import { hasUnsaved, hideUnreadable, unreadableCopy, useUnreadable } from "../lib/store";
+import { saveFile } from "../lib/files";
 import { doseStreak, weekProgress } from "../lib/streak";
 import { defaultVialFor, runsOutOn, useVials, vialStatus, vials } from "../lib/vials";
 import { vialAlert } from "./VialsPage";
@@ -68,6 +69,7 @@ export function HomePage() {
   const lowest = [...gauges].sort((a, b) => a.status.remainingFraction - b.status.remainingFraction)[0];
   const last = entries[0];
   const lastBackupAt = useLastBackupAt();
+  const unreadable = useUnreadable();
   const showBackupNudge = backupIsDue(lastBackupAt, entries.length + allVials.length + allSchedules.length > 0, today);
 
   // A tap on Log is easy to do by accident, so offer to take it back for a few seconds.
@@ -78,17 +80,20 @@ export function HomePage() {
     return () => clearTimeout(id);
   }, [justLogged]);
 
-  const markTaken = (s: Schedule) => {
+  const markTaken = (s: Schedule, day: string) => {
+    const now = new Date();
     const vial = defaultVialFor(vials.get(), s.peptideName, doses.get());
-    if (s.unit === "units" && !vial) return navigate("tracker", { schedule: s.id });
+    if (s.unit === "units" && !vial) return navigate("tracker", { schedule: s.id, due: day });
     const added = doses.add({
       peptideId: s.peptideId,
       peptideName: s.peptideName,
       amount: s.amount,
       unit: s.unit,
-      takenAt: new Date().toISOString(),
+      takenAt: now.toISOString(),
+      tzOffset: now.getTimezoneOffset(),
       vialId: vial?.id,
       scheduleId: s.id,
+      dueOn: dueDay(s, day, now),
     });
     if (hasUnsaved()) return; // the warning at the top says so
     tapFeedback("success");
@@ -97,12 +102,21 @@ export function HomePage() {
 
   const todayItems = dueToday.map((s) => ({ s, taken: takenOn(s, entries, today, allSchedules) }));
   const pending = todayItems.filter((t) => !t.taken);
+  // Just after midnight, last night's dose can still be logged for last night.
+  const late = lateFromYesterday(allSchedules, entries);
+  const rows = [
+    ...late.map((s) => ({ s, taken: undefined, day: addDays(today, -1), index: undefined })),
+    ...todayItems.map((t, i) => ({ ...t, day: today, index: i + 1 })),
+  ];
   const nowDate = new Date();
   const nowHour = nowDate.getHours() + nowDate.getMinutes() / 60;
   const hourOf = (s: Schedule) => Number(s.time.slice(0, 2)) + Number(s.time.slice(3, 5)) / 60;
   let nextTone = "idle";
   let nextText = "Nothing scheduled today";
-  if (todayItems.length > 0 && pending.length === 0) {
+  if (late.length > 0) {
+    nextTone = "due";
+    nextText = `Not logged · ${late[0].peptideName} · ${formatTime(late[0].time)} yesterday`;
+  } else if (todayItems.length > 0 && pending.length === 0) {
     nextTone = "ok";
     nextText = "All doses logged today";
   } else if (pending.length > 0) {
@@ -149,16 +163,16 @@ export function HomePage() {
       </p>
 
       <Sec title="Today's doses">
-        {todayItems.length === 0 ? (
+        {rows.length === 0 ? (
           <p className="cal-empty">
             Nothing scheduled today. <a href={href("tracker/schedules")}>Set up a schedule</a> to see your doses here.
           </p>
         ) : (
           <ul className="dose-list">
-            {todayItems.map(({ s, taken }, i) => (
-              <li key={s.id} className={taken ? "dose-row done" : "dose-row"}>
+            {rows.map(({ s, taken, day, index }) => (
+              <li key={`${day} ${s.id}`} className={taken ? "dose-row done" : "dose-row"}>
                 <span className="dose-idx" aria-hidden>
-                  {i + 1}
+                  {index ?? "–"}
                 </span>
                 {taken ? (
                   <span className="dose-main">
@@ -168,10 +182,11 @@ export function HomePage() {
                     </span>
                   </span>
                 ) : (
-                  <a className="dose-main" href={href("tracker", { schedule: s.id })} aria-label={`Log ${s.peptideName} with details`}>
+                  <a className="dose-main" href={href("tracker", { schedule: s.id, due: day })} aria-label={`Log ${index ? "" : "yesterday's "}${s.peptideName} with details`}>
                     <strong>{s.peptideName}</strong>
                     <span>
                       {s.amount} {s.unit} · {formatTime(s.time)}
+                      {!index && " yesterday"}
                     </span>
                   </a>
                 )}
@@ -181,7 +196,7 @@ export function HomePage() {
                     <b>{new Date(taken.takenAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</b>
                   </span>
                 ) : (
-                  <button type="button" className="pusher" onClick={() => markTaken(s)} aria-label={`Mark ${s.peptideName} taken`}>
+                  <button type="button" className="pusher" onClick={() => markTaken(s, day)} aria-label={`Mark ${index ? "" : "yesterday's "}${s.peptideName} taken`}>
                     Log
                   </button>
                 )}
@@ -241,6 +256,24 @@ export function HomePage() {
             ))}
           </ul>
         </Sec>
+      )}
+
+      {unreadable && (
+        <div className="alert warn" role="status">
+          <strong>Some of your saved records couldn't be read.</strong> Fiala is showing everything it could, and has kept a copy of the damaged data.
+          If anything is missing, restore your last backup.
+          <div className="alert-tools">
+            <a className="pusher" href={href("backup")}>
+              Backup &amp; restore
+            </a>
+            <button type="button" className="pusher" onClick={() => void saveFile("fiala-damaged-data.txt", unreadableCopy(), "text/plain", { title: "Fiala damaged data" }).catch(() => {})}>
+              Save the copy
+            </button>
+            <button type="button" className="pusher" onClick={hideUnreadable}>
+              Hide
+            </button>
+          </div>
+        </div>
       )}
 
       {showBackupNudge && (

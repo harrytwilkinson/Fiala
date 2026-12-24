@@ -83,7 +83,7 @@ export function App() {
       else if (id === "body") page = <BodyPage />;
       else if (id === "symptoms") page = <SymptomsPage />;
       else if (id === "schedules") page = <SchedulesPage prefill={{ peptide: q("peptide") }} />;
-      else page = <TrackerPage prefill={{ peptide: q("peptide"), amount: q("amount"), unit: q("unit"), schedule: q("schedule"), vial: q("vial") }} />;
+      else page = <TrackerPage prefill={{ peptide: q("peptide"), amount: q("amount"), unit: q("unit"), schedule: q("schedule"), due: q("due"), vial: q("vial") }} />;
       break;
     }
     case "plus":

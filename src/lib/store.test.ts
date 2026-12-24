@@ -74,6 +74,29 @@ describe("changes the device won't store", () => {
   });
 });
 
+describe("one damaged record", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  type Row = { id: string; at: string };
+  const byDate = (rows: Row[]) => [...rows].sort((a, b) => b.at.localeCompare(a.at));
+  const isRow = (x: unknown): x is Row => typeof (x as Row)?.at === "string";
+
+  it("doesn't hide the good ones, and a full copy is kept", () => {
+    const raw = '[{"id":"a","at":"1"},{"id":"b"},null,{"id":"c","at":"3"}]';
+    const data = stubStorage({ "t:part": raw });
+    const list = createCollection<Row>("t:part", byDate, undefined, isRow);
+    expect(list.get().map((r) => r.id)).toEqual(["c", "a"]);
+    list.add({ at: "4" });
+    expect(JSON.parse(data.get("t:part")!)).toHaveLength(3);
+    expect(data.get("t:part:unreadable")).toBe(raw);
+  });
+
+  it("never drops a record the app can still show", () => {
+    stubStorage({ "t:odd": '[{"id":"a","at":"1","extra":true},{"id":"b","at":"2"}]' });
+    const strict = (x: unknown): x is Row => isRow(x) && !("extra" in x);
+    expect(createCollection<Row>("t:odd", byDate, undefined, strict).get()).toHaveLength(2);
+  });
+});
+
 describe("a saved list", () => {
   afterEach(() => vi.unstubAllGlobals());
 

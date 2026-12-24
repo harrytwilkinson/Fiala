@@ -1,4 +1,5 @@
 import { addDays, daysBetween, localDateKey } from "./dates";
+import { isCycle } from "./backup";
 import { createCollection } from "./store";
 
 // Planned cycles: weeks on, weeks off, repeated. A plan only; doses are still logged as usual.
@@ -16,7 +17,7 @@ export interface Cycle {
   notes?: string;
 }
 
-export const cycles = createCollection<Cycle>("fiala:cycles:v1", (items) => [...items].sort((a, b) => a.startDate.localeCompare(b.startDate)));
+export const cycles = createCollection<Cycle>("fiala:cycles:v1", (items) => [...items].sort((a, b) => a.startDate.localeCompare(b.startDate)), undefined, isCycle);
 export const useCycles = () => cycles.use();
 
 /** Longest plan the form takes. Anything bigger, e.g. from an edited backup, is drawn up to these so the screen still opens. */

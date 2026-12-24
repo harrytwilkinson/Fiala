@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { addDays, localDateKey } from "./dates";
+import { isMeasurement } from "./backup";
 import { createCollection } from "./store";
 
 // Body measurements (weight, waist) for tracking progress alongside doses.
@@ -16,6 +17,8 @@ export interface Measurement {
 
 export const measurements = createCollection<Measurement>("fiala:measurements:v1", (items) =>
   [...items].sort((a, b) => b.date.localeCompare(a.date)),
+  undefined,
+  isMeasurement,
 );
 export const useMeasurements = () => measurements.use();
 

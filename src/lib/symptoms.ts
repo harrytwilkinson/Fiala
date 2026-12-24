@@ -1,3 +1,4 @@
+import { isSymptom } from "./backup";
 import { createCollection } from "./store";
 
 // Side-effect journal: what the user felt, how bad, and when, so patterns can be
@@ -35,7 +36,7 @@ export interface SymptomEntry {
   notes?: string;
 }
 
-export const symptoms = createCollection<SymptomEntry>("fiala:symptoms:v1", (items) => [...items].sort((a, b) => b.at.localeCompare(a.at)));
+export const symptoms = createCollection<SymptomEntry>("fiala:symptoms:v1", (items) => [...items].sort((a, b) => b.at.localeCompare(a.at)), undefined, isSymptom);
 export const useSymptoms = () => symptoms.use();
 
 export interface SymptomSummary {

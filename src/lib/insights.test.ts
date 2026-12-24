@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { addDays } from "./dates";
 import type { DoseEntry } from "./doseLog";
 import { adherence, doseChanges, spend } from "./insights";
 import type { Schedule } from "./schedules";
+import { doseStreak } from "./streak";
 import type { Vial } from "./vials";
 
 const dose = (id: string, takenAt: string, amount = 0.5, extra: Partial<DoseEntry> = {}): DoseEntry => ({
@@ -44,7 +46,33 @@ describe("adherence", () => {
   });
 });
 
+describe("adherence over time", () => {
+  const daily: Schedule = { id: "s", peptideId: null, peptideName: "Semaglutide", amount: 0.5, unit: "mg", frequency: { kind: "interval", everyDays: 1 }, time: "08:00", startDate: "2026-07-01", active: true };
+  const log = (from: string, count: number) => Array.from({ length: count }, (_, i) => dose(`d${i}`, `${addDays(from, i)}T09:00:00`)).reverse();
+
+  it("gives the same streak as Today, even when it's longer than the period", () => {
+    const entries = log("2026-08-01", 60); // to 29 Sep
+    const a = adherence(daily, entries, "2026-08-31", "2026-09-29", [daily], "2026-09-29");
+    expect(a.due).toBe(30);
+    expect(a.streak).toBe(60);
+    expect(a.streak).toBe(doseStreak([daily], entries, "2026-09-29"));
+  });
+
+  it("leaves paused days out", () => {
+    const held: Schedule = { ...daily, pauses: [{ from: "2026-09-11", to: "2026-09-24" }] };
+    const entries = [...log("2026-09-25", 1), ...log("2026-09-01", 10)];
+    const a = adherence(held, entries, "2026-09-01", "2026-09-25", [held], "2026-09-25");
+    expect(a).toMatchObject({ due: 11, taken: 11, rate: 1, streak: 11, missed: [] });
+  });
+});
+
 describe("dose changes", () => {
+  it("doesn't call the same dose in another unit a change", () => {
+    const log = [dose("b", "2026-09-28T09:00:00Z", 0.25), dose("a", "2026-09-21T09:00:00Z", 250, { unit: "mcg" })];
+    expect(doseChanges(log, [])).toEqual([]);
+    expect(doseChanges([dose("b", "2026-09-28T09:00:00Z", 25, { unit: "units" }), dose("a", "2026-09-21T09:00:00Z", 25, { unit: "mcg" })], [])).toHaveLength(1);
+  });
+
   it("finds each change and the side effects in the next 3 days", () => {
     const entries = [dose("c", "2026-10-05T09:00:00Z", 1), dose("b", "2026-09-28T09:00:00Z", 0.5), dose("a", "2026-09-21T09:00:00Z", 0.5)];
     const symptoms = [

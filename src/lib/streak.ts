@@ -2,7 +2,7 @@ import { addDays } from "./dates";
 import type { DoseEntry } from "./doseLog";
 import { isDueOn, takenOn, type Schedule } from "./schedules";
 
-const LOOK_BACK_DAYS = 366;
+export const LOOK_BACK_DAYS = 366;
 
 /** Share of a day's scheduled doses that were logged; null when nothing was scheduled. */
 function dayProgress(schedules: Schedule[], entries: DoseEntry[], day: string): number | null {

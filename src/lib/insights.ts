@@ -4,6 +4,7 @@
 import { addDays, localDateKey } from "./dates";
 import type { DoseEntry } from "./doseLog";
 import { isDueOn, takenOn, type Schedule } from "./schedules";
+import { LOOK_BACK_DAYS } from "./streak";
 import type { SymptomEntry } from "./symptoms";
 import { doseMg, type Vial } from "./vials";
 
@@ -28,10 +29,12 @@ export function adherence(s: Schedule, entries: DoseEntry[], from: string, to: s
   // Today only counts once it's been logged, so a dose later today isn't a "miss".
   const counted = days.filter((d) => d < today || takenDay(d));
   const taken = counted.filter((d) => takenDay(d));
+  // The streak goes back past `from`, so it agrees with Today's.
   let streak = 0;
-  for (const d of [...counted].reverse()) {
-    if (!takenDay(d)) break;
-    streak++;
+  for (let d = to, i = 0; i < LOOK_BACK_DAYS && d >= s.startDate; d = addDays(d, -1), i++) {
+    if (!isDueOn(s, d)) continue;
+    if (takenDay(d)) streak++;
+    else if (d < today) break;
   }
   return {
     due: counted.length,
@@ -54,6 +57,11 @@ export interface DoseChange {
 }
 
 const label = (e: DoseEntry) => `${e.amount} ${e.unit}`;
+/** 250 mcg and 0.25 mg are the same dose. */
+const sameDose = (a: DoseEntry, b: DoseEntry) => {
+  const size = (e: DoseEntry) => (e.unit === "mg" ? e.amount * 1000 : e.amount);
+  return (a.unit === "units") === (b.unit === "units") && Math.abs(size(a) - size(b)) < 1e-6 * size(a);
+};
 
 /** Each time a peptide's logged dose changed, and the side effects noted in the next `hours`. */
 export function doseChanges(entries: DoseEntry[], symptoms: SymptomEntry[], hours = 72): DoseChange[] {
@@ -64,7 +72,7 @@ export function doseChanges(entries: DoseEntry[], symptoms: SymptomEntry[], hour
   const out: DoseChange[] = [];
   for (const [name, list] of byPeptide) {
     for (let i = 1; i < list.length; i++) {
-      if (label(list[i]) === label(list[i - 1])) continue;
+      if (sameDose(list[i], list[i - 1])) continue;
       const start = Date.parse(list[i].takenAt);
       const end = start + hours * 3_600_000;
       out.push({
