@@ -3,14 +3,16 @@ import { BackHead } from "../components/Calibre";
 import { PlusGate } from "../components/PlusGate";
 import { TITRATION_PRODUCTS, findTitrationProduct, type TitrationProduct } from "../data/titration";
 import { formatDateKey, localDateKey } from "../lib/dates";
+import { useSwapFocus } from "../lib/focus";
 import { href } from "../lib/router";
 import { moveToStep, titrationStatus, titrations, useTitrations, type TitrationPlan } from "../lib/titration";
 
 export function TitrationPage() {
+  const saved = { count: useTitrations().length, what: "dose-step plan", clear: () => titrations.replaceAll([]) };
   return (
     <div className="page">
       <BackHead href={href("plus")} back="Fiala Plus" title="Dose steps" />
-      <PlusGate feature="Dose steps">
+      <PlusGate feature="Dose steps" saved={saved}>
         <Titration />
       </PlusGate>
     </div>
@@ -22,23 +24,26 @@ const fmtMg = (mg: number) => `${mg} mg`;
 function Titration() {
   const plans = useTitrations();
   const [adding, setAdding] = useState(plans.length === 0);
+  const formSlot = useSwapFocus(adding);
   return (
     <>
       <p className="cal-fine">
-        Shows where you are on your product's official label schedule. It never tells you to change dose: only move to a
+        Shows where you are on your product's official US label schedule. It never tells you to change dose: only move to a
         new step when your prescriber has told you to. Many people stay on a step longer or keep a lower dose.
       </p>
       {plans.map((plan) => {
         const product = findTitrationProduct(plan.productId);
         return product ? <PlanCard key={plan.id} plan={plan} product={product} /> : null;
       })}
-      {adding ? (
-        <PlanForm onDone={() => setAdding(false)} />
-      ) : (
-        <button type="button" className="button" onClick={() => setAdding(true)}>
-          Track another product
-        </button>
-      )}
+      <div ref={formSlot} className="slot">
+        {adding ? (
+          <PlanForm onDone={() => setAdding(false)} />
+        ) : (
+          <button type="button" className="button" onClick={() => setAdding(true)}>
+            Track another product
+          </button>
+        )}
+      </div>
     </>
   );
 }

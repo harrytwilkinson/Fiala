@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { DeleteButton } from "../components/DeleteButton";
+import { useSwapFocus } from "../lib/focus";
 import { Head, MiniDial } from "../components/Calibre";
 import { Icon } from "../components/Icon";
 import { PeptideField, choiceId, choiceName, emptyChoice, type PeptideChoice } from "../components/PeptideField";
@@ -14,6 +16,7 @@ import { WEEKDAYS, describeFrequency, formatTime, isDueOn, paused, resumed, sche
 export function SchedulesPage({ prefill }: { prefill: { peptide?: string } }) {
   const all = useSchedules();
   const [showForm, setShowForm] = useState(!!prefill.peptide || all.length === 0);
+  const formSlot = useSwapFocus(showForm);
 
   return (
     <div className="page">
@@ -33,13 +36,15 @@ export function SchedulesPage({ prefill }: { prefill: { peptide?: string } }) {
         </p>
       )}
 
-      {showForm ? (
-        <ScheduleForm prefill={prefill} onDone={() => setShowForm(false)} canCancel={all.length > 0} />
-      ) : (
-        <button type="button" className="button" onClick={() => setShowForm(true)}>
-          New schedule
-        </button>
-      )}
+      <div ref={formSlot} className="slot">
+        {showForm ? (
+          <ScheduleForm prefill={prefill} onDone={() => setShowForm(false)} canCancel={all.length > 0} />
+        ) : (
+          <button type="button" className="button" onClick={() => setShowForm(true)}>
+            New schedule
+          </button>
+        )}
+      </div>
 
       <ul className="list">
         {all.map((s) => (
@@ -101,6 +106,16 @@ function ScheduleCard({ schedule: s }: { schedule: Schedule }) {
   const all = useSchedules();
   const next = nextDue(s, entries, today, all);
   const monday = addDays(today, -((parseDateKey(today).getDay() + 6) % 7));
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(monday, i);
+    const state = !isDueOn(s, day) ? "" : takenOn(s, entries, day, all) ? "on" : day < today ? "miss" : "due";
+    return { day, name: WEEKDAYS[(i + 1) % 7], state };
+  });
+  const weekWords = Object.entries({ on: "logged", miss: "not logged", due: "due" })
+    .map(([state, word]) => [word, week.filter((d) => d.state === state).map((d) => d.name).join(", ")])
+    .filter(([, days]) => days)
+    .map((pair) => pair.join(" "))
+    .join("; ");
   const [h, m] = s.time.split(":").map(Number);
   return (
     <li className={`card schedule-card${s.active ? "" : " finished"}`}>
@@ -118,18 +133,13 @@ function ScheduleCard({ schedule: s }: { schedule: Schedule }) {
         </span>
       </div>
 
-      <div className="week-row" role="img" aria-label={`This week: due on ${WEEKDAYS.filter((_, d) => isDueOn(s, addDays(monday, (d + 6) % 7))).join(", ") || "no days"}`}>
-        {Array.from({ length: 7 }, (_, i) => {
-          const day = addDays(monday, i);
-          const due = isDueOn(s, day);
-          const state = !due ? "" : takenOn(s, entries, day, all) ? " on" : day < today ? " miss" : " due";
-          return (
-            <span key={day} className={`week-day${state}${day === today ? " now" : ""}`}>
-              <i />
-              {WEEKDAYS[(i + 1) % 7].slice(0, 1)}
-            </span>
-          );
-        })}
+      <div className="week-row" role="img" aria-label={`This week: ${weekWords || "nothing due"}`}>
+        {week.map(({ day, name, state }) => (
+          <span key={day} className={`week-day${state ? ` ${state}` : ""}${day === today ? " now" : ""}`}>
+            <i />
+            {name.slice(0, 1)}
+          </span>
+        ))}
       </div>
 
       <dl className="spec">
@@ -157,16 +167,11 @@ function ScheduleCard({ schedule: s }: { schedule: Schedule }) {
         <button type="button" className="pusher" onClick={() => schedules.update(s.id, s.active ? paused(s, today, !!takenOn(s, entries, today, all)) : resumed(s, today, entries))}>
           {s.active ? "Pause" : "Resume"}
         </button>
-        <button
-          type="button"
-          className="log-del"
-          aria-label={`Delete the ${s.peptideName} schedule`}
-          onClick={() => {
-            if (confirm(`Delete the ${s.peptideName} schedule? Calendar events you already added need to be removed in your calendar app.`)) schedules.remove(s.id);
-          }}
-        >
-          <Icon name="trash" />
-        </button>
+        <DeleteButton
+          label={`Delete the ${s.peptideName} schedule`}
+          ask={`Delete the ${s.peptideName} schedule? Calendar events you already added need to be removed in your calendar app.`}
+          onDelete={() => schedules.remove(s.id)}
+        />
       </div>
     </li>
   );

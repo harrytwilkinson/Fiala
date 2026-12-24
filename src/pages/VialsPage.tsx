@@ -1,13 +1,14 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { DeleteButton } from "../components/DeleteButton";
 import { useSchedules } from "../lib/schedules";
 import { Head, ReserveGauge } from "../components/Calibre";
-import { Icon } from "../components/Icon";
 import { useCurrency } from "../lib/currency";
 import { formatMoney } from "../lib/insights";
 import { PeptideField, choiceId, choiceName, emptyChoice, type PeptideChoice } from "../components/PeptideField";
 import { TrackerNav } from "../components/TrackerNav";
 import { formatDateKey, localDateKey } from "../lib/dates";
 import { useDoseLog } from "../lib/doseLog";
+import { useSwapFocus } from "../lib/focus";
 import { fmt } from "../lib/reconstitution";
 import { href } from "../lib/router";
 import { DEFAULT_DISCARD_DAYS, concentrationMgPerMl, useVials, vialStatus, vials, type Vial, type VialStatus, runsOutOn } from "../lib/vials";
@@ -34,6 +35,7 @@ export function VialsPage({ prefill }: { prefill: VialPrefill }) {
   const allSchedules = useSchedules();
   const [showForm, setShowForm] = useState(!!(prefill.peptide || prefill.vialMg) || allVials.length === 0);
   const [showFinished, setShowFinished] = useState(false);
+  const formSlot = useSwapFocus(showForm);
 
   const active = allVials.filter((v) => !v.finished);
   const finished = allVials.filter((v) => v.finished);
@@ -52,13 +54,15 @@ export function VialsPage({ prefill }: { prefill: VialPrefill }) {
         throw it away.
       </p>
 
-      {showForm ? (
-        <VialForm prefill={prefill} onDone={() => setShowForm(false)} canCancel={allVials.length > 0} />
-      ) : (
-        <button type="button" className="button" onClick={() => setShowForm(true)}>
-          Add a mixed vial
-        </button>
-      )}
+      <div ref={formSlot} className="slot">
+        {showForm ? (
+          <VialForm prefill={prefill} onDone={() => setShowForm(false)} canCancel={allVials.length > 0} />
+        ) : (
+          <button type="button" className="button" onClick={() => setShowForm(true)}>
+            Add a mixed vial
+          </button>
+        )}
+      </div>
 
       <ul className="list">
         {active.map((v) => (
@@ -82,8 +86,49 @@ export function VialsPage({ prefill }: { prefill: VialPrefill }) {
   );
 }
 
+function CostForm({ vial, onDone }: { vial: Vial; onDone: () => void }) {
+  const currency = useCurrency();
+  const [cost, setCost] = useState(vial.cost ? String(vial.cost) : "");
+  const [error, setError] = useState("");
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const price = cost.trim() ? parseAmount(cost) : undefined;
+    const unclear = amountProblem(cost);
+    if (unclear) return setError(unclear);
+    if (price !== undefined && !(price > 0)) return setError("Enter a cost greater than 0, or leave it blank.");
+    vials.update(vial.id, { cost: price });
+    onDone();
+  };
+  return (
+    <form className="form cost-form" onSubmit={submit}>
+      <label>
+        <span>Cost of this vial</span>
+        <div className="input-suffix">
+          <input inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} autoFocus />
+          <em>{currency}</em>
+        </div>
+      </label>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="card-tools">
+        <button type="submit" className="pusher on">
+          Save cost
+        </button>
+        <button type="button" className="pusher" onClick={onDone}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function VialCard({ vial, status, runsOut }: { vial: Vial; status: VialStatus; runsOut?: string }) {
   const currency = useCurrency();
+  const [pricing, setPricing] = useState(false);
+  const costButton = useRef<HTMLButtonElement>(null);
   // The discard date has its own line below, so only repeat an alert when it says something else.
   const alert = vial.finished || (status.expiringSoon && !status.empty) ? undefined : vialAlert(status);
   const pct = Math.round(status.remainingFraction * 100);
@@ -143,13 +188,27 @@ function VialCard({ vial, status, runsOut }: { vial: Vial; status: VialStatus; r
           <dt>Doses logged</dt>
           <dd>{status.dosesLogged}</dd>
         </div>
-        {vial.cost && (
+        {(vial.cost || __PLUS__) && (
           <div>
             <dt>Cost</dt>
-            <dd>{formatMoney(vial.cost, currency)}</dd>
+            <dd>
+              {vial.cost && formatMoney(vial.cost, currency)}{" "}
+              <button type="button" className="link-button neutral" ref={costButton} aria-expanded={pricing} aria-label={`${vial.cost ? "Change" : "Add"} the cost of this ${vial.peptideName} vial`} onClick={() => setPricing(!pricing)}>
+                {vial.cost ? "Change" : "Add"}
+              </button>
+            </dd>
           </div>
         )}
       </dl>
+      {pricing && (
+        <CostForm
+          vial={vial}
+          onDone={() => {
+            setPricing(false);
+            costButton.current?.focus();
+          }}
+        />
+      )}
       {vial.notes && <p className="cal-fine">{vial.notes}</p>}
 
       <div className="card-tools">
@@ -161,16 +220,7 @@ function VialCard({ vial, status, runsOut }: { vial: Vial; status: VialStatus; r
         <button type="button" className="pusher" onClick={() => vials.update(vial.id, { finished: !vial.finished })}>
           {vial.finished ? "Reactivate" : "Finish"}
         </button>
-        <button
-          type="button"
-          className="log-del"
-          aria-label={`Delete this ${vial.peptideName} vial`}
-          onClick={() => {
-            if (confirm(`Delete this ${vial.peptideName} vial? Logged doses are kept.`)) vials.remove(vial.id);
-          }}
-        >
-          <Icon name="trash" />
-        </button>
+        <DeleteButton label={`Delete this ${vial.peptideName} vial`} ask={`Delete this ${vial.peptideName} vial? Logged doses are kept.`} onDelete={() => vials.remove(vial.id)} />
       </div>
     </li>
   );

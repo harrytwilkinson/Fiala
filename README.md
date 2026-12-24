@@ -46,7 +46,7 @@ Delete an entry to remove the post. GitHub pauses scheduled workflows after 60 d
 
 ## Fiala Plus
 
-A one-off upgrade that adds a **clinician report** (print or save as PDF), **insights** (adherence, streaks, missed days, side effects after dose changes) and **spend tracking** (monthly spend and cost per dose from vial costs). Everything else stays free. Plus pages live under `#/plus`. On the website anyone can try Plus free for 14 days (`startTrial` in [`src/lib/plus.ts`](src/lib/plus.ts)): it starts when they ask for it, needs no card, is remembered on the device, and isn't offered in the phone apps.
+A one-off upgrade that adds a **clinician report** (print or save as PDF), **insights** (adherence, streaks, missed days, side effects after dose changes), **level curves** (estimated rise and fall from each peptide's half-life), a **cycle planner**, **dose steps** (where you are on a product's US label schedule) and **spend tracking** (monthly spend and cost per dose from vial costs). Everything else stays free. Plus pages live under `#/plus`. On the website anyone can try Plus free for 14 days (`startTrial` in [`src/lib/plus.ts`](src/lib/plus.ts)): it starts when they ask for it, needs no card, is remembered on the device, and isn't offered in the phone apps.
 
 How unlocking works:
 
@@ -58,17 +58,17 @@ Setup (repository **Settings → Secrets and variables → Actions**):
 
 | Secret | What |
 | --- | --- |
-| `PLUS_SIGNING_SECRET` | A long random password (32+ characters). The worker signs with it; the website and native builds derive the public key from it. Never change it, or existing codes stop working. |
+| `PLUS_SIGNING_SECRET` | A long random password (32+ characters). Only the worker uses it, to sign codes. The app checks them with the public half, `PLUS_KEY` in [`src/lib/site.ts`](src/lib/site.ts); the worker's workflow stops if the two don't match. Never change it, or existing codes stop working. |
 | `STRIPE_SECRET_KEY` | Stripe **restricted** key with Checkout Sessions: Read |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | To deploy the worker ([`.github/workflows/worker.yml`](.github/workflows/worker.yml)) |
 
 To change the price: create a new Payment Link in Stripe with the same redirect, add it and its `plink_…` id to `PLUS_OFFERS`, and add the id to `worker/wrangler.toml` (keep the old ids). An offer with an `until` date hands over to the next one by itself.
 
-Plus shows as "coming soon" until both the checkout URL and the signing secret are set. Terms of sale: `src/site/help/terms.html`.
+Plus shows as "coming soon" while the checkout URL or `PLUS_KEY` is empty. Terms of sale: `src/site/help/terms.html`.
 
 ## Visit stats and link previews
 
-- **Visit stats:** set `ANALYTICS_TOKEN` in [`src/lib/site.ts`](src/lib/site.ts) to a Cloudflare Web Analytics site token. This adds cookie-free page counts to the website and its static pages, but never to the native apps. Leave it empty to turn them off. The privacy policy describes it.
+- **Visit stats:** set `ANALYTICS_TOKEN` in [`src/lib/site.ts`](src/lib/site.ts) to a Cloudflare Web Analytics site token. This adds cookie-free page counts to the website and its static pages, but never to the native apps. Leave it empty to turn them off. The privacy policy mentions them only while they're on.
 - **Link previews:** shared links show `public/og-image.png` (1200×630). Its layout is in [`scripts/og-image.html`](scripts/og-image.html), and `scripts/icons.cjs` turns it into the picture.
 
 ## Tip jar

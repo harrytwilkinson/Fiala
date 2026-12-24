@@ -1,20 +1,22 @@
 import { useRef, useState, type FormEvent, type PointerEvent } from "react";
-import { Icon } from "../components/Icon";
+import { DeleteButton } from "../components/DeleteButton";
 import { BackHead } from "../components/Calibre";
 import { PeptideField, choiceId, choiceName, emptyChoice } from "../components/PeptideField";
 import { PlusGate } from "../components/PlusGate";
 import { MAX_CYCLE_REPEATS, MAX_CYCLE_WEEKS, cycleState, cycles, onPeriods, overlapCounts, useCycles, type Cycle } from "../lib/cycles";
 import { addDays, daysBetween, formatDateKey, localDateKey, parseDateKey } from "../lib/dates";
 import { parseWhole } from "../lib/numbers";
+import { useSwapFocus } from "../lib/focus";
 import { href } from "../lib/router";
 
 const WEEKS_SHOWN = 26;
 
 export function CyclesPage() {
+  const saved = { count: useCycles().length, what: "cycle plan", clear: () => cycles.replaceAll([]) };
   return (
     <div className="page">
       <BackHead href={href("plus")} back="Fiala Plus" title="Cycle planner" />
-      <PlusGate feature="The cycle planner">
+      <PlusGate feature="The cycle planner" saved={saved}>
         <Cycles />
       </PlusGate>
     </div>
@@ -32,12 +34,13 @@ function Cycles() {
   const today = localDateKey();
   const from = addDays(weekStart(today), -14);
   const [adding, setAdding] = useState(all.length === 0);
+  const formSlot = useSwapFocus(adding);
 
   return (
     <>
       <p className="cal-fine">
-        Plan weeks on and weeks off for each peptide and see where they overlap. Drag a row sideways to move it by whole weeks.
-        Plans don't log doses or set reminders.
+        Plan weeks on and weeks off for each peptide and see where they overlap. To move a plan, drag its row sideways or use
+        the buttons under its name. Plans don't log doses or set reminders.
       </p>
 
       {all.length > 0 && <Timeline all={all} from={from} today={today} />}
@@ -50,13 +53,15 @@ function Cycles() {
         </ul>
       )}
 
-      {adding ? (
-        <CycleForm onDone={() => setAdding(false)} />
-      ) : (
-        <button type="button" className="button" onClick={() => setAdding(true)}>
-          Plan a cycle
-        </button>
-      )}
+      <div ref={formSlot} className="slot">
+        {adding ? (
+          <CycleForm onDone={() => setAdding(false)} />
+        ) : (
+          <button type="button" className="button" onClick={() => setAdding(true)}>
+            Plan a cycle
+          </button>
+        )}
+      </div>
     </>
   );
 }
@@ -175,16 +180,20 @@ function CycleCard({ cycle, today }: { cycle: Cycle; today: string }) {
         {cycle.weeksOff > 0 && `, ${cycle.weeksOff} off`} · {cycle.repeats} cycle{cycle.repeats === 1 ? "" : "s"} from{" "}
         {formatDateKey(cycle.startDate, { day: "numeric", month: "short", year: "numeric" })}
       </p>
-      <button
-        type="button"
-        className="log-del corner"
-        aria-label={`Delete the ${cycle.peptideName} cycle plan`}
-        onClick={() => {
-          if (confirm(`Delete the ${cycle.peptideName} cycle plan?`)) cycles.remove(cycle.id);
-        }}
-      >
-        <Icon name="trash" />
-      </button>
+      <div className="card-tools">
+        {([-1, 1] as const).map((weeks) => (
+          <button
+            type="button"
+            key={weeks}
+            className="pusher"
+            aria-label={`1 week ${weeks < 0 ? "earlier" : "later"}: ${cycle.peptideName}`}
+            onClick={() => cycles.update(cycle.id, { startDate: addDays(cycle.startDate, weeks * 7) })}
+          >
+            1 week {weeks < 0 ? "earlier" : "later"}
+          </button>
+        ))}
+        <DeleteButton label={`Delete the ${cycle.peptideName} cycle plan`} ask={`Delete the ${cycle.peptideName} cycle plan?`} onDelete={() => cycles.remove(cycle.id)} />
+      </div>
     </li>
   );
 }
@@ -235,7 +244,11 @@ function CycleForm({ onDone }: { onDone: () => void }) {
         <span>Number of cycles</span>
         <input inputMode="numeric" value={repeats} onChange={(e) => setRepeats(e.target.value)} />
       </label>
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="actions">
         <button type="submit" className="button">
           Add to timeline

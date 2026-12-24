@@ -1,19 +1,21 @@
 import { isNative } from "../lib/platform";
 import { BackHead } from "../components/Calibre";
 import { Icon, type IconName } from "../components/Icon";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { daysLeftText } from "../components/PlusGate";
-import { formatDateKey, localDateKey } from "../lib/dates";
-import { LicenceError, TRIAL_DAYS, claimPurchase, currentOffer, forgetPurchase, hasPlus, plusAvailable, rememberPurchase, removePlus, startTrial, unlockWithCode, usePendingPurchase, usePlus, usePlusAccess } from "../lib/plus";
+import { formatDateKey } from "../lib/dates";
+import { focusOn } from "../lib/focus";
+import { HALF_LIFE_HOURS } from "../lib/levels";
+import { LicenceError, TRIAL_DAYS, claimPurchase, currentOffer, forgetPurchase, hasPlus, plusAvailable, plusIsSaved, rememberPurchase, removePlus, startTrial, unlockWithCode, usePendingPurchase, usePlus, usePlusAccess } from "../lib/plus";
 import { href } from "../lib/router";
 
 const FEATURES: { path: string; icon: IconName; title: string; text: string }[] = [
-  { path: "plus/report", icon: "report", title: "Clinician report", text: "A tidy PDF of your doses, schedules, adherence, side effects and weight for any period, ready to print or share at appointments." },
+  { path: "plus/report", icon: "report", title: "Clinician report", text: "A tidy PDF of your doses, schedules, adherence, side effects and weight over the last 1 to 12 months, ready to print or share at appointments." },
   { path: "plus/insights", icon: "chart", title: "Insights", text: "How consistently you've kept to each schedule, your streaks and missed days, and a timeline of doses, side effects and weight together." },
-  { path: "plus/levels", icon: "pulse", title: "Level curves", text: "An estimated rise-and-fall curve for each peptide from its half-life and the doses you log, with now marked." },
+  { path: "plus/levels", icon: "pulse", title: "Level curves", text: `An estimated rise-and-fall curve from the doses you log, for the ${Object.keys(HALF_LIFE_HOURS).length} peptides with a known half-life, such as semaglutide and tirzepatide.` },
   { path: "plus/cycles", icon: "chart", title: "Cycle planner", text: "Plan weeks on and weeks off for each peptide on one timeline, and see where cycles overlap." },
   ...(__FULL__
-    ? [{ path: "plus/steps", icon: "report" as IconName, title: "Dose steps", text: "See where you are on your prescribed product's official label schedule, and the earliest the label allows a next step." }]
+    ? [{ path: "plus/steps", icon: "report" as IconName, title: "Dose steps", text: "See where you are on your prescribed product's official US label schedule, and the earliest the label allows a next step." }]
     : []),
   { path: "plus/spend", icon: "coins", title: "Spend tracker", text: "What you spend each month and the cost of each dose, from the vial costs you enter." },
 ];
@@ -28,13 +30,22 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [codeError, setCodeError] = useState("");
   const [copied, setCopied] = useState(false);
+  const note = useRef<HTMLParagraphElement>(null);
+  /** For news about something further down the page, which would otherwise appear out of sight. */
+  const tell = (text: string) => {
+    setMessage({ tone: "ok", text });
+    requestAnimationFrame(() => focusOn(note.current, { preventScroll: true }));
+    window.scrollTo(0, 0);
+  };
+  const unlocked = (text: string) => (plusIsSaved() ? text : `${text} This browser wouldn't save it, so copy your unlock code below and keep it somewhere safe.`);
 
   const claim = (id: string) => {
     setBusy(true);
     setMessage(null);
     claimPurchase(id)
-      .then(() => setMessage({ tone: "ok", text: "Payment received. Fiala Plus is unlocked. Thank you for supporting Fiala!" }))
+      .then(() => setMessage({ tone: "ok", text: unlocked("Payment received. Fiala Plus is unlocked. Thank you for supporting Fiala!") }))
       .catch((err) => setMessage({ tone: "error", text: err instanceof LicenceError ? err.message : "Something went wrong. Please try again." }))
       .finally(() => setBusy(false));
   };
@@ -52,9 +63,10 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
     try {
       unlockWithCode(code);
       setCode("");
-      setMessage({ tone: "ok", text: "Fiala Plus is unlocked on this device." });
+      setCodeError("");
+      tell(unlocked("Fiala Plus is unlocked on this device."));
     } catch (err) {
-      setMessage({ tone: "error", text: err instanceof LicenceError ? err.message : "That code couldn't be used." });
+      setCodeError(err instanceof LicenceError ? err.message : "That code couldn't be used.");
     }
   };
 
@@ -65,14 +77,14 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setMessage({ tone: "error", text: "Couldn't copy. Use Email it to me instead." });
+      setCodeError("Couldn't copy. Use Email it to me instead.");
     }
   };
 
   const remove = () => {
     if (!confirm("Remove Fiala Plus from this device? Keep your unlock code so you can add it again.")) return;
     removePlus();
-    setMessage({ tone: "ok", text: "Removed from this device." });
+    tell("Removed from this device.");
   };
 
   return (
@@ -86,16 +98,14 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
             : "A one-off upgrade for reports, insights and spend tracking. No subscription, no account, and your data still never leaves your phone."}
       </p>
 
-      {busy && (
-        <p className="notice" role="status">
-          Unlocking Fiala Plus…
-        </p>
-      )}
-      {message && (
-        <p className={message.tone === "ok" ? "notice" : "alert danger"} role="status">
-          {message.text}
-        </p>
-      )}
+      <div role="status" className="slot">
+        {busy && <p className="notice">Unlocking Fiala Plus…</p>}
+        {message && (
+          <p ref={note} className={message.tone === "ok" ? "notice" : "alert danger"}>
+            {message.text}
+          </p>
+        )}
+      </div>
 
       {!plus && pending && !busy && (
         <section className="card form">
@@ -145,7 +155,7 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
               )}
               {access.state === "trial" && (
                 <p className="small" role="status">
-                  <strong>Your free trial is on.</strong> Everything above is open until {formatDateKey(localDateKey(access.endsAt), DATE)}. Nothing is charged when it ends.
+                  <strong>Your free trial is on.</strong> Everything above is open until the end of {formatDateKey(access.lastDay, DATE)}. Nothing is charged when it ends.
                 </p>
               )}
               {access.state === "locked" && access.trialEnded && (
@@ -180,11 +190,16 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
       {!plus && (
         <form className="card form" onSubmit={enterCode}>
           <h2>Have an unlock code?</h2>
-          <p className="muted small">Bought Plus on another device? Paste the code you saved after buying.</p>
+          <p className="muted small">Bought Plus on another device? Paste the code you saved after buying, or the whole email it's in.</p>
           <label>
             <span>Unlock code</span>
-            <textarea rows={3} value={code} onChange={(e) => setCode(e.target.value)} placeholder="FIALA1.…" autoComplete="off" spellCheck={false} />
+            <textarea rows={3} value={code} onChange={(e) => setCode(e.target.value)} placeholder="FIALA1.…" autoComplete="off" spellCheck={false} aria-invalid={!!codeError} />
           </label>
+          {codeError && (
+            <p className="error" role="alert">
+              {codeError}
+            </p>
+          )}
           <button className="button secondary" type="submit" disabled={!code.trim()}>
             Unlock
           </button>
@@ -196,6 +211,7 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
           <h2>Your unlock code</h2>
           <p className="small">
             Keep this safe: it unlocks Plus on your other devices, or this one if you reinstall or clear your browser.
+            {plus.claim.email && " It has your email address inside it, so don't post or share it."}
           </p>
           <textarea className="code-box" rows={3} readOnly value={plus.code} aria-label="Your unlock code" onFocus={(e) => e.target.select()} />
           <div className="actions">
@@ -206,6 +222,11 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
               Email it to me
             </a>
           </div>
+          {codeError && (
+            <p className="error" role="alert">
+              {codeError}
+            </p>
+          )}
           <p className="muted small">
             {plus.claim.email ? `Bought with ${plus.claim.email}. ` : ""}Lost it? Email support@getfiala.com with your Stripe receipt.
           </p>

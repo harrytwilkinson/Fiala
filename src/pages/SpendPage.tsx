@@ -1,7 +1,7 @@
 import { BackHead, Figures, Sec } from "../components/Calibre";
 import { PlusGate } from "../components/PlusGate";
 import { setCurrency, useCurrency } from "../lib/currency";
-import { addDays, localDateKey } from "../lib/dates";
+import { localDateKey } from "../lib/dates";
 import { useDoseLog } from "../lib/doseLog";
 import { CURRENCIES, formatMoney, spend, type Currency } from "../lib/insights";
 import { href } from "../lib/router";
@@ -26,16 +26,18 @@ function Spend() {
   const currency = useCurrency();
   const today = localDateKey();
   const all = spend(vials, entries);
-  const year = spend(vials, entries, addDays(today, -365));
+  // This month and the eleven before it, so the total is what the bars add up to.
+  const [y, m] = today.split("-").map(Number);
+  const year = spend(vials, entries, localDateKey(new Date(y, m - 12, 1)));
   const thisMonth = all.byMonth.find((m) => m.month === today.slice(0, 7))?.total ?? 0;
-  const last12 = year.byMonth.slice(-12);
+  const last12 = year.byMonth;
   const max = Math.max(...last12.map((m) => m.total), 1);
   const money = (n: number) => formatMoney(n, currency);
 
   return (
     <>
       <div className="row">
-        <p className="muted small">From the cost you enter when saving a vial, counted in the month it was mixed.</p>
+        <p className="muted small">From the cost you enter for each vial, counted in the month it was mixed.</p>
         <select value={currency} onChange={(e) => setCurrency(e.target.value as Currency)} aria-label="Currency">
           {CURRENCIES.map((c) => (
             <option key={c}>{c}</option>
@@ -47,7 +49,7 @@ function Spend() {
         <section className="card">
           <p>No costs yet.</p>
           <p className="muted small">
-            Add a cost when you <a href={href("tracker/vials")}>save a mixed vial</a>, and your spend will appear here.
+            Add a cost to any of <a href={href("tracker/vials")}>your vials</a>, and your spend will appear here.
           </p>
         </section>
       ) : (

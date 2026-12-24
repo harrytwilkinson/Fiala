@@ -129,6 +129,34 @@ describe("app unlock", () => {
     expect(plus.hasPlus()).toBe(false);
   });
 
+  it("finds the code in whatever was pasted: a whole email, a quoted reply, or split over lines", async () => {
+    vi.stubEnv("VITE_PLUS_PUBLIC_KEY", PUBLIC);
+    vi.resetModules();
+    const plus = await import("./plus");
+    const code = signClaim({ ref: "abc123", email: "x@y.z", iat: 1 }, SECRET);
+    const lines = code.match(/.{1,60}/g)!;
+    for (const pasted of [
+      `Your Fiala Plus unlock code:\n\n${code}\n\nKeep this email. Paste the code in Fiala under Track > Plus.`,
+      `> Your code:\n> ${lines.join("\n> ")}\n>\n> Thanks`,
+      `\ufeff${lines.join("\u200b\r\n")}  `,
+      `${code}.`,
+    ]) {
+      plus.removePlus();
+      expect(plus.unlockWithCode(pasted).code).toBe(code);
+      expect(plus.plusIsSaved()).toBe(true);
+    }
+  });
+
+  it("says so when the browser won't store the unlock", async () => {
+    vi.stubEnv("VITE_PLUS_PUBLIC_KEY", PUBLIC);
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => { throw new Error("QuotaExceededError"); }, removeItem: () => {} });
+    vi.resetModules();
+    const plus = await import("./plus");
+    plus.unlockWithCode(signClaim({ ref: "abc123", iat: 1 }, SECRET));
+    expect(plus.hasPlus()).toBe(true);
+    expect(plus.plusIsSaved()).toBe(false);
+  });
+
   it("remembers a purchase until it unlocks, so nobody who paid is left with only a Buy button", async () => {
     vi.stubEnv("VITE_PLUS_PUBLIC_KEY", PUBLIC);
     vi.resetModules();
@@ -209,6 +237,31 @@ describe("app unlock", () => {
     }
   });
 
+  it("keeps an unlock the browser wouldn't store when another tab changes something else", async () => {
+    vi.stubEnv("VITE_PLUS_PUBLIC_KEY", PUBLIC);
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => { throw new Error("QuotaExceededError"); }, removeItem: () => {} });
+    const heard: Record<string, (e: { key: string | null }) => void> = {};
+    vi.stubGlobal("window", { addEventListener: (type: string, f: (e: { key: string | null }) => void) => (heard[type] = f), removeEventListener: () => {} });
+    vi.resetModules();
+    const plus = await import("./plus");
+    plus.unlockWithCode(signClaim({ ref: "abc123", iat: 1 }, SECRET));
+    const stop = plus.subscribe(() => {});
+    heard.storage({ key: "fiala:doses:v1" });
+    expect(plus.hasPlus()).toBe(true);
+    heard.storage({ key: "fiala:plus:v2" }); // removed in the other tab
+    expect(plus.hasPlus()).toBe(false);
+    stop();
+  });
+
+  it("doesn't restart a trial that another tab began", async () => {
+    vi.stubEnv("VITE_PLUS_PUBLIC_KEY", PUBLIC);
+    vi.resetModules();
+    const plus = await import("./plus");
+    localStorage.setItem("fiala:plus-trial:v1", "2026-01-01T00:00:00.000Z");
+    plus.startTrial();
+    expect(localStorage.getItem("fiala:plus-trial:v1")).toBe("2026-01-01T00:00:00.000Z");
+  });
+
   it("offers no trial while Plus can't be bought", async () => {
     vi.stubEnv("VITE_PLUS_PUBLIC_KEY", "");
     vi.resetModules();
@@ -218,15 +271,22 @@ describe("app unlock", () => {
 });
 
 describe("trial length", () => {
-  const start = Date.parse("2027-01-01T23:00:00Z");
-  const left = (iso: string) => trialLeft(start, Date.parse(iso))?.daysLeft ?? 0;
-  it("counts down from 14 and ends after 14 full days", () => {
-    expect(left("2027-01-01T23:00:00Z")).toBe(14);
-    expect(left("2027-01-02T22:59:59Z")).toBe(14);
-    expect(left("2027-01-02T23:00:00Z")).toBe(13);
-    expect(left("2027-01-15T22:59:59Z")).toBe(1);
-    expect(left("2027-01-15T23:00:00Z")).toBe(0);
-    expect(left("2026-12-01T00:00:00Z")).toBe(14); // clock set back: never more than 14
+  // Local times, as on the phone: these hold in every time zone, and across the clocks changing (late March).
+  const at = (month: number, day: number, h = 0, m = 0) => new Date(2027, month - 1, day, h, m).getTime();
+  it("gives 14 full days and lasts to the end of the day it names", () => {
+    for (const month of [1, 3]) {
+      const start = at(month, 15, 23);
+      const left = (day: number, h = 0, m = 0) => trialLeft(start, at(month, day, h, m))?.daysLeft ?? 0;
+      expect(trialLeft(start, start)?.lastDay).toBe(`2027-0${month}-29`);
+      expect(left(15, 23)).toBe(14);
+      expect(left(16, 23, 59)).toBe(14);
+      expect(left(17)).toBe(13);
+      expect(left(28, 23, 59)).toBe(2);
+      expect(left(29)).toBe(1);
+      expect(left(29, 23, 59)).toBe(1);
+      expect(left(30)).toBe(0);
+      expect(left(1)).toBe(14); // clock set back: never more than 14
+    }
   });
 });
 

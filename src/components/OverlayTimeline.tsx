@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { formatWeight, weightIn, type Measurement, type WeightUnit } from "../lib/body";
 import { addDays, daysBetween, formatDateKey, localDateKey } from "../lib/dates";
 import type { DoseEntry } from "../lib/doseLog";
 import { SEVERITY_LABEL, type SymptomEntry } from "../lib/symptoms";
+import { Icon } from "./Icon";
 
 // One shared time axis with a lane per peptide (dose dots), a side-effects lane (marker size and colour by
 // severity) and a weight line, so patterns can be spotted and discussed with a clinician.
@@ -26,6 +27,7 @@ interface Props {
 
 export function OverlayTimeline({ entries, symptoms, measurements, unit }: Props) {
   const [range, setRange] = useState<Range>("60");
+  const [picked, setPicked] = useState<string | null>(null);
   const days = RANGES[range];
   const today = localDateKey();
   const from = addDays(today, -(days - 1));
@@ -61,6 +63,24 @@ export function OverlayTimeline({ entries, symptoms, measurements, unit }: Props
     return <p className="muted small">Log doses, side effects or weight and they'll appear here on one timeline.</p>;
   }
 
+  // The days with something on them, and the one being read: the latest until another is picked.
+  const busy = [...new Set([...recent.map((e) => dayOf(e.takenAt)), ...feelings.map((s) => dayOf(s.at)), ...weights.map((w) => w.date)])].sort();
+  const at = picked && busy.includes(picked) ? busy.indexOf(picked) : busy.length - 1;
+  const day = busy[at];
+  const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const onDay = [
+    ...recent.filter((e) => dayOf(e.takenAt) === day).map((e) => ({ at: e.takenAt, text: `${e.peptideName} ${e.amount} ${e.unit}` })),
+    ...feelings.filter((s) => dayOf(s.at) === day).map((s) => ({ at: s.at, text: `${s.symptom}, ${SEVERITY_LABEL[s.severity].toLowerCase()}` })),
+  ]
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+    .map((e) => `${clock(e.at)} · ${e.text}`)
+    .concat(weights.filter((w) => w.date === day).map((w) => `Weight ${formatWeight(w.kg, unit)}`));
+  const pickNearest = (e: MouseEvent<SVGSVGElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const tapped = addDays(from, Math.floor(((e.clientX - box.left) / box.width) * days));
+    setPicked(busy.reduce((best, d) => (Math.abs(daysBetween(d, tapped)) < Math.abs(daysBetween(best, tapped)) ? d : best)));
+  };
+
   return (
     <div className="overlay">
       <div className="segmented" role="group" aria-label="Time range">
@@ -70,7 +90,8 @@ export function OverlayTimeline({ entries, symptoms, measurements, unit }: Props
           </button>
         ))}
       </div>
-      <svg viewBox={`0 0 ${W} ${height}`} className="overlay-chart" role="img" aria-label={`Doses, side effects and weight over the last ${days} days`}>
+      <svg viewBox={`0 0 ${W} ${height}`} className="overlay-chart" role="img" aria-label={`Doses, side effects and weight over the last ${days} days`} onClick={pickNearest}>
+        <line x1={x(day)} x2={x(day)} y1={lanesTop} y2={height - AXIS_H} className="overlay-picked" />
         {ticks.map((t) => (
           <line key={t} x1={x(t, 24)} x2={x(t, 24)} y1={lanesTop} y2={height - AXIS_H} className="chart-grid" />
         ))}
@@ -87,9 +108,7 @@ export function OverlayTimeline({ entries, symptoms, measurements, unit }: Props
                 ? recent
                     .filter((e) => e.peptideName === lane.name)
                     .map((e) => (
-                      <circle key={e.id} cx={x(dayOf(e.takenAt), hourOf(e.takenAt))} cy={mid} r={4} className={`overlay-dose lane-${i}`}>
-                        <title>{`${e.peptideName} ${e.amount} ${e.unit}, ${new Date(e.takenAt).toLocaleString()}`}</title>
-                      </circle>
+                      <circle key={e.id} cx={x(dayOf(e.takenAt), hourOf(e.takenAt))} cy={mid} r={4} className={`overlay-dose lane-${i}`} />
                     ))
                 : feelings.map((s) => (
                     <rect
@@ -101,9 +120,7 @@ export function OverlayTimeline({ entries, symptoms, measurements, unit }: Props
                       rx={1.5}
                       transform={`rotate(45 ${x(dayOf(s.at), hourOf(s.at))} ${mid})`}
                       className={`overlay-symptom sev-${s.severity}`}
-                    >
-                      <title>{`${s.symptom} (${SEVERITY_LABEL[s.severity].toLowerCase()}), ${new Date(s.at).toLocaleString()}`}</title>
-                    </rect>
+                    />
                   ))}
             </g>
           );
@@ -128,6 +145,20 @@ export function OverlayTimeline({ entries, symptoms, measurements, unit }: Props
             </text>
           ))}
       </svg>
+      <div className="overlay-day">
+        <button type="button" className="icon-btn" aria-label="Earlier day" disabled={at === 0} onClick={() => setPicked(busy[at - 1])}>
+          <Icon name="back" />
+        </button>
+        <div role="status">
+          <strong>{formatDateKey(day, { weekday: "short", day: "numeric", month: "short" })}</strong>
+          {onDay.map((line, i) => (
+            <span key={i}>{line}</span>
+          ))}
+        </div>
+        <button type="button" className="icon-btn later" aria-label="Later day" disabled={at === busy.length - 1} onClick={() => setPicked(busy[at + 1])}>
+          <Icon name="back" />
+        </button>
+      </div>
       <div className="site-legend small">
         <span>
           <i className="swatch sev-1" aria-hidden /> Mild

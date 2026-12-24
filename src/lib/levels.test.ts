@@ -34,6 +34,16 @@ describe("levelCurve", () => {
     expect(windowDays(168)).toBe(35);
     expect(windowDays(0.5)).toBe(2);
   });
+
+  it("doesn't draw the last traces of an old dose as a peak", () => {
+    const c = levelCurve([{ atMs: 0, mg: 0.5 }], 168, 80 * 24 * H);
+    expect(c.nowFraction).toBeLessThan(0.01);
+    expect(Math.max(...c.past.map((p) => p[1]))).toBeLessThan(0.05);
+  });
+
+  it("has nothing to show when every dose is still to come", () => {
+    expect(levelCurve([{ atMs: 90 * 24 * H, mg: 1 }], 168, 0).nowFraction).toBe(0);
+  });
 });
 
 describe("half-life table", () => {

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { DeleteButton } from "../components/DeleteButton";
 import { Head, Sec } from "../components/Calibre";
-import { Icon } from "../components/Icon";
 import { TrackerNav } from "../components/TrackerNav";
 import { localDateTimeValue } from "../lib/dates";
 import { useDoseLog } from "../lib/doseLog";
@@ -111,7 +111,11 @@ export function SymptomsPage() {
           <span>Notes (optional)</span>
           <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. after a dose increase" />
         </label>
-        {error && <p className="error">{error}</p>}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
         <button className="button" type="submit">
           {saved ? "Saved ✓" : "Save"}
         </button>
@@ -166,16 +170,7 @@ export function SymptomsPage() {
                 {s.notes && <em>{s.notes}</em>}
               </span>
               <span className="cal-label b">{SEVERITY_LABEL[s.severity]}</span>
-              <button
-                type="button"
-                className="log-del"
-                aria-label={`Delete this ${s.symptom} note`}
-                onClick={() => {
-                  if (confirm(`Delete this ${s.symptom} note?`)) symptoms.remove(s.id);
-                }}
-              >
-                <Icon name="trash" />
-              </button>
+              <DeleteButton label={`Delete this ${s.symptom} note`} ask={`Delete this ${s.symptom} note?`} onDelete={() => symptoms.remove(s.id)} />
             </li>
           ))}
         </ul>

@@ -81,7 +81,11 @@ export function DoseField({ label = "Prescribed dose", dose, unit, onDose, onUni
         </span>
       </div>
       <Thumbwheel label={`Prescribed dose in ${unit}`} value={parseAmount(dose)} step={step} min={step} onChange={(v) => onDose(Number.isFinite(v) ? String(Math.round(v * 100) / 100) : "")} />
-      {error && <p className="error small">{error}</p>}
+      {error && (
+        <p className="error small" role="alert">
+          {error}
+        </p>
+      )}
     </>
   );
 }

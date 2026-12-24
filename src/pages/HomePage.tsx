@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ReserveGauge, Sec, VialMark } from "../components/Calibre";
 import { DoseDial } from "../components/DoseDial";
 import { Icon } from "../components/Icon";
@@ -6,6 +6,7 @@ import { backupIsDue } from "../lib/backup";
 import { useLastBackupAt } from "../lib/backupDevice";
 import { addDays, formatDateKey, localDateKey } from "../lib/dates";
 import { doses, useDoseLog } from "../lib/doseLog";
+import { focusOn } from "../lib/focus";
 import { isNative } from "../lib/platform";
 import { SUPPORT_URL } from "../lib/site";
 import { href, navigate } from "../lib/router";
@@ -73,14 +74,17 @@ export function HomePage() {
   const showBackupNudge = backupIsDue(lastBackupAt, entries.length + allVials.length + allSchedules.length > 0, today);
 
   // A tap on Log is easy to do by accident, so offer to take it back for a few seconds.
-  const [justLogged, setJustLogged] = useState<{ id: string; name: string } | null>(null);
+  const [justLogged, setJustLogged] = useState<{ id: string; name: string; row: string; byKeyboard: boolean } | null>(null);
+  const undo = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!justLogged) return;
+    // The Log button has gone, so the keyboard moves to Undo, which then waits until it's left.
+    if (justLogged.byKeyboard) return undo.current?.focus();
     const id = window.setTimeout(() => setJustLogged(null), 7000);
     return () => clearTimeout(id);
   }, [justLogged]);
 
-  const markTaken = (s: Schedule, day: string) => {
+  const markTaken = (s: Schedule, day: string, byKeyboard: boolean) => {
     const now = new Date();
     const vial = defaultVialFor(vials.get(), s.peptideName, doses.get());
     if (s.unit === "units" && !vial) return navigate("tracker", { schedule: s.id, due: day });
@@ -97,7 +101,7 @@ export function HomePage() {
     });
     if (hasUnsaved()) return; // the warning at the top says so
     tapFeedback("success");
-    setJustLogged({ id: added.id, name: s.peptideName });
+    setJustLogged({ id: added.id, name: s.peptideName, row: `${day} ${s.id}`, byKeyboard });
   };
 
   const todayItems = dueToday.map((s) => ({ s, taken: takenOn(s, entries, today, allSchedules) }));
@@ -182,12 +186,13 @@ export function HomePage() {
                     </span>
                   </span>
                 ) : (
-                  <a className="dose-main" href={href("tracker", { schedule: s.id, due: day })} aria-label={`Log ${index ? "" : "yesterday's "}${s.peptideName} with details`}>
+                  <a className="dose-main" href={href("tracker", { schedule: s.id, due: day })}>
                     <strong>{s.peptideName}</strong>
                     <span>
                       {s.amount} {s.unit} · {formatTime(s.time)}
                       {!index && " yesterday"}
                     </span>
+                    <span className="sr-only">Log with details</span>
                   </a>
                 )}
                 {taken ? (
@@ -196,7 +201,13 @@ export function HomePage() {
                     <b>{new Date(taken.takenAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</b>
                   </span>
                 ) : (
-                  <button type="button" className="pusher" onClick={() => markTaken(s, day)} aria-label={`Mark ${index ? "" : "yesterday's "}${s.peptideName} taken`}>
+                  <button
+                    type="button"
+                    className="pusher"
+                    data-row={`${day} ${s.id}`}
+                    onClick={(e) => markTaken(s, day, e.detail === 0)}
+                    aria-label={`Log ${s.peptideName}, ${s.amount} ${s.unit}${index ? "" : ", for yesterday"}`}
+                  >
                     Log
                   </button>
                 )}
@@ -329,23 +340,31 @@ export function HomePage() {
         )}
       </div>
 
-      {justLogged && (
-        <div className="toast" role="status">
-          <span>
-            <strong>{justLogged.name}</strong> logged
-          </span>
-          <button
-            type="button"
-            className="pusher"
-            onClick={() => {
-              doses.remove(justLogged.id);
-              setJustLogged(null);
-            }}
-          >
-            Undo
-          </button>
-        </div>
-      )}
+      {/* Always on the page, so screen readers announce what appears in it. */}
+      <div role="status" className="slot">
+        {justLogged && (
+          <div className="toast">
+            <span id="just-logged">
+              <strong>{justLogged.name}</strong> logged
+            </span>
+            <button
+              type="button"
+              className="pusher"
+              ref={undo}
+              aria-describedby="just-logged"
+              onBlur={() => justLogged.byKeyboard && document.hasFocus() && setJustLogged(null)}
+              onClick={() => {
+                const { id, row, byKeyboard } = justLogged;
+                doses.remove(id);
+                setJustLogged(null);
+                if (byKeyboard) requestAnimationFrame(() => focusOn(document.querySelector(`[data-row="${CSS.escape(row)}"]`)));
+              }}
+            >
+              Undo
+            </button>
+          </div>
+        )}
+      </div>
 
       <p className="cal-note">
         <strong>Important.</strong> Fiala is for education and personal record-keeping only and is not medical advice. Many

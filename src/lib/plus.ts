@@ -1,16 +1,16 @@
 import { useSyncExternalStore } from "react";
-import { localDateKey } from "./dates";
+import { addDays, daysBetween, localDateKey } from "./dates";
 import { isNative } from "./platform";
 import { verifyCode, type PlusClaim } from "./plusToken";
-import { PLUS_OFFERS, type PlusOffer } from "./site";
+import { PLUS_KEY, PLUS_OFFERS, type PlusOffer } from "./site";
 
 // Fiala Plus unlock. Bought on Stripe Checkout, which sends the buyer back to
 // #/plus?session_id=… . The app swaps that for a signed unlock code from the
 // Fiala unlock service (worker/), then keeps Plus unlocked offline for good:
 // the code is checked on the device against the public key built into the app.
 
-/** Ed25519 public key for unlock codes, injected at build time (see scripts/plus-public-key.ts). */
-export const PLUS_PUBLIC_KEY: string = import.meta.env.VITE_PLUS_PUBLIC_KEY ?? "";
+/** Checks unlock codes. VITE_PLUS_PUBLIC_KEY swaps in another key for testing. */
+export const PLUS_PUBLIC_KEY: string = import.meta.env.VITE_PLUS_PUBLIC_KEY ?? PLUS_KEY;
 export const CLAIM_URL = "https://plus.getfiala.com/claim";
 const KEY = "fiala:plus:v2";
 
@@ -45,9 +45,24 @@ function save(next: PlusLicence | null) {
   listeners.forEach((l) => l());
 }
 
-const subscribe = (l: () => void) => {
+/**
+ * Another tab bought Plus, started the trial or removed the code. Only what changed is read again: this tab may hold an
+ * unlock that the browser wouldn't store. (No key means everything was cleared.)
+ */
+function readAgain({ key }: StorageEvent) {
+  if (key === KEY || key === null) licence = read();
+  if (key === TRIAL_KEY) trialStart ??= readTrial();
+  if (key === PENDING_KEY || key === null) pending = readPending();
+  listeners.forEach((l) => l());
+}
+
+export const subscribe = (l: () => void) => {
+  if (listeners.size === 0) window.addEventListener("storage", readAgain);
   listeners.add(l);
-  return () => listeners.delete(l);
+  return () => {
+    listeners.delete(l);
+    if (listeners.size === 0) window.removeEventListener("storage", readAgain);
+  };
 };
 
 /** The bought licence, if there is one. A free trial isn't a licence: see usePlusAccess. */
@@ -56,6 +71,15 @@ export function usePlus(): PlusLicence | null {
 }
 
 export const hasPlus = () => licence !== null;
+
+/** False where the browser wouldn't store the unlock: it's gone at the next visit unless the code is kept. */
+export function plusIsSaved(): boolean {
+  try {
+    return localStorage.getItem(KEY) !== null;
+  } catch {
+    return false;
+  }
+}
 
 /** Today's price, and the one that follows it if this one has an end date. */
 export function currentOffer(today = localDateKey(), offers: PlusOffer[] = PLUS_OFFERS): { offer: PlusOffer; next?: PlusOffer } {
@@ -72,7 +96,6 @@ export const plusAvailable = () => currentOffer().offer.checkoutUrl !== "" && PL
 
 export const TRIAL_DAYS = 14;
 const TRIAL_KEY = "fiala:plus-trial:v1";
-const DAY_MS = 86_400_000;
 
 function readTrial(): number | null {
   try {
@@ -85,17 +108,18 @@ function readTrial(): number | null {
 
 let trialStart = /* @__PURE__ */ readTrial();
 
-/** Time left on a trial, or null once it's over. */
-export function trialLeft(start: number, now = Date.now()): { daysLeft: number; endsAt: Date } | null {
-  const end = start + TRIAL_DAYS * DAY_MS;
-  if (now >= end) return null;
-  return { daysLeft: Math.min(TRIAL_DAYS, Math.ceil((end - now) / DAY_MS)), endsAt: new Date(end) };
+/** Time left on a trial, or null once it's over. It lasts to the end of its last day, so "open until 6 January" is true all day. */
+export function trialLeft(start: number, now = Date.now()): { daysLeft: number; lastDay: string } | null {
+  const lastDay = addDays(localDateKey(new Date(start)), TRIAL_DAYS);
+  const daysLeft = daysBetween(localDateKey(new Date(now)), lastDay) + 1;
+  return daysLeft > 0 ? { daysLeft: Math.min(TRIAL_DAYS, daysLeft), lastDay } : null;
 }
 
 /** The phone apps can't sell Plus yet, so a trial there would lead nowhere. */
 const trialOffered = () => !isNative && plusAvailable();
 
 export function startTrial() {
+  trialStart ??= readTrial(); // it may have been started in another tab
   if (trialStart !== null || licence || !trialOffered()) return;
   trialStart = Date.now();
   try {
@@ -108,7 +132,7 @@ export function startTrial() {
 
 export type PlusAccess =
   | { state: "owned" }
-  | { state: "trial"; daysLeft: number; endsAt: Date }
+  | { state: "trial"; daysLeft: number; lastDay: string }
   | { state: "locked"; canTry: boolean; trialEnded: boolean };
 
 /** Whether Plus features are open on this device, and why. */
@@ -171,11 +195,21 @@ export async function resumePurchase(): Promise<void> {
   await claimPurchase(pending).catch(() => {});
 }
 
+/**
+ * Finds the unlock code in whatever was pasted: the whole email it came in, a quoted reply, or a code split over lines.
+ * The last part is always 86 characters (an Ed25519 signature), which is how it's told apart from text after it.
+ */
+export function findCode(pasted: string): string {
+  const joined = pasted.replace(/[\s>\u200b-\u200d\u2060\ufeff]+/g, "");
+  return /FIALA1\.[\w-]+\.[\w-]{86}/.exec(joined)?.[0] ?? joined;
+}
+
 /** Unlock with a code (pasted, or returned by the unlock service). */
-export function unlockWithCode(code: string): PlusLicence {
+export function unlockWithCode(pasted: string): PlusLicence {
+  const code = findCode(pasted);
   const claim = verifyCode(code, PLUS_PUBLIC_KEY);
   if (!claim) throw new LicenceError("That unlock code isn't valid. Copy the whole code, starting with FIALA1.");
-  const next = { code: code.trim().replace(/\s+/g, ""), claim, unlockedAt: new Date().toISOString() };
+  const next = { code, claim, unlockedAt: new Date().toISOString() };
   save(next);
   if (pending) setPending(null);
   return next;

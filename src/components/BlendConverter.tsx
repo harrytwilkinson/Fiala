@@ -7,6 +7,7 @@ import { href } from "../lib/router";
 import { Icon } from "./Icon";
 import { Stepper } from "./Instrument";
 import { DoseField, Readout } from "./Readout";
+import { Warnings } from "./Warnings";
 
 const PRESETS = /* @__PURE__ */ STACKS.filter((s) => s.exampleVial); // PURE: dropped from store builds along with the converter below
 
@@ -122,7 +123,7 @@ export function BlendConverter({ initialStack }: { initialStack?: string }) {
         <button type="button" className="pusher" onClick={() => setRows([...rows, { name: "", mg: "" }])}>
           Add peptide
         </button>
-        {touched && errorFor("components") && <p className="error small">{errorFor("components")}</p>}
+        {touched && errorFor("components") && <p className="error small" role="alert">{errorFor("components")}</p>}
       </Sec>
 
       <div className="step-grid">
@@ -138,19 +139,14 @@ export function BlendConverter({ initialStack }: { initialStack?: string }) {
           </select>
         </label>
       </div>
-      {errorFor("waterMl") && <p className="error small">{errorFor("waterMl")}</p>}
+      {errorFor("waterMl") && <p className="error small" role="alert">{errorFor("waterMl")}</p>}
 
       <DoseField dose={dose} unit={doseUnit} onDose={setDose} onUnit={setDoseUnit} error={errorFor("doseMg")} />
 
+      <Warnings items={result?.basis.warnings ?? []} />
+
       {result && (
         <>
-          {result.basis.warnings.length > 0 && (
-            <ul className="warnings">
-              {result.basis.warnings.map((w) => (
-                <li key={w}>{w}</li>
-              ))}
-            </ul>
-          )}
           <Sec title="This draw contains" right={<span className="cal-label b">{fmt(Math.floor(result.basis.dosesPerVial + 1e-9), 0)} draws / vial</span>}>
             <table className="blend-table">
               <thead>

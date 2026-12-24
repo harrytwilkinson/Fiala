@@ -20,7 +20,7 @@ import { VIAL_GUIDES, guidesFor, vialLabel, type VialGuide } from "../data/vialG
 import type { NewsItem } from "../lib/newsFeed";
 import { href, openInApp, setSiteRoot } from "../lib/router";
 import type { Searchable } from "../lib/search";
-import { SHARE_IMAGE, SITE_URL, SUPPORT_URL, peptidePageUrl, stackPageUrl, vialGuidePageUrl } from "../lib/site";
+import { ANALYTICS_TOKEN, SHARE_IMAGE, SITE_URL, SUPPORT_URL, peptidePageUrl, stackPageUrl, vialGuidePageUrl } from "../lib/site";
 import { esc, metaDescription, peptideTitle, relatedPeptides, slug } from "../lib/sitePages";
 import { LibraryRow } from "../pages/LibraryPage";
 import { PeptideBody, PeptideSpecs, catalogueRef, dialProps } from "../pages/PeptideDetailPage";
@@ -480,9 +480,12 @@ export function glossaryPage(): string {
 /**
  * The help text for one build flavour. Parts marked converter go where there is no converter, and parts marked plus
  * where there is no Fiala Plus; parts marked website (tips, which the app stores want paid through them) go from every
- * store build.
+ * store build; parts marked visits go while visits aren't counted.
  */
-export function helpText(html: string, has: Record<"converter" | "plus" | "website", boolean> = { converter: __CONVERTER__, plus: __PLUS__, website: __FULL__ }): string {
+export function helpText(
+  html: string,
+  has: Record<"converter" | "plus" | "website" | "visits", boolean> = { converter: __CONVERTER__, plus: __PLUS__, website: __FULL__, visits: ANALYTICS_TOKEN !== "" },
+): string {
   return Object.entries(has).reduce(
     (text, [part, keep]) => text.replace(keep ? new RegExp(`<!--/?${part}-->\\n?`, "g") : new RegExp(`<!--${part}-->[\\s\\S]*?<!--/${part}-->\\n*`, "g"), ""),
     html,
@@ -500,7 +503,7 @@ const helpPage = (file: string, title: string, label: string, description: strin
 
 /** The help pages keep the addresses the app, the app stores and Stripe link to. */
 export const helpPages = (): Record<string, string> => ({
-  "privacy.html": helpPage("privacy.html", "Privacy Policy", "Effective 23 December 2026", "Fiala privacy policy: your data stays on your device.", privacyText),
+  "privacy.html": helpPage("privacy.html", "Privacy Policy", "Effective 24 December 2026", "Fiala privacy policy: your data stays on your device.", privacyText),
   "support.html": helpPage("support.html", "Support", "Help & contact", "Help and support for Fiala: installing, backups, reminders and contact.", supportText),
   // Nothing is for sale where Plus is left out.
   ...(__PLUS__ && {

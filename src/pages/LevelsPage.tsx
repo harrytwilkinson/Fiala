@@ -18,23 +18,49 @@ export function LevelsPage({ peptideId }: { peptideId?: string }) {
   );
 }
 
+const percent = (f: number) => (f < 0.01 ? "under 1%" : `${Math.round(f * 100)}%`);
+
 function Levels({ initial }: { initial?: string }) {
   const entries = useDoseLog();
   const vialsById = new Map(useVials().map((v) => [v.id, v]));
   const logged = [...new Set(entries.map((e) => e.peptideId).filter((id): id is string => !!id && id in HALF_LIFE_HOURS))];
   const [chosen, setChosen] = useState(initial && logged.includes(initial) ? initial : logged[0]);
 
+  const without = [...new Set(entries.filter((e) => !e.peptideId || !(e.peptideId in HALF_LIFE_HOURS)).map((e) => e.peptideName))];
+  const covered = (
+    <>
+      {without.length > 0 && (
+        <p className="cal-fine">
+          There's no curve yet for {without.slice(0, 5).join(", ")}
+          {without.length > 5 && ` and ${without.length - 5} more`}.
+        </p>
+      )}
+      <details className="cal-fine">
+        <summary>The {Object.keys(HALF_LIFE_HOURS).length} peptides with a curve</summary>
+        <p>
+          {Object.keys(HALF_LIFE_HOURS)
+            .map((id) => findPeptide(id)?.name ?? id)
+            .sort((a, b) => a.localeCompare(b))
+            .join(", ")}
+        </p>
+      </details>
+    </>
+  );
+
   if (logged.length === 0) {
     return (
-      <section className="card">
-        <p>
-          Log a dose of a peptide with a known half-life, such as semaglutide, tirzepatide or ipamorelin, and its estimated
-          level curve will appear here.
-        </p>
-        <a className="button" href={href("tracker")}>
-          Log a dose
-        </a>
-      </section>
+      <>
+        <section className="card">
+          <p>
+            Log a dose of a peptide with a known half-life, such as semaglutide, tirzepatide or ipamorelin, and its estimated
+            level curve will appear here.
+          </p>
+          <a className="button" href={href("tracker")}>
+            Log a dose
+          </a>
+        </section>
+        {covered}
+      </>
     );
   }
 
@@ -65,7 +91,7 @@ function Levels({ initial }: { initial?: string }) {
       <section className="readout scope">
         <div className="readout-row">
           <span className="cal-label b">{peptide.name} · estimate</span>
-          <span className="cal-label lume">{Math.round(curve.nowFraction * 100)}% of peak now</span>
+          <span className="cal-label lume">{percent(curve.nowFraction)} of peak now</span>
         </div>
         <LevelChart curve={curve} doses={points.map((p) => p.atMs)} />
         <dl className="stats three flat two-up">
@@ -87,6 +113,7 @@ function Levels({ initial }: { initial?: string }) {
         your logged doses.
         {skipped > 0 && ` ${skipped} dose${skipped === 1 ? " was" : "s were"} logged in syringe units without a vial, so ${skipped === 1 ? "it isn't" : "they aren't"} included.`}
       </p>
+      {covered}
     </>
   );
 }
@@ -113,7 +140,7 @@ function LevelChart({ curve, doses }: { curve: LevelCurve; doses: number[] }) {
   };
 
   return (
-    <svg className="level-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Estimated level now ${Math.round(curve.nowFraction * 100)}% of its highest point in this period`}>
+    <svg className="level-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Estimated level now ${percent(curve.nowFraction)} of its peak`}>
       <defs>
         <linearGradient id="level-fill" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" className="level-stop-top" />

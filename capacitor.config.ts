@@ -6,6 +6,8 @@ const config: CapacitorConfig = {
   appId: "com.getfiala.app",
   appName: "Fiala",
   webDir: "dist",
+  // Pinch to enlarge, as in a browser. Capacitor turns it off by default.
+  zoomEnabled: true,
   ios: {
     contentInset: "never",
   },

@@ -1,3 +1,4 @@
+import { Arrived } from "./components/Arrived";
 import { Onboarding } from "./components/Onboarding";
 import { Suspense } from "react";
 import { findPeptide } from "./data/peptides";
@@ -117,7 +118,10 @@ export function App() {
       {/* inert: keep focus and screen readers inside the walkthrough while it is open */}
       <main key={key} inert={onboardingOpen}>
         <ScreenBoundary>
-          <Suspense fallback={null}>{page}</Suspense>
+          <Suspense fallback={null}>
+            {page}
+            <Arrived />
+          </Suspense>
         </ScreenBoundary>
       </main>
       <TabBar active={tab} inert={onboardingOpen} />

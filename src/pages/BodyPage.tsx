@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { DeleteButton } from "../components/DeleteButton";
 import { Figures, Head } from "../components/Calibre";
-import { Icon } from "../components/Icon";
 import { TrackerNav } from "../components/TrackerNav";
 import { WeightChart } from "../components/WeightChart";
 import {
@@ -174,7 +174,7 @@ export function BodyPage() {
             <input inputMode="decimal" value={waist} onChange={(e) => setWaist(e.target.value)} />
             <div className="segmented" role="group" aria-label="Length unit">
               {(["cm", "in"] as const).map((u) => (
-                <button type="button" key={u} className={units.length === u ? "active" : ""} onClick={() => setBodyUnits({ length: u })}>
+                <button type="button" key={u} className={units.length === u ? "active" : ""} aria-pressed={units.length === u} onClick={() => setBodyUnits({ length: u })}>
                   {u}
                 </button>
               ))}
@@ -186,7 +186,11 @@ export function BodyPage() {
           <span>Notes (optional)</span>
           <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. after breakfast" />
         </label>
-        {error && <p className="error">{error}</p>}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
         <button className="button" type="submit">
           {saved ? "Saved ✓" : "Save measurement"}
         </button>
@@ -210,16 +214,7 @@ export function BodyPage() {
                 {m.notes && <em>{m.notes}</em>}
               </span>
               {m.weightKg && <b className="log-amt">{formatWeight(m.weightKg, units.weight)}</b>}
-              <button
-                type="button"
-                className="log-del"
-                aria-label={`Delete the measurement from ${formatDateKey(m.date)}`}
-                onClick={() => {
-                  if (confirm("Delete this measurement?")) measurements.remove(m.id);
-                }}
-              >
-                <Icon name="trash" />
-              </button>
+              <DeleteButton label={`Delete the measurement from ${formatDateKey(m.date)}`} ask="Delete this measurement?" onDelete={() => measurements.remove(m.id)} />
             </li>
           ))}
         </ul>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
 import { STATUS_LABEL } from "../data/peptides";
+import { focusOn } from "../lib/focus";
 import { completeOnboarding, hasCompletedOnboarding } from "../lib/onboarding";
 import { isNative } from "../lib/platform";
 import { SYRINGES } from "../lib/reconstitution";
@@ -123,13 +124,15 @@ export function Onboarding() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") setIndex((i) => Math.min(LAST, i + 1));
       if (e.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
+      if (e.key === "Escape" && replay) completeOnboarding();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
+      requestAnimationFrame(() => focusOn(document.querySelector("main h1"), { preventScroll: true }));
     };
-  }, []);
+  }, [replay]);
 
   const onTouchStart = (e: TouchEvent) => (touchX.current = e.touches[0].clientX);
   const onTouchEnd = (e: TouchEvent) => {

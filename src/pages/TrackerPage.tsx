@@ -1,7 +1,7 @@
 import { memo, useMemo, useState, type FormEvent } from "react";
+import { DeleteButton } from "../components/DeleteButton";
 import { PeptideField, choiceId, choiceName, emptyChoice, type PeptideChoice } from "../components/PeptideField";
 import { Head } from "../components/Calibre";
-import { Icon } from "../components/Icon";
 import { LogTape } from "../components/LogTape";
 import { TrackerNav } from "../components/TrackerNav";
 import { addDays, formatDateKey, localDateKey, localDateTimeValue } from "../lib/dates";
@@ -288,16 +288,7 @@ const History = memo(function History({ entries, vials }: { entries: DoseEntry[]
                   {e.amount}
                   <i>{e.unit}</i>
                 </b>
-                <button
-                  type="button"
-                  className="log-del"
-                  aria-label={`Delete this ${e.peptideName} entry`}
-                  onClick={() => {
-                    if (confirm(`Delete this ${e.peptideName} entry?`)) doses.remove(e.id);
-                  }}
-                >
-                  <Icon name="trash" />
-                </button>
+                <DeleteButton label={`Delete this ${e.peptideName} entry`} ask={`Delete this ${e.peptideName} entry?`} onDelete={() => doses.remove(e.id)} />
               </li>
             ))}
           </ul>

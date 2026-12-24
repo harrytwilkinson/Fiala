@@ -16,6 +16,7 @@ import {
 } from "../lib/reconstitution";
 import { amountProblem, parseAmount } from "../lib/numbers";
 import { href } from "../lib/router";
+import { Warnings } from "../components/Warnings";
 
 // A general-purpose unit converter: it never suggests a dose and isn't tied to
 // any particular compound. The user enters the dose they've been prescribed.
@@ -108,7 +109,7 @@ function SingleConverter() {
         <Stepper label="In the vial" unit="mg" value={vialMg} onChange={setVialMg} presets={[1, 2, 5, 10, 15, 20, 30, 50]} invalid={!!errorFor("vialMg")} />
         <Stepper label="Water added" unit="mL" value={waterMl} onChange={setWaterMl} step={0.5} min={0.5} invalid={!!errorFor("waterMl")} />
       </div>
-      {(errorFor("vialMg") || errorFor("waterMl")) && <p className="error small">{errorFor("vialMg") ?? errorFor("waterMl")}</p>}
+      {(errorFor("vialMg") || errorFor("waterMl")) && <p className="error small" role="alert">{errorFor("vialMg") ?? errorFor("waterMl")}</p>}
 
       <DoseField dose={dose} unit={doseUnit} onDose={setDose} onUnit={setDoseUnit} error={errorFor("doseMg")} />
 
@@ -133,13 +134,7 @@ function SingleConverter() {
         </div>
       </dl>
 
-      {result && result.warnings.length > 0 && (
-        <ul className="warnings">
-          {result.warnings.map((w) => (
-            <li key={w}>{w}</li>
-          ))}
-        </ul>
-      )}
+      <Warnings items={result?.warnings ?? []} />
 
       <div className="cal-cta">
         {logHref ? (
