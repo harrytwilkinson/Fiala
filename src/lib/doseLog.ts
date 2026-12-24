@@ -1,3 +1,4 @@
+import { isDose } from "./backup";
 import { createCollection } from "./store";
 
 // Dose history is kept on-device only (localStorage). Nothing leaves the
@@ -33,13 +34,17 @@ export interface DoseEntry {
   vialId?: string;
   /** Schedule this dose fulfils, for the Today view. */
   scheduleId?: string;
+  /** The scheduled day it was logged for ("YYYY-MM-DD"), when it was logged from Today. */
+  dueOn?: string;
+  /** Date.getTimezoneOffset() where it was taken, so travelling doesn't move it to another day. */
+  tzOffset?: number;
 }
 
 export function sortByDate(entries: DoseEntry[]): DoseEntry[] {
   return [...entries].sort((a, b) => b.takenAt.localeCompare(a.takenAt));
 }
 
-export const doses = createCollection<DoseEntry>("fiala:doses:v1", sortByDate, "peptide-compass:doses:v1");
+export const doses = createCollection<DoseEntry>("fiala:doses:v1", sortByDate, "peptide-compass:doses:v1", isDose);
 
 export const useDoseLog = () => doses.use();
 

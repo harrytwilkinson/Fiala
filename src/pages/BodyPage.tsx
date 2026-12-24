@@ -39,7 +39,8 @@ export function BodyPage() {
   const [range, setRange] = useState<Range>("3m");
   const [dosePeptide, setDosePeptide] = useState("");
 
-  const [date, setDate] = useState(localDateKey());
+  // Null = today, worked out when it is saved, so a page left open overnight does not log yesterday.
+  const [date, setDate] = useState<string | null>(null);
   const [weight, setWeight] = useState("");
   const [pounds, setPounds] = useState(""); // the "lb" part when entering stone + lb
   const [waist, setWaist] = useState("");
@@ -57,7 +58,7 @@ export function BodyPage() {
     e.preventDefault();
     const unclear = amountProblem(weight) ?? amountProblem(pounds) ?? amountProblem(waist);
     if (unclear) return setError(unclear);
-    if (!date) return setError("Enter a date.");
+    if (date === "") return setError("Enter a date.");
     const w = parseAmount(weight);
     const extraLb = parseAmount(pounds) || 0;
     const wc = parseAmount(waist);
@@ -72,7 +73,7 @@ export function BodyPage() {
       waistCm = units.length === "cm" ? wc : inToCm(wc);
     }
     if (weightKg === undefined && waistCm === undefined) return setError("Enter a weight, a waist measurement, or both.");
-    measurements.add({ date, weightKg, waistCm, notes: notes.trim() || undefined });
+    measurements.add({ date: date ?? localDateKey(), weightKg, waistCm, notes: notes.trim() || undefined });
     tapFeedback();
     setError("");
     setWeight("");
@@ -145,7 +146,7 @@ export function BodyPage() {
       <form className="card form" onSubmit={submit}>
         <label>
           <span>Date</span>
-          <input type="date" value={date} max={localDateKey()} onChange={(e) => setDate(e.target.value)} />
+          <input type="date" value={date ?? localDateKey()} max={localDateKey()} onChange={(e) => setDate(e.target.value)} />
         </label>
         <label>
           <span>Weight</span>

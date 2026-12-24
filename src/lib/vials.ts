@@ -2,6 +2,7 @@ import { addDays, daysBetween, localDateKey } from "./dates";
 import type { DoseEntry } from "./doseLog";
 import { UNITS_PER_ML } from "./reconstitution";
 import { isDueOn, takenOn, type Schedule } from "./schedules";
+import { isVial } from "./backup";
 import { createCollection } from "./store";
 
 // A reconstituted vial. Remaining peptide is derived from the doses logged
@@ -31,6 +32,7 @@ export const vials = createCollection<Vial>(
   "fiala:vials:v1",
   (items) => [...items].sort((a, b) => Number(a.finished) - Number(b.finished) || b.mixedOn.localeCompare(a.mixedOn)),
   "peptide-compass:vials:v1",
+  isVial,
 );
 
 export const useVials = () => vials.use();
@@ -114,7 +116,7 @@ export function defaultVialFor(all: Vial[], peptideName: string, entries: DoseEn
 
 /**
  * The day the last dose in this vial is due, following the active schedules for its peptide.
- * Today's doses count only if they haven't been taken yet. Undefined when nothing is scheduled
+ * Doses already taken don't count. Undefined when nothing is scheduled
  * or doses left isn't known yet.
  */
 export function runsOutOn(
@@ -132,7 +134,7 @@ export function runsOutOn(
   for (let i = 0; i <= horizonDays; i++) {
     const day = addDays(today, i);
     for (const s of own) {
-      if (!isDueOn(s, day) || (i === 0 && takenOn(s, entries, day, allSchedules))) continue;
+      if (!isDueOn(s, day) || (i <= 1 && takenOn(s, entries, day, allSchedules))) continue;
       left -= 1;
       if (left === 0) return day;
     }

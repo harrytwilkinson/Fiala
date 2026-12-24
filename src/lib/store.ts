@@ -81,10 +81,64 @@ export function useUnsaved(): boolean {
   );
 }
 
+// ---------- Saved data that couldn't be read ----------
+
+const UNREADABLE = ":unreadable";
+const HIDDEN_KEY = "fiala:unreadable-hidden";
+const unreadableListeners = new Set<() => void>();
+
+const unreadableKeys = (): string[] => Object.keys(localStorage).filter((k) => k.endsWith(UNREADABLE));
+
+/** Keep a copy, because the next save writes over the original. */
+function keepUnreadable(key: string, raw: string) {
+  try {
+    if (localStorage.getItem(key + UNREADABLE) === raw) return;
+    localStorage.setItem(key + UNREADABLE, raw);
+    localStorage.removeItem(HIDDEN_KEY);
+  } catch {
+    // No room for a copy.
+  }
+}
+
+function hasUnreadable(): boolean {
+  try {
+    return hasStorage() && unreadableKeys().length > 0 && localStorage.getItem(HIDDEN_KEY) === null;
+  } catch {
+    return false;
+  }
+}
+
+/** True while there's damaged data the user hasn't dealt with. */
+export function useUnreadable(): boolean {
+  return useSyncExternalStore(
+    (l) => {
+      unreadableListeners.add(l);
+      return () => unreadableListeners.delete(l);
+    },
+    hasUnreadable,
+    () => false,
+  );
+}
+
+/** Every damaged copy as text, for saving to a file. */
+export const unreadableCopy = (): string => unreadableKeys().map((k) => `${k}\n${localStorage.getItem(k)}`).join("\n\n");
+
+/** Stop mentioning it. The copy stays. */
+export function hideUnreadable() {
+  try {
+    localStorage.setItem(HIDDEN_KEY, "1");
+  } catch {
+    // It will be mentioned again next time.
+  }
+  unreadableListeners.forEach((l) => l());
+}
+
 export function createCollection<T extends { id: string }>(
   key: string,
   normalize: (items: T[]) => T[] = (items) => items,
   legacyKey?: string,
+  /** Tells good records from damaged ones; only used when the list as a whole can't be read. */
+  valid?: (x: unknown) => x is T,
 ): Collection<T> {
   const listeners = new Set<() => void>();
   if (legacyKey) migrateKey(legacyKey, key);
@@ -92,19 +146,16 @@ export function createCollection<T extends { id: string }>(
   const read = (): T[] => {
     if (!hasStorage()) return [];
     let raw: string | null = null;
+    let parsed: unknown;
     try {
       raw = localStorage.getItem(key);
-      const parsed = raw ? JSON.parse(raw) : [];
+      parsed = raw ? JSON.parse(raw) : [];
       if (!Array.isArray(parsed)) throw new Error("not a list");
       return normalize(parsed);
     } catch {
-      // Unreadable. Keep a copy, because the next save writes over the original.
-      try {
-        if (raw) localStorage.setItem(`${key}:unreadable`, raw);
-      } catch {
-        // No room for a copy.
-      }
-      return [];
+      if (raw) keepUnreadable(key, raw);
+      // One damaged record mustn't hide the good ones.
+      return Array.isArray(parsed) && valid ? normalize(parsed.filter(valid)) : [];
     }
   };
 

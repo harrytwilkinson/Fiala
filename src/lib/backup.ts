@@ -72,11 +72,16 @@ export function parseBackup(text: string): ParsedBackup {
   }
 
   let skipped = 0;
-  const pick = <T>(list: unknown, valid: (x: unknown) => x is T): T[] => {
-    if (!Array.isArray(list)) return [];
+  const pick = <T extends { id: string }>(list: unknown, valid: (x: unknown) => x is T): T[] => {
+    if (list === undefined) return []; // not in older backups
+    if (!Array.isArray(list)) {
+      skipped++;
+      return [];
+    }
     const out = list.filter(valid);
     skipped += list.length - out.length;
-    return out;
+    // The same record twice is one record.
+    return [...new Map(out.map((x) => [x.id, x])).values()];
   };
 
   return {
@@ -136,10 +141,11 @@ function isObject(x: unknown): x is Record<string, unknown> {
 }
 const str = (x: unknown): x is string => typeof x === "string" && x.length > 0;
 const optStr = (x: unknown) => x === undefined || typeof x === "string";
+const optDay = (x: unknown) => x === undefined || (typeof x === "string" && DATE_KEY.test(x));
 const pos = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x) && x > 0;
 const peptideId = (x: unknown) => x === null || typeof x === "string";
 
-function isDose(x: unknown): x is DoseEntry {
+export function isDose(x: unknown): x is DoseEntry {
   return (
     isObject(x) &&
     str(x.id) &&
@@ -152,11 +158,13 @@ function isDose(x: unknown): x is DoseEntry {
     optStr(x.site) &&
     optStr(x.notes) &&
     optStr(x.vialId) &&
-    optStr(x.scheduleId)
+    optStr(x.scheduleId) &&
+    optDay(x.dueOn) &&
+    (x.tzOffset === undefined || (Number.isInteger(x.tzOffset) && Math.abs(x.tzOffset as number) <= 24 * 60))
   );
 }
 
-function isVial(x: unknown): x is Vial {
+export function isVial(x: unknown): x is Vial {
   return (
     isObject(x) &&
     str(x.id) &&
@@ -173,7 +181,7 @@ function isVial(x: unknown): x is Vial {
   );
 }
 
-function isSchedule(x: unknown): x is Schedule {
+export function isSchedule(x: unknown): x is Schedule {
   if (!isObject(x) || !isObject(x.frequency)) return false;
   const f = x.frequency;
   const freqOk =
@@ -190,15 +198,16 @@ function isSchedule(x: unknown): x is Schedule {
     TIME.test(x.time) &&
     typeof x.startDate === "string" &&
     DATE_KEY.test(x.startDate) &&
-    (x.endDate === undefined || (typeof x.endDate === "string" && DATE_KEY.test(x.endDate))) &&
+    optDay(x.endDate) &&
     typeof x.active === "boolean" &&
+    (x.pauses === undefined || (Array.isArray(x.pauses) && x.pauses.every((p) => isObject(p) && p.from !== undefined && optDay(p.from) && optDay(p.to)))) &&
     optStr(x.notes)
   );
 }
 
 const optPos = (x: unknown) => x === undefined || pos(x);
 
-function isMeasurement(x: unknown): x is Measurement {
+export function isMeasurement(x: unknown): x is Measurement {
   return (
     isObject(x) &&
     str(x.id) &&
@@ -211,7 +220,7 @@ function isMeasurement(x: unknown): x is Measurement {
   );
 }
 
-function isSymptom(x: unknown): x is SymptomEntry {
+export function isSymptom(x: unknown): x is SymptomEntry {
   return (
     isObject(x) &&
     str(x.id) &&
@@ -226,7 +235,7 @@ function isSymptom(x: unknown): x is SymptomEntry {
 
 const wholeAtLeast = (x: unknown, min: number): x is number => Number.isInteger(x) && (x as number) >= min;
 
-function isCycle(x: unknown): x is Cycle {
+export function isCycle(x: unknown): x is Cycle {
   return (
     isObject(x) &&
     str(x.id) &&
@@ -241,7 +250,7 @@ function isCycle(x: unknown): x is Cycle {
   );
 }
 
-function isTitration(x: unknown): x is TitrationPlan {
+export function isTitration(x: unknown): x is TitrationPlan {
   return (
     isObject(x) &&
     str(x.id) &&

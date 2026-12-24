@@ -1,5 +1,6 @@
-import { daysBetween, localDateKey } from "./dates";
+import { addDays, daysBetween, localDateKey, parseDateKey } from "./dates";
 import type { DoseEntry, DoseUnit } from "./doseLog";
+import { isSchedule } from "./backup";
 import { createCollection } from "./store";
 
 export type Frequency =
@@ -20,7 +21,15 @@ export interface Schedule {
   /** Optional last day, inclusive. */
   endDate?: string;
   active: boolean;
+  /** Days on hold, so they never count as missed. Added later: older pauses weren't recorded. */
+  pauses?: Pause[];
   notes?: string;
+}
+
+/** Both days included; no `to` while it's still paused. */
+export interface Pause {
+  from: string;
+  to?: string;
 }
 
 export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -30,12 +39,16 @@ export const schedules = createCollection<Schedule>(
   "fiala:schedules:v1",
   (items) => [...items].sort((a, b) => Number(b.active) - Number(a.active) || a.time.localeCompare(b.time)),
   "peptide-compass:schedules:v1",
+  isSchedule,
 );
 
 export const useSchedules = () => schedules.use();
 
 export function isDueOn(schedule: Schedule, dateKey: string): boolean {
-  if (!schedule.active) return false;
+  const pauses = schedule.pauses ?? [];
+  // Paused before pauses were recorded: which days it ran isn't known, so none count.
+  if (!schedule.active && !pauses.some((p) => !p.to)) return false;
+  if (pauses.some((p) => dateKey >= p.from && (!p.to || dateKey <= p.to))) return false;
   const sinceStart = daysBetween(schedule.startDate, dateKey);
   if (sinceStart < 0) return false;
   if (schedule.endDate && daysBetween(dateKey, schedule.endDate) < 0) return false;
@@ -48,57 +61,114 @@ export function isDueOn(schedule: Schedule, dateKey: string): boolean {
   return frequency.everyDays > 0 && sinceStart % frequency.everyDays === 0;
 }
 
-// Each log is a new array when it changes, so its days can be sorted out once and reused.
-const dayIndex = new WeakMap<DoseEntry[], Map<string, DoseEntry[]>>();
-
-function dosesOn(entries: DoseEntry[], dateKey: string): DoseEntry[] {
-  let days = dayIndex.get(entries);
-  if (!days) {
-    days = new Map();
-    for (const e of entries) {
-      const day = localDateKey(new Date(e.takenAt));
-      const list = days.get(day);
-      if (list) list.push(e);
-      else days.set(day, [e]);
-    }
-    dayIndex.set(entries, days);
-  }
-  return days.get(dateKey) ?? [];
+/** Pause from today, or from tomorrow if today's dose is already logged. */
+export function paused(schedule: Schedule, today: string, takenToday: boolean): Pick<Schedule, "active" | "pauses"> {
+  return { active: false, pauses: [...(schedule.pauses ?? []), { from: takenToday ? addDays(today, 1) : today }] };
 }
 
+/**
+ * Start again from today. A pause from before they were recorded is taken to have begun the day after the
+ * last dose (or at the start, with none), rather than calling all those days missed.
+ */
+export function resumed(schedule: Schedule, today: string, entries: DoseEntry[]): Pick<Schedule, "active" | "pauses"> {
+  const pauses = [...(schedule.pauses ?? [])];
+  if (!pauses.some((p) => !p.to)) {
+    const last = entries.find((e) => e.scheduleId === schedule.id || e.peptideName === schedule.peptideName);
+    pauses.push({ from: last ? addDays(wallClock(last).day, 1) : schedule.startDate });
+  }
+  const yesterday = addDays(today, -1);
+  return { active: true, pauses: pauses.map((p) => (p.to ? p : { ...p, to: yesterday })).filter((p) => p.from <= p.to!) };
+}
+
+// ---------- Which dose covers which scheduled day ----------
+
+/** A dose can still be last night's this long after its time… */
+export const LATE_MINUTES = 6 * 60;
+/** …or tomorrow's this long before it, e.g. 23:50 for a dose due at 00:30. */
+const EARLY_MINUTES = 2 * 60;
+const DAY_MINUTES = 24 * 60;
+
 const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/** The day and time of day on the clock where the dose was taken. */
+function wallClock(e: DoseEntry): { day: string; minutes: number } {
+  const at = new Date(e.takenAt);
+  const local = new Date(at.getTime() - (e.tzOffset ?? at.getTimezoneOffset()) * 60_000);
+  if (Number.isNaN(local.getTime())) return { day: "", minutes: 0 };
+  return { day: local.toISOString().slice(0, 10), minutes: local.getUTCHours() * 60 + local.getUTCMinutes() };
+}
+
+/** Each scheduled dose (schedule and day) with the logged dose that covers it. */
+function coverage(entries: DoseEntry[], all: Schedule[]): Map<string, DoseEntry> {
+  const byId = new Map(all.map((s) => [s.id, s]));
+  const pairs: { slot: string; e: DoseEntry; rank: number; gap: number; time: string }[] = [];
+  for (const e of entries) {
+    const linked = e.scheduleId ? byId.get(e.scheduleId) : undefined;
+    if (linked && e.dueOn) {
+      pairs.push({ slot: slotKey(linked.id, e.dueOn), e, rank: 0, gap: 0, time: linked.time });
+      continue;
+    }
+    const { day, minutes } = wallClock(e);
+    if (!day) continue;
+    // A dose linked to a schedule that has since been deleted is free to count for another.
+    for (const s of linked ? [linked] : all.filter((s) => s.peptideName === e.peptideName)) {
+      for (const shift of [-1, 0, 1]) {
+        const late = minutes - minutesOf(s.time) - shift * DAY_MINUTES;
+        if ((shift === -1 && late > LATE_MINUTES) || (shift === 1 && -late > EARLY_MINUTES)) continue;
+        const due = shift === 0 ? day : addDays(day, shift);
+        if (isDueOn(s, due)) pairs.push({ slot: slotKey(s.id, due), e, rank: linked ? 1 : 2, gap: Math.abs(late), time: s.time });
+      }
+    }
+  }
+  pairs.sort((a, b) => a.rank - b.rank || a.gap - b.gap || a.time.localeCompare(b.time) || a.e.takenAt.localeCompare(b.e.takenAt));
+  const covered = new Map<string, DoseEntry>();
+  const used = new Set<DoseEntry>();
+  for (const { slot, e } of pairs) {
+    if (covered.has(slot) || used.has(e)) continue;
+    covered.set(slot, e);
+    used.add(e);
+  }
+  return covered;
+}
+
+const slotKey = (scheduleId: string, day: string) => `${day} ${scheduleId}`;
+
+// The log and the schedules are new arrays whenever they change, so this is worked out once per change.
+const coverageCache = new WeakMap<DoseEntry[], WeakMap<Schedule[], Map<string, DoseEntry>>>();
 
 /**
  * The dose that covers this schedule on a day. A dose logged for the schedule counts first. One logged any other
  * way (the dose log, the converter) also counts, or Today would still call it due and invite a second injection.
- * Each dose covers one schedule only, the one nearest in time, so a morning dose never ticks off the evening's.
+ * Each dose covers one scheduled dose only, the one nearest in time: a morning dose never ticks off the evening's,
+ * and one taken just after midnight is last night's, not today's.
  */
 export function takenOn(schedule: Schedule, entries: DoseEntry[], dateKey: string, all: Schedule[]): DoseEntry | undefined {
-  const day = dosesOn(entries, dateKey);
-  const linked = day.find((e) => e.scheduleId === schedule.id);
-  if (linked) return linked;
-
-  const own = day.filter((e) => e.peptideName === schedule.peptideName);
-  // A dose linked to a schedule that has since been deleted is free to count for another.
-  const free = own.filter((e) => !e.scheduleId || !all.some((s) => s.id === e.scheduleId));
-  if (free.length === 0) return undefined;
-  const open = all.filter((s) => s.peptideName === schedule.peptideName && isDueOn(s, dateKey) && !day.some((e) => e.scheduleId === s.id));
-  const pairs = open
-    .flatMap((s) => free.map((e) => ({ s, e, gap: Math.abs(minutesOf(s.time) - minutesOfDay(e.takenAt)) })))
-    .sort((a, b) => a.gap - b.gap || a.s.time.localeCompare(b.s.time) || a.e.takenAt.localeCompare(b.e.takenAt));
-  const covered = new Map<string, DoseEntry>();
-  const used = new Set<DoseEntry>();
-  for (const { s, e } of pairs) {
-    if (covered.has(s.id) || used.has(e)) continue;
-    covered.set(s.id, e);
-    used.add(e);
-  }
-  return covered.get(schedule.id);
+  let bySchedules = coverageCache.get(entries);
+  if (!bySchedules) coverageCache.set(entries, (bySchedules = new WeakMap()));
+  let covered = bySchedules.get(all);
+  if (!covered) bySchedules.set(all, (covered = coverage(entries, all)));
+  return covered.get(slotKey(schedule.id, dateKey));
 }
 
-function minutesOfDay(iso: string): number {
-  const d = new Date(iso);
-  return d.getHours() * 60 + d.getMinutes();
+const minutesNow = (now: Date) => now.getHours() * 60 + now.getMinutes();
+/** Could yesterday's dose at this time of day still be taken now? */
+const stillYesterdays = (s: Schedule, now: Date) => minutesNow(now) + DAY_MINUTES - minutesOf(s.time) <= LATE_MINUTES;
+
+/**
+ * The day a dose being logged now for `day` counts for. Undefined when that day has passed, e.g. on a screen left
+ * open overnight: the time it was taken decides instead, or today's dose would still look due after it's logged.
+ */
+export function dueDay(schedule: Schedule, day: string | undefined, now = new Date()): string | undefined {
+  const today = localDateKey(now);
+  return day === today || (day === addDays(today, -1) && stillYesterdays(schedule, now)) ? day : undefined;
+}
+
+/** Yesterday's doses not logged yet that were due so recently they may still be taken, e.g. an 11:30 PM dose just after midnight. */
+export function lateFromYesterday(all: Schedule[], entries: DoseEntry[], now = new Date()): Schedule[] {
+  const yesterday = addDays(localDateKey(now), -1);
+  return all
+    .filter((s) => isDueOn(s, yesterday) && stillYesterdays(s, now) && !takenOn(s, entries, yesterday, all))
+    .sort((a, b) => a.time.localeCompare(b.time));
 }
 
 export function describeFrequency(f: Frequency): string {
@@ -118,6 +188,14 @@ export function formatTime(hhmm: string): string {
   return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
+/** The first day a dose is due, which may be after the start date. */
+function firstDueDay({ frequency: f, startDate }: Schedule): string {
+  if (f.kind === "interval" || f.days.length === 0) return startDate;
+  let day = startDate;
+  while (!f.days.includes(parseDateKey(day).getDay())) day = addDays(day, 1);
+  return day;
+}
+
 /**
  * iCalendar file for a schedule. Importing it into the phone's calendar gives
  * real, recurring reminders that fire even when the app is closed — no server
@@ -125,7 +203,8 @@ export function formatTime(hhmm: string): string {
  */
 export function toIcs(schedule: Schedule, now = new Date()): string {
   const [hh, mm] = schedule.time.split(":");
-  const date = schedule.startDate.replace(/-/g, "");
+  // A repeating event has to start on a day its own rule includes, or some calendars add an extra dose.
+  const date = firstDueDay(schedule).replace(/-/g, "");
   // Floating local time (no Z / TZID): fires at the same wall-clock time wherever the user is.
   const dtStart = `${date}T${hh}${mm}00`;
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
@@ -141,7 +220,7 @@ export function toIcs(schedule: Schedule, now = new Date()): string {
     "PRODID:-//Fiala//Dose schedule//EN",
     "CALSCALE:GREGORIAN",
     "BEGIN:VEVENT",
-    `UID:${schedule.id}@fiala`,
+    `UID:${escapeIcs(schedule.id)}@fiala`,
     `DTSTAMP:${stamp}`,
     `DTSTART:${dtStart}`,
     "DURATION:PT5M",

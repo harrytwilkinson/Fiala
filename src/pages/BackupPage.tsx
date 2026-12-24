@@ -54,8 +54,9 @@ export function BackupPage() {
   const doExport = async () => {
     setBusy(true);
     setExportMsg("");
-    const result = await exportBackup(shareable);
+    const result = await exportBackup(shareable).catch(() => "failed" as const);
     setBusy(false);
+    if (result === "failed") setExportMsg("The backup couldn't be saved. Check your device has space, then try again.");
     if (result === "shared") setExportMsg("Backup saved. Keep it somewhere safe.");
     if (result === "downloaded") setExportMsg("Backup downloaded. Check your Downloads folder, and keep a copy somewhere safe.");
   };

@@ -246,6 +246,7 @@ legend { font-weight: 600; font-size: 0.9rem; padding: 0; margin-bottom: 0.3rem;
 .vial-facts dt { color: var(--muted); font-size: 0.78rem; }
 .vial-facts dd { margin: 0; }
 .alert { border-radius: 14px; padding: 0.6rem 0.8rem; font-size: 0.88rem; margin: 0; border: 1px solid; display: block; text-decoration: none; }
+.alert-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
 .alert.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
 .alert.danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DoseEntry } from "./doseLog";
-import { describeFrequency, isDueOn, takenOn, toIcs, type Schedule } from "./schedules";
+import { describeFrequency, dueDay, isDueOn, lateFromYesterday, paused, resumed, takenOn, toIcs, type Schedule } from "./schedules";
 
 const base: Schedule = {
   id: "s1",
@@ -84,6 +84,139 @@ describe("takenOn", () => {
   });
 });
 
+describe("doses around midnight", () => {
+  const daily = { kind: "interval", everyDays: 1 } as const;
+  const night: Schedule = { ...base, id: "n", frequency: daily, time: "23:30", startDate: "2026-10-01" };
+  const dose = (id: string, day: number, hour: number, minute: number, extra: Partial<DoseEntry> = {}): DoseEntry => ({
+    id,
+    peptideId: "bpc-157",
+    peptideName: "BPC-157",
+    amount: 250,
+    unit: "mcg",
+    takenAt: new Date(2026, 9, day, hour, minute).toISOString(),
+    ...extra,
+  });
+  const covers = (s: Schedule, log: DoseEntry[], day: string, all = [s]) => takenOn(s, log, day, all)?.id;
+
+  it("counts an 11:30 PM dose logged at 12:10 AM for the night before, and still shows the next one as due", () => {
+    for (const link of [{}, { scheduleId: "n" }]) {
+      const log = [dose("late", 6, 0, 10, link)];
+      expect(covers(night, log, "2026-10-05")).toBe("late");
+      expect(covers(night, log, "2026-10-06")).toBeUndefined();
+      const both = [dose("next", 6, 23, 35, link), ...log];
+      expect(covers(night, both, "2026-10-05")).toBe("late");
+      expect(covers(night, both, "2026-10-06")).toBe("next");
+    }
+  });
+
+  it("counts it for the night before even when nothing is due the next day", () => {
+    const every2: Schedule = { ...night, frequency: { kind: "interval", everyDays: 2 }, startDate: "2026-10-05" };
+    expect(covers(every2, [dose("late", 6, 0, 10)], "2026-10-05")).toBe("late");
+  });
+
+  it("counts a second dose after midnight for the new day, so it never looks as if none was taken", () => {
+    const log = [dose("second", 6, 0, 10), dose("first", 5, 23, 20)];
+    expect(covers(night, log, "2026-10-05")).toBe("first");
+    expect(covers(night, log, "2026-10-06")).toBe("second");
+  });
+
+  it("only reaches back six hours", () => {
+    expect(covers(night, [dose("d", 6, 5, 30)], "2026-10-05")).toBe("d");
+    expect(covers(night, [dose("d", 6, 5, 31)], "2026-10-05")).toBeUndefined();
+    expect(covers(night, [dose("d", 6, 5, 31)], "2026-10-06")).toBe("d");
+  });
+
+  it("counts a dose just before midnight for one due just after", () => {
+    const early: Schedule = { ...night, time: "00:30" };
+    expect(covers(early, [dose("d", 5, 23, 50)], "2026-10-06")).toBe("d");
+    expect(covers(early, [dose("d", 5, 21, 0)], "2026-10-06")).toBeUndefined();
+    expect(covers(early, [dose("d", 5, 21, 0)], "2026-10-05")).toBe("d");
+  });
+
+  it("goes by the day it was logged for on Today, whatever the time", () => {
+    const early: Schedule = { ...night, time: "00:30" };
+    const log = [dose("d", 5, 23, 0, { scheduleId: "n", dueOn: "2026-10-05" })];
+    expect(covers(early, log, "2026-10-05")).toBe("d");
+    expect(covers(early, log, "2026-10-06")).toBeUndefined();
+  });
+
+  it("offers last night's dose for six hours after its time, until it's logged", () => {
+    const at = (h: number, m: number) => new Date(2026, 9, 6, h, m);
+    expect(lateFromYesterday([night], [], at(0, 10))).toEqual([night]);
+    expect(lateFromYesterday([night], [], at(5, 30))).toEqual([night]);
+    expect(lateFromYesterday([night], [], at(5, 31))).toEqual([]);
+    expect(lateFromYesterday([night], [dose("d", 6, 0, 5)], at(0, 10))).toEqual([]);
+    expect(lateFromYesterday([{ ...night, time: "08:00" }], [], at(0, 10))).toEqual([]);
+  });
+
+  it("ignores the day on a screen left open, so today's dose can't be recorded as an old one", () => {
+    const now = new Date(2026, 9, 6, 9, 0);
+    expect(dueDay(night, "2026-10-06", now)).toBe("2026-10-06");
+    expect(dueDay(night, "2026-10-05", now)).toBeUndefined();
+    expect(dueDay(night, "2026-10-05", new Date(2026, 9, 6, 1, 0))).toBe("2026-10-05");
+    expect(dueDay(night, "2026-10-01", now)).toBeUndefined();
+    expect(dueDay(night, undefined, now)).toBeUndefined();
+  });
+
+  it("keeps a dose on the day it was taken after travelling", () => {
+    const morning: Schedule = { ...night, time: "08:00" };
+    // 07:30 in London (UTC+1, offset -60), whatever time zone the phone is in now.
+    const london: DoseEntry = { ...dose("l", 5, 0, 0), takenAt: "2026-10-05T06:30:00.000Z", tzOffset: -60 };
+    expect(covers(morning, [london], "2026-10-05")).toBe("l");
+    // 23:00 in Los Angeles (UTC-7) is already the next day in London.
+    const la: DoseEntry = { ...london, id: "la", takenAt: "2026-10-06T06:00:00.000Z", tzOffset: 420 };
+    expect(covers({ ...night, time: "22:00" }, [la], "2026-10-05")).toBe("la");
+  });
+
+  it("never lets one dose cover two scheduled doses", () => {
+    let seed = 7;
+    const rnd = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+    for (let run = 0; run < 200; run++) {
+      const all = ["a", "b", "c"].map((id): Schedule => ({ ...night, id, time: `${String(rnd(24)).padStart(2, "0")}:${rnd(2) ? "30" : "00"}`, frequency: { kind: "interval", everyDays: 1 + rnd(3) } }));
+      const log = Array.from({ length: 12 }, (_, i) => dose(`d${i}`, 2 + rnd(6), rnd(24), rnd(60), rnd(3) ? {} : { scheduleId: "abc"[rnd(3)] }));
+      const found = all.flatMap((s) => Array.from({ length: 9 }, (_, i) => covers(s, log, `2026-10-0${i + 1}`, all))).filter(Boolean);
+      expect(new Set(found).size).toBe(found.length);
+    }
+  });
+});
+
+describe("pausing", () => {
+  const daily: Schedule = { ...base, frequency: { kind: "interval", everyDays: 1 }, startDate: "2026-10-01" };
+  const dose = (day: number): DoseEntry => ({ id: `d${day}`, peptideId: null, peptideName: "BPC-157", amount: 250, unit: "mcg", takenAt: new Date(2026, 9, day, 9).toISOString(), scheduleId: "s1" });
+
+  it("leaves the paused days out, and keeps the days before and after", () => {
+    const held = { ...daily, ...paused(daily, "2026-10-11", false) };
+    expect(held.active).toBe(false);
+    expect(isDueOn(held, "2026-10-10")).toBe(true);
+    expect(isDueOn(held, "2026-10-11")).toBe(false);
+    expect(isDueOn(held, "2026-12-01")).toBe(false);
+    const again = { ...held, ...resumed(held, "2026-10-25", []) };
+    expect(again.pauses).toEqual([{ from: "2026-10-11", to: "2026-10-24" }]);
+    expect(isDueOn(again, "2026-10-24")).toBe(false);
+    expect(isDueOn(again, "2026-10-25")).toBe(true);
+  });
+
+  it("still counts today's dose if it was taken before pausing", () => {
+    const held = { ...daily, ...paused(daily, "2026-10-11", true) };
+    expect(isDueOn(held, "2026-10-11")).toBe(true);
+    expect(isDueOn(held, "2026-10-12")).toBe(false);
+  });
+
+  it("leaves nothing behind when it's paused and resumed on the same day", () => {
+    for (const taken of [true, false]) {
+      const held = { ...daily, ...paused(daily, "2026-10-11", taken) };
+      expect(resumed(held, "2026-10-11", [])).toEqual({ active: true, pauses: [] });
+    }
+  });
+
+  it("copes with a pause from before the days were recorded", () => {
+    const old = { ...daily, active: false };
+    expect(isDueOn(old, "2026-10-05")).toBe(false);
+    expect(resumed(old, "2026-10-25", [dose(10), dose(9)]).pauses).toEqual([{ from: "2026-10-11", to: "2026-10-24" }]);
+    expect(resumed(old, "2026-10-25", []).pauses).toEqual([{ from: "2026-10-01", to: "2026-10-24" }]);
+  });
+});
+
 describe("describeFrequency", () => {
   it("summarises frequencies", () => {
     expect(describeFrequency({ kind: "weekly", days: [4, 1] })).toBe("Mon, Thu");
@@ -103,6 +236,13 @@ describe("toIcs", () => {
     expect(ics).toContain("SUMMARY:BPC-157 – 250 mcg\r\n");
     expect(ics).toContain("BEGIN:VALARM");
     expect(ics).toContain("DTSTAMP:20261005T120000Z");
+  });
+
+  it("starts on the first day a dose is due, not on a start date in between", () => {
+    const start = (s: Schedule) => /DTSTART:(\d+)T/.exec(toIcs(s))![1];
+    expect(start({ ...base, startDate: "2026-10-07" })).toBe("20261008"); // Wed start, Mon and Thu doses
+    expect(start({ ...base, startDate: "2026-12-29" })).toBe("20261231");
+    expect(start({ ...base, frequency: { kind: "interval", everyDays: 3 }, startDate: "2026-10-07" })).toBe("20261007");
   });
 
   it("uses a daily interval rule and escapes and folds long text", () => {

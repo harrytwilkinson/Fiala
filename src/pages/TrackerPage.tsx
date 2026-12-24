@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { memo, useMemo, useState, type FormEvent } from "react";
 import { PeptideField, choiceId, choiceName, emptyChoice, type PeptideChoice } from "../components/PeptideField";
 import { Head } from "../components/Calibre";
 import { Icon } from "../components/Icon";
@@ -10,21 +10,25 @@ import { SiteMap } from "../components/SiteMap";
 import { saveFile } from "../lib/files";
 import { amountProblem, parseAmount } from "../lib/numbers";
 import { href } from "../lib/router";
-import { schedules, useSchedules } from "../lib/schedules";
+import { dueDay, schedules, useSchedules } from "../lib/schedules";
 import { hasUnsaved } from "../lib/store";
 import { doseStreak } from "../lib/streak";
-import { defaultVialFor, useVials } from "../lib/vials";
+import { defaultVialFor, useVials, type Vial } from "../lib/vials";
 import { tapFeedback } from "../lib/haptics";
 
 const NO_VIAL = "";
 /** Saving the same dose again within this long is probably a second tap, so check first. */
 const REPEAT_MS = 10 * 60_000;
+/** Doses shown at first, and added by each "Show older". */
+const HISTORY_PAGE = 50;
 
 function groupByDay(entries: DoseEntry[]): [string, DoseEntry[]][] {
   const groups = new Map<string, DoseEntry[]>();
   for (const e of entries) {
     const day = new Date(e.takenAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-    groups.set(day, [...(groups.get(day) ?? []), e]);
+    const list = groups.get(day);
+    if (list) list.push(e);
+    else groups.set(day, [e]);
   }
   return [...groups.entries()];
 }
@@ -34,6 +38,8 @@ export interface TrackerPrefill {
   amount?: string;
   unit?: string;
   schedule?: string;
+  /** The scheduled day being logged, from Today. */
+  due?: string;
   /** The vial the dose is coming from. */
   vial?: string;
 }
@@ -87,6 +93,7 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
     const when = takenAt === null ? new Date() : new Date(takenAt);
     const twin = entries.find((e) => e.peptideName === peptideName && e.amount === value && e.unit === unit && Math.abs(Date.parse(e.takenAt) - when.getTime()) < REPEAT_MS);
     if (twin && !confirm(`You've already logged ${value} ${unit} of ${peptideName} around this time. Log it again?`)) return;
+    const onSchedule = schedule && schedule.peptideName === peptideName ? schedule : undefined;
     doses.add({
       peptideId: choiceId(peptide),
       peptideName,
@@ -94,9 +101,12 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
       unit,
       site: site || undefined,
       takenAt: when.toISOString(),
+      tzOffset: when.getTimezoneOffset(),
       notes: notes.trim() || undefined,
       vialId: vialId || undefined,
-      scheduleId: schedule && schedule.peptideName === peptideName ? schedule.id : undefined,
+      scheduleId: onSchedule?.id,
+      // With another time typed in, that time decides which day it counts for.
+      dueOn: onSchedule && takenAt === null ? dueDay(onSchedule, prefill.due, when) : undefined,
     });
     tapFeedback("success");
     setError("");
@@ -109,16 +119,12 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
   };
 
   const today = localDateKey();
+  const tape = useMemo(() => <LogTape entries={entries} today={today} />, [entries, today]);
   const weekStart = addDays(today, -6);
   const weekCount = entries.filter((e) => localDateKey(new Date(e.takenAt)) >= weekStart).length;
   const streak = doseStreak(allSchedules, entries, today);
   const sinceLast = entries[0] ? (Date.now() - new Date(entries[0].takenAt).getTime()) / 3_600_000 : undefined;
   const lastAgo = sinceLast === undefined ? "nothing logged yet" : sinceLast < 1 ? "last dose under 1 h ago" : sinceLast < 48 ? `last dose ${Math.round(sinceLast)} h ago` : `last dose ${Math.round(sinceLast / 24)} d ago`;
-
-  const vialLabel = (id?: string) => {
-    const v = id && allVials.find((x) => x.id === id);
-    return v ? `${v.vialMg} mg vial mixed ${formatDateKey(v.mixedOn)}` : undefined;
-  };
 
   return (
     <div className="page">
@@ -135,7 +141,7 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
           <span className="cal-label">Last four weeks</span>
           <span className="cal-label b">{lastAgo}</span>
         </div>
-        <LogTape entries={entries} />
+        {tape}
         <dl className="stats three flat">
           <div>
             <dt>This week</dt>
@@ -160,7 +166,7 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
 
       {schedule && (
         <p className="notice">
-          Logging today's scheduled dose of <strong>{schedule.peptideName}</strong>.
+          Logging {prefill.due && prefill.due < today ? "yesterday's" : "today's"} scheduled dose of <strong>{schedule.peptideName}</strong>.
         </p>
       )}
 
@@ -198,7 +204,7 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
               <option value={NO_VIAL}>Not tracked</option>
               {vialOptions.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {vialLabel(v.id)}
+                  {vialLabel(v)}
                 </option>
               ))}
             </select>
@@ -249,8 +255,24 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
         Your log is saved only on this device. <a href={href("backup")}>Back it up</a> so you don't lose it.
       </p>
 
-      {entries.length === 0 && <p className="cal-empty">No doses logged yet.</p>}
-      {groupByDay(entries).map(([day, items]) => (
+      {entries.length === 0 ? <p className="cal-empty">No doses logged yet.</p> : <History entries={entries} vials={allVials} />}
+    </div>
+  );
+}
+
+const vialLabel = (v: Vial) => `${v.vialMg} mg vial mixed ${formatDateKey(v.mixedOn)}`;
+
+/** Kept apart from the form, so typing a dose never redraws a long log. */
+const History = memo(function History({ entries, vials }: { entries: DoseEntry[]; vials: Vial[] }) {
+  const [limit, setLimit] = useState(HISTORY_PAGE);
+  const vialOf = (e: DoseEntry) => {
+    const v = e.vialId && vials.find((x) => x.id === e.vialId);
+    return v ? vialLabel(v) : undefined;
+  };
+  const older = entries.length - limit;
+  return (
+    <>
+      {groupByDay(entries.slice(0, limit)).map(([day, items]) => (
         <section key={day} className="history-day">
           <h3>{day}</h3>
           <ul className="dose-list">
@@ -259,7 +281,7 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
                 <span className="log-time">{new Date(e.takenAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>
                 <span className="dose-main">
                   <strong>{e.peptideName}</strong>
-                  <span>{[e.site, vialLabel(e.vialId)].filter(Boolean).join(" · ") || "No site recorded"}</span>
+                  <span>{[e.site, vialOf(e)].filter(Boolean).join(" · ") || "No site recorded"}</span>
                   {e.notes && <em>{e.notes}</em>}
                 </span>
                 <b className="log-amt">
@@ -281,6 +303,11 @@ export function TrackerPage({ prefill }: { prefill: TrackerPrefill }) {
           </ul>
         </section>
       ))}
-    </div>
+      {older > 0 && (
+        <button type="button" className="button secondary" onClick={() => setLimit(limit + HISTORY_PAGE)}>
+          Show older ({older} more)
+        </button>
+      )}
+    </>
   );
-}
+});

@@ -1,5 +1,6 @@
 import type { TitrationProduct } from "../data/titration";
 import { addDays, daysBetween, localDateKey } from "./dates";
+import { isTitration } from "./backup";
 import { createCollection } from "./store";
 
 // Where someone is on their product's label schedule. Steps only move when the user says their prescriber has
@@ -16,7 +17,7 @@ export interface TitrationPlan {
   history: { stepIndex: number; startedOn: string }[];
 }
 
-export const titrations = createCollection<TitrationPlan>("fiala:titrations:v1", (items) => [...items]);
+export const titrations = createCollection<TitrationPlan>("fiala:titrations:v1", (items) => [...items], undefined, isTitration);
 export const useTitrations = () => titrations.use();
 
 export interface TitrationStatus {

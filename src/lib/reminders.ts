@@ -38,7 +38,8 @@ export function planReminders(schedules: Schedule[], entries: DoseEntry[], now =
     const day = addDays(today, i);
     for (const s of schedules) {
       if (!isDueOn(s, day)) continue;
-      if (i === 0 && takenOn(s, entries, day, schedules)) continue;
+      // Tomorrow's can be taken already too: one due at 00:30 may be logged just before midnight.
+      if (i <= 1 && takenOn(s, entries, day, schedules)) continue;
       const [hh, mm] = s.time.split(":").map(Number);
       const at = parseDateKey(day);
       at.setHours(hh, mm, 0, 0);

@@ -16,6 +16,11 @@ describe("doseStreak", () => {
   it("stops at the first missed day", () => {
     expect(doseStreak([daily], [taken(9), taken(7), taken(6)], "2026-01-10")).toBe(1);
   });
+  it("survives a pause", () => {
+    const held: Schedule = { ...daily, pauses: [{ from: "2026-01-04", to: "2026-01-08" }] };
+    expect(doseStreak([held], [taken(10), taken(9), taken(3), taken(2), taken(1)], "2026-01-10")).toBe(5);
+    expect(doseStreak([daily], [taken(10), taken(9), taken(3), taken(2), taken(1)], "2026-01-10")).toBe(2);
+  });
   it("is zero with no schedules", () => {
     expect(doseStreak([], [taken(9)], "2026-01-10")).toBe(0);
   });
