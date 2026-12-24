@@ -1,4 +1,4 @@
-// Draws Fiala's icon and launch screens once and writes every size the website and apps need.
+// Draws Fiala's icon and launch screens once and writes every size the website, apps and Google Play need.
 // Needs Playwright, which isn't one of the project's packages:
 //   NODE_PATH=$(npm root -g) node scripts/icons.cjs
 const { chromium } = require("playwright");
@@ -102,5 +102,12 @@ const lockup = (theme, u) => `<div style="display:flex;flex-direction:column;ali
   await page.$eval(".mark", (el, mark) => { el.innerHTML = mark; }, svg("dark", null));
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: path.join(ROOT, "public/og-image.png") });
+
+  // The banner Google Play shows above the screenshots
+  const t = THEMES.dark;
+  await shoot("app-store/feature-graphic.png", 1024, 500, `<div style="position:relative;width:100%;height:100%;color:${t.ink};background:radial-gradient(80% 120% at 72% 35%,#1b3a3c,#0b1516 75%)">
+<div style="position:absolute;right:70px;top:-10px;width:520px;height:520px">${svg("dark", null)}</div>
+<p style="position:absolute;left:84px;top:150px;font:400 58px/1 Jost;letter-spacing:.42em">FIALA</p>
+<p style="position:absolute;left:84px;top:236px;font:300 46px/1.18 Jost">Your day<br>on one dial</p></div>`);
   await browser.close();
 })();

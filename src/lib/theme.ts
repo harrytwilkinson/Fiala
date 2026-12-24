@@ -72,11 +72,9 @@ export function setTheme(next: Theme) {
   listeners.forEach((l) => l());
 }
 
-export const useTheme = (): Theme =>
-  useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => theme,
-  );
+export const onThemeChange = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
+export const useTheme = (): Theme => useSyncExternalStore(onThemeChange, currentTheme);

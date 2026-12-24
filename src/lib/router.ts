@@ -13,11 +13,13 @@ function parse(hash: string): Route {
   return { path: pathPart.split("/").filter(Boolean), query: new URLSearchParams(queryPart) };
 }
 
+export const currentRoute = (): Route => parse(window.location.hash);
+
 export function useRoute(): Route {
-  const [route, setRoute] = useState(() => parse(window.location.hash));
+  const [route, setRoute] = useState(currentRoute);
   useEffect(() => {
     const onChange = () => {
-      setRoute(parse(window.location.hash));
+      setRoute(currentRoute());
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", onChange);

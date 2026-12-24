@@ -4,9 +4,12 @@ import type { Schedule } from "./schedules";
 // Runs the real sync against a pretend phone that behaves like the notification plugin.
 const phone = vi.hoisted(() => ({
   exact: "denied",
-  pending: new Map<number, { id: number; sound?: string; isExactNotification?: boolean; schedule?: { at: Date; allowWhileIdle?: boolean } }>(),
+  pending: new Map<number, { id: number; sound?: string; isExactNotification?: boolean; schedule?: { at: Date; allowWhileIdle?: boolean }; channelId?: string }>(),
   settingsOpened: 0,
   failSchedule: false,
+  /** Android 8 and later: notifications sent to a channel that isn't here never appear. */
+  channels: new Set<string>(),
+  noChannels: false,
 }));
 
 vi.mock("./platform", () => ({ isNative: true, platform: "android" }));
@@ -20,10 +23,15 @@ vi.mock("@capacitor/local-notifications", () => ({
       phone.exact = "granted";
       return { exact_alarm: phone.exact };
     },
+    createChannel: async ({ id }: { id: string }) => {
+      if (phone.noChannels) throw new Error("not on this version of Android");
+      phone.channels.add(id);
+    },
     getPending: async () => ({ notifications: [...phone.pending.values()] }),
     cancel: async ({ notifications }: { notifications: { id: number }[] }) => notifications.forEach((n) => phone.pending.delete(n.id)),
-    schedule: async ({ notifications }: { notifications: { id: number; isExactNotification?: boolean }[] }) => {
+    schedule: async ({ notifications }: { notifications: { id: number; isExactNotification?: boolean; channelId?: string }[] }) => {
       if (phone.failSchedule) throw new Error("no");
+      if (notifications.some((n) => n.channelId && !phone.channels.has(n.channelId))) throw new Error("no such channel");
       // Android opens its settings screen when exact times are asked for without permission.
       if (phone.exact !== "granted" && notifications.some((n) => n.isExactNotification !== false)) phone.settingsOpened++;
       notifications.forEach((n) => phone.pending.set(n.id, n));
@@ -47,8 +55,9 @@ const daily = (id: string): Schedule => ({
 });
 
 beforeEach(() => {
-  Object.assign(phone, { exact: "denied", settingsOpened: 0, failSchedule: false });
+  Object.assign(phone, { exact: "denied", settingsOpened: 0, failSchedule: false, noChannels: false });
   phone.pending.clear();
+  phone.channels.clear();
   schedules.replaceAll([daily("a")]);
 });
 
@@ -66,6 +75,19 @@ describe("reminders on the phone", () => {
       expect(n.schedule?.allowWhileIdle).toBe(true);
       expect(n.isExactNotification).toBe(false);
     }
+  });
+
+  it("has its own entry in the phone's notification settings", async () => {
+    await syncReminders();
+    expect([...phone.channels]).toEqual(["doses"]);
+    expect([...phone.pending.values()].every((n) => n.channelId === "doses")).toBe(true);
+  });
+
+  it("still sets reminders on a phone without notification channels", async () => {
+    phone.noChannels = true;
+    await syncReminders();
+    expect(phone.pending.size).toBe(60);
+    expect([...phone.pending.values()].some((n) => n.channelId)).toBe(false);
   });
 
   it("switches to exact times once they're allowed", async () => {

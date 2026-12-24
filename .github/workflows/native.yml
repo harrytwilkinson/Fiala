@@ -24,15 +24,16 @@ jobs:
       matrix:
         variant: [full, store]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle # Maven Central sometimes refuses a build that downloads everything again
       - run: npm ci
       - name: Build web app
         run: npm run ${{ matrix.variant == 'store' && 'build:store' || 'build' }}
@@ -40,7 +41,7 @@ jobs:
       - name: Assemble debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: fiala-android-${{ matrix.variant }}-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
@@ -50,8 +51,8 @@ jobs:
     name: iOS (simulator build)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
