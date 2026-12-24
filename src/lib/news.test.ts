@@ -13,7 +13,7 @@ import {
   regulatoryItems,
   studyLabel,
 } from "./newsBuild";
-import { mergeItems, parseFeed, type NewsItem } from "./newsFeed";
+import { mergeItems, parseFeed, withoutSales, type NewsItem } from "./newsFeed";
 
 const match = makeMatcher(newsTerms(PEPTIDES));
 const item = (over: Partial<NewsItem>): NewsItem => ({
@@ -177,5 +177,21 @@ describe("filters", () => {
     expect(filterNews(items, "trial", []).map((i) => i.id)).toEqual(["2"]);
     expect(filterNews(items, "following", ["semaglutide"]).map((i) => i.id)).toEqual(["2"]);
     expect(filterNews(items, "all", [], "bpc-157").map((i) => i.id)).toEqual(["1"]);
+  });
+});
+
+describe("news in the app store versions", () => {
+  it("leaves out Fiala's own posts about anything sold on the website, and nothing else", () => {
+    const own = (id: string, over: Partial<NewsItem>) => item({ id, kind: "fiala", source: "Fiala", url: undefined, ...over });
+    const items = [
+      own("launch", { title: "New: peptide news", summary: "Headlines from PubMed, every night." }),
+      own("plus", { title: "Fiala Plus is here" }),
+      own("price", { title: "A launch offer", summary: "Now £19.99." }),
+      own("link", { title: "See what's new", url: "https://getfiala.com/#/plus" }),
+      own("tip", { title: "Say thanks", url: "https://buymeacoffee.com/x" }),
+      item({ id: "study", title: "Semaglutide plus insulin" }),
+    ];
+    const kept = withoutSales({ version: 1, generatedAt: "2026-12-24", items }).items.map((i) => i.id);
+    expect(kept).toEqual(["launch", "study"]);
   });
 });

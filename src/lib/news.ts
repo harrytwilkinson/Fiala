@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { parseFeed, type NewsFeed, type NewsItem, type NewsKind } from "./newsFeed";
+import { parseFeed, withoutSales, type NewsFeed, type NewsItem, type NewsKind } from "./newsFeed";
 import { isNative } from "./platform";
 
 // The news feed is a static file rebuilt nightly and published with the website.
@@ -19,6 +19,8 @@ interface NewsState {
   status: NewsStatus;
 }
 
+const readFeed = (raw: unknown) => (__PLUS__ ? parseFeed(raw) : withoutSales(parseFeed(raw)));
+
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const subscribe = (l: () => void) => {
@@ -31,7 +33,7 @@ function loadCached(): NewsState {
     const raw = localStorage.getItem(NEWS_CACHE_KEY);
     if (raw) {
       const { feed, fetchedAt } = JSON.parse(raw);
-      return { feed: parseFeed(feed), fetchedAt: typeof fetchedAt === "number" ? fetchedAt : null, status: "idle" };
+      return { feed: readFeed(feed), fetchedAt: typeof fetchedAt === "number" ? fetchedAt : null, status: "idle" };
     }
   } catch {
     // Missing or damaged cache: fetch a fresh copy.
@@ -56,7 +58,7 @@ export function refreshNews(): Promise<void> {
       return res.json();
     })
     .then((json) => {
-      const feed = parseFeed(json);
+      const feed = readFeed(json);
       const fetchedAt = Date.now();
       try {
         localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify({ feed, fetchedAt }));

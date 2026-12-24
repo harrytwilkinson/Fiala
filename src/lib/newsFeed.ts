@@ -52,6 +52,15 @@ function safeUrl(v: unknown): string | undefined {
   }
 }
 
+/**
+ * The app store versions read the same live feed as the website, and the stores don't allow pointing people to
+ * something sold elsewhere. So those versions leave out our own posts that mention Plus, the tip link or a price.
+ */
+export const withoutSales = (feed: NewsFeed): NewsFeed => ({
+  ...feed,
+  items: feed.items.filter((i) => i.kind !== "fiala" || !/\bplus\b|coffee|[£$€]/i.test(`${i.title} ${i.summary ?? ""} ${i.url ?? ""}`)),
+});
+
 /** Validate one item from an untrusted file; returns undefined if it's unusable. */
 export function normalizeItem(raw: unknown): NewsItem | undefined {
   if (!raw || typeof raw !== "object") return undefined;

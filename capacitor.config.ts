@@ -18,7 +18,8 @@ const config: CapacitorConfig = {
       showSpinner: false,
     },
     LocalNotifications: {
-      iconColor: "#0d9488",
+      smallIcon: "ic_stat_fiala", // Android: a white shape in res/drawable, shown beside each reminder
+      iconColor: "#0a7f72",
       // iPhone: show and sound a reminder that arrives while Fiala is open (the default only sets the icon badge).
       presentationOptions: ["banner", "list", "sound"],
     },

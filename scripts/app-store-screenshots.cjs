@@ -1,4 +1,4 @@
-// Makes the App Store screenshots in app-store/screenshots from the store build, with made-up sample data.
+// Makes the App Store and Google Play screenshots in app-store/screenshots from the store build, with made-up sample data.
 // Needs Playwright, which isn't one of the project's packages:
 //   npm run build:store && NODE_PATH=$(npm root -g) node scripts/app-store-screenshots.cjs
 const { chromium } = require("playwright");
@@ -9,10 +9,11 @@ const path = require("path");
 const DIST = path.resolve(process.argv[2] || "dist");
 const OUT = path.resolve(process.argv[3] || "app-store/screenshots");
 const NOW = new Date("2027-01-12T09:41:00Z");
-// Two of Apple's accepted iPhone sizes, in points at 3x: 1320 x 2868 and 1206 x 2622 pixels.
+// In points at 3x. Two of Apple's accepted iPhone sizes, 1320 x 2868 and 1206 x 2622 pixels, and Google's 9:16 shape, 1080 x 1920.
 const SIZES = [
-  { name: "iphone-6.9-inch", w: 440, h: 956 },
-  { name: "iphone-6.3-inch", w: 402, h: 874 },
+  { name: "iphone-6.9-inch", os: "ios", w: 440, h: 956 },
+  { name: "iphone-6.3-inch", os: "ios", w: 402, h: 874 },
+  { name: "android-phone", os: "android", w: 360, h: 640 },
 ];
 // The sample data uses licensed medicines only, and the captions name none.
 const SHOTS = [
@@ -28,13 +29,14 @@ const SHOTS = [
 ];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png" };
 
-/** Stands in for the iPhone app's own bridge, so the screens show the app's wording rather than the website's. */
-function pretendToBeTheApp() {
-  const answers = { checkPermissions: { display: "granted" }, requestPermissions: { display: "granted" }, getPending: { notifications: [] }, schedule: { notifications: [] } };
+/** Stands in for the phone app's own bridge, so the screens show the app's wording rather than the website's. */
+function pretendToBeTheApp(os) {
+  const answers = { checkExactNotificationSetting: { exact_alarm: "granted" }, checkPermissions: { display: "granted" }, requestPermissions: { display: "granted" }, getPending: { notifications: [] }, schedule: { notifications: [] } };
   const plugin = (name, methods) => ({ name, methods: methods.map((m) => ({ name: m, rtype: "promise" })) });
-  window.webkit = { messageHandlers: { bridge: { postMessage() {} } } };
+  if (os === "android") window.androidBridge = { postMessage() {} };
+  else window.webkit = { messageHandlers: { bridge: { postMessage() {} } } };
   window.Capacitor = {
-    PluginHeaders: [plugin("LocalNotifications", ["checkPermissions", "requestPermissions", "getPending", "schedule", "cancel"]), plugin("Haptics", ["impact", "notification"]), plugin("SplashScreen", ["hide"])],
+    PluginHeaders: [plugin("LocalNotifications", ["checkPermissions", "requestPermissions", "getPending", "schedule", "cancel", "createChannel", "checkExactNotificationSetting"]), plugin("App", ["addListener"]), plugin("SystemBars", ["setStyle"]), plugin("Haptics", ["impact", "notification"]), plugin("SplashScreen", ["hide"])],
     nativePromise: async (_plugin, method) => answers[method] ?? {},
     nativeCallback: () => "0",
   };
@@ -103,14 +105,14 @@ img { display: block; width: 100%; border-radius: ${px(43)}; }
   const font = `data:font/woff2;base64,${fs.readFileSync(path.join(DIST, "assets", jost)).toString("base64")}`;
   const browser = await chromium.launch({ args: ["--lang=en-GB"], env: { ...process.env, LANGUAGE: "en_GB" } });
 
-  const capture = async (shot) => {
-    // A little taller than an iPhone, so the tab bar falls below the edge of the picture instead of half on it.
+  const capture = async (shot, os) => {
+    // A little taller than a phone, so the tab bar falls below the edge of the picture instead of half on it.
     const context = await browser.newContext({ viewport: { width: 402, height: 930 }, deviceScaleFactor: 3, colorScheme: shot.scheme, reducedMotion: "reduce", isMobile: true, hasTouch: true, locale: "en-GB", timezoneId: "Europe/London", serviceWorkers: "block" });
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.clock.install({ time: NOW });
-    await page.addInitScript(pretendToBeTheApp);
+    await page.addInitScript(pretendToBeTheApp, os);
     await page.addInitScript(seed, NOW.getTime());
     await page.goto(base + shot.route);
     await page.evaluate(() => document.fonts.ready);
@@ -146,10 +148,12 @@ img { display: block; width: 100%; border-radius: ${px(43)}; }
   };
 
   await Promise.all(
-    SHOTS.map(async (shot) => {
-      const screen = await capture(shot);
-      await Promise.all(SIZES.map((size) => compose(shot, screen, size)));
-    }),
+    SHOTS.flatMap((shot) =>
+      ["ios", "android"].map(async (os) => {
+        const screen = await capture(shot, os);
+        await Promise.all(SIZES.filter((size) => size.os === os).map((size) => compose(shot, screen, size)));
+      }),
+    ),
   );
   await browser.close();
   server.close();

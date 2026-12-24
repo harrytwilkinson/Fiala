@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "re
 import { STATUS_LABEL } from "../data/peptides";
 import { focusOn } from "../lib/focus";
 import { completeOnboarding, hasCompletedOnboarding } from "../lib/onboarding";
+import { takeBack } from "../lib/back";
 import { isNative } from "../lib/platform";
 import { SYRINGES } from "../lib/reconstitution";
 import { SyringeVisual } from "./SyringeVisual";
@@ -141,6 +142,18 @@ export function Onboarding() {
     if (Math.abs(dx) > 50) go(index + (dx < 0 ? 1 : -1));
     touchX.current = null;
   };
+
+  // Android's Back button: the slide before, then close the tour. On a first visit there's nothing behind it to go to.
+  useEffect(
+    () =>
+      takeBack(() => {
+        if (index > 0) setIndex(index - 1);
+        else if (replay) completeOnboarding();
+        else return false;
+        return true;
+      }),
+    [index, replay],
+  );
 
   const slide = SLIDES[index];
   const isLast = index === LAST;

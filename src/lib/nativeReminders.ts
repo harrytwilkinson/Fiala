@@ -72,8 +72,30 @@ export async function requestReminderPermission(): Promise<ReminderPermission> {
   return permission;
 }
 
+/**
+ * Reminders get their own entry in Android's notification settings, where people can change the sound or turn them off.
+ * Returns undefined when there isn't one (iPhones, Android 7): Android drops notifications sent to one that isn't there.
+ */
+async function reminderChannel(): Promise<string | undefined> {
+  if (platform !== "android") return undefined;
+  try {
+    const id = "doses";
+    await LocalNotifications.createChannel({
+      id,
+      name: "Dose reminders",
+      description: "When a dose on your schedule is due",
+      importance: 4, // shows at the top of the screen, as well as making a sound
+      visibility: 0, // on the lock screen, keeps the details hidden if the phone hides private notifications
+      vibration: true,
+    });
+    return id;
+  } catch {
+    return undefined;
+  }
+}
+
 /** What the phone is asked to do for one reminder. */
-export function toNotification(r: PlannedReminder, exact: boolean): LocalNotificationSchema {
+export function toNotification(r: PlannedReminder, exact: boolean, channelId?: string): LocalNotificationSchema {
   return {
     id: r.id,
     title: r.title,
@@ -85,6 +107,7 @@ export function toNotification(r: PlannedReminder, exact: boolean): LocalNotific
     // Asking for exact times without permission makes Android open its settings screen every time.
     isExactNotification: exact,
     extra: { scheduleId: r.scheduleId },
+    ...(channelId && { channelId }),
   };
 }
 
@@ -110,7 +133,9 @@ export async function syncReminders(): Promise<void> {
       const { notifications: pending } = await LocalNotifications.getPending();
       const stale = pending.filter((n) => !wanted.has(n.id)).map((n) => ({ id: n.id }));
       if (stale.length) await LocalNotifications.cancel({ notifications: stale });
-      if (plan.length) await LocalNotifications.schedule({ notifications: plan.map((r) => toNotification(r, onTime)) });
+      if (!plan.length) return;
+      const channel = await reminderChannel();
+      await LocalNotifications.schedule({ notifications: plan.map((r) => toNotification(r, onTime, channel)) });
     } catch (e) {
       console.warn("Could not sync reminders", e);
     } finally {

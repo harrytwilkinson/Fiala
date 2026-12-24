@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { BackHead, Sec } from "../components/Calibre";
 import { setBodyUnits, useBodyUnits } from "../lib/body";
 import { setCurrency, useCurrency } from "../lib/currency";
 import { CURRENCIES, type Currency } from "../lib/insights";
 import { replayOnboarding } from "../lib/onboarding";
+import { isNative } from "../lib/platform";
 import { href } from "../lib/router";
 import { setTheme, useTheme } from "../lib/theme";
 
@@ -27,6 +28,21 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
         ))}
       </div>
     </Row>
+  );
+}
+
+/** Which version is installed, for support questions and for checking the right one goes to the app stores. */
+function Version() {
+  const [version, setVersion] = useState("");
+  useEffect(() => {
+    void import("../lib/phone").then((m) => m.appVersion()).then(setVersion, () => {});
+  }, []);
+  if (!version) return null;
+  return (
+    <p className="cal-fine">
+      Version {version}
+      {__FULL__ && ". Test version: don't send this one to the app stores."}
+    </p>
   );
 }
 
@@ -74,6 +90,7 @@ export function SettingsPage() {
           {__PLUS__ && <a href="terms.html">Terms</a>}
           <a href={href("glossary")}>Glossary</a>
         </p>
+        {isNative && <Version />}
       </Sec>
     </div>
   );

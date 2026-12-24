@@ -11,6 +11,7 @@ inside a native shell, plus a few native-only features:
 | Offline | Service worker | Built in (files are bundled in the app) |
 | Icon & splash screen | Web manifest | Native icons, adaptive Android icon, light/dark splash |
 | Haptics | None | A light tap when a dose, vial, measurement or side effect is saved |
+| Android's Back button | The browser's own | Goes back a screen, and leaves the app from Today (`src/lib/back.ts`) |
 
 The `ios/` and `android/` folders are the real Xcode and Android Studio
 projects. They're committed to git, as Capacitor recommends.
@@ -33,6 +34,9 @@ Each command builds the web app and copies it into the native projects. Run one
 of them after every code change before building in Xcode or Android Studio.
 
 ## Building on your own computer
+
+You need [Node.js](https://nodejs.org) (the version marked LTS) and a copy of this project. Run every command below in
+Terminal, from the project's folder.
 
 ### iOS (needs a Mac)
 1. Install **Xcode** from the Mac App Store (and open it once to finish setup).
@@ -90,9 +94,7 @@ Do this on a Mac with Xcode open, alongside the store submission work.
 
 - [x] **App ID**: `com.getfiala.app` in `capacitor.config.ts` (reverse-DNS of
       `getfiala.com`, which is registered). It can't be changed after the first
-      upload; to change it, edit `capacitor.config.ts`, delete `ios/` and
-      `android/`, then run `npx cap add ios`, `npx cap add android` and the icon
-      command below.
+      upload.
 - [ ] **Developer accounts**: Apple Developer Program (US$99/year) and Google Play
       Console (US$25 one-time). Both as an organisation, not a person: Google requires
       it for health apps, and Apple expects it. That needs a registered company and a
@@ -106,10 +108,15 @@ Do this on a Mac with Xcode open, alongside the store submission work.
 - [ ] **Version numbers**: bump `CFBundleShortVersionString` / build number in
       Xcode and `versionName` / `versionCode` in `android/app/build.gradle` for
       each release.
+- [ ] **Put the store version in first**: run `npm run native:sync:store` straight
+      before the signing step below, every time. The full version includes Fiala Plus,
+      which the stores don't allow. To check, open Settings in the app: the full
+      version says "Test version: don't send this one to the app stores."
 - [ ] **Signing**: archive in Xcode (*Product → Archive*) for App Store Connect;
       generate an upload key and build a signed App Bundle (*Build → Generate
       Signed App Bundle*) in Android Studio for Play.
-- [ ] **Google Play**: complete the Health apps declaration and the Data safety form.
+- [ ] **Google Play**: the listing, screenshots and answers to its questions are ready to
+      copy from `app-store/google-play.md`.
 - [x] **App Store listing, screenshots and App Review notes**: ready to copy from
       `app-store/listing.md`. If Apple rejects the converter under 1.4.2, resubmit
       the fallback flavour (`npm run native:sync:no-converter`).

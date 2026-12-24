@@ -27,6 +27,7 @@ createRoot(document.getElementById("root")!).render(
 if (isNative) {
   // The app shell serves files locally, so no service worker; keep reminders in sync instead.
   startReminderSync();
+  void import("./lib/phone").then((m) => m.startPhone());
   void clearExports().catch(() => {});
 } else if (import.meta.env.PROD) {
   startAnalytics();

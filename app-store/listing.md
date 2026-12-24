@@ -1,11 +1,11 @@
 # App Store listing
 
 Everything to copy into [App Store Connect](https://appstoreconnect.apple.com) for the first version of Fiala.
-Screenshots are in `app-store/screenshots`.
+Screenshots are in `app-store/screenshots`. Google Play's version is in `app-store/google-play.md`.
 
 This is written for the **store build** (`npm run native:sync:store`): the plain converter is in; Fiala Plus, vial
-guides, the mixing guide, blends and dose steps are not. If you ever submit the version **without** the converter, leave
-out everything marked **(converter)** below, and screenshot 8.
+guides, the mixing guide, the converter's blend mode and dose steps are not. If you ever submit the version **without**
+the converter, leave out everything marked **(converter)** below, and screenshot 8.
 
 ## App information
 
@@ -95,7 +95,8 @@ Fiala is a personal log and reference library. There is no account or sign-in, a
 
 WHAT IT DOES
 - Track tab: the user logs doses, vials, schedules, measurements and side effects. All of it is stored on the device.
-- Library tab: educational summaries of 151 compounds. Every entry states its regulatory status (for example "Approved" or "Research only") and links to official databases: PubMed and ClinicalTrials.gov, plus DailyMed and the UK electronic medicines compendium for approved medicines.
+- Library tab: educational summaries of 151 compounds. Every entry states its regulatory status (for example "FDA-approved drug" or "Research compound") and links to official databases: PubMed and ClinicalTrials.gov, plus DailyMed and the UK electronic medicines compendium for approved medicines.
+- Library tab, "Stacks & blends": five pages about combinations people come across online or in trials, such as GLOW, KLOW and CagriSema. Each explains what is in it, how weak or strong the evidence is, the risks and whether it is approved. Where a page lists the contents of a typical vial, that describes the label. It is not a dose.
 - News tab: a public list of headlines downloaded from getfiala.com. No user data is sent.
 
 ABOUT THE CONVERTER (Convert tab)
@@ -123,7 +124,8 @@ sent anywhere. Its one download is the news list.
 **Age rating.** Say **frequent** for *Medical or Treatment Information*, because the library is about medicines. Say no to
 user-generated content, web browsing, gambling, contests, violence and adult content.
 
-**Encryption.** The app uses only the standard encryption built into iPhones (HTTPS).
+**Encryption.** The app uses only the standard encryption built into iPhones (HTTPS). It already tells Apple so
+(`ITSAppUsesNonExemptEncryption` in `Info.plist`), so uploads shouldn't stop to ask.
 
 **Regulated medical device.** Get proper advice before answering this one. Fiala describes itself as record-keeping,
 education and unit conversion, but whether the converter makes it a medical device in the UK, EU or US is a legal question.
