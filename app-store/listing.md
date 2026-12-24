@@ -95,7 +95,7 @@ Fiala is a personal log and reference library. There is no account or sign-in, a
 
 WHAT IT DOES
 - Track tab: the user logs doses, vials, schedules, measurements and side effects. All of it is stored on the device.
-- Library tab: educational summaries of 151 compounds. Every entry states its regulatory status (for example "FDA-approved drug" or "Research compound") and links to official databases: PubMed and ClinicalTrials.gov, plus DailyMed and the UK electronic medicines compendium for approved medicines.
+- Library tab: educational summaries of 151 compounds. Every entry states its regulatory status (for example "FDA-approved drug" or "Research compound") and has a "Sources" section with links to the official labels, regulators and studies it was checked against. Entries also link to searches of PubMed and ClinicalTrials.gov, plus DailyMed and the UK electronic medicines compendium for approved medicines.
 - Library tab, "Stacks & blends": five pages about combinations people come across online or in trials, such as GLOW, KLOW and CagriSema. Each explains what is in it, how weak or strong the evidence is, the risks and whether it is approved. Where a page lists the contents of a typical vial, that describes the label. It is not a dose.
 - News tab: a public list of headlines downloaded from getfiala.com. No user data is sent.
 
@@ -139,5 +139,5 @@ leave the EU out of the first release instead.
 | Rule | Why | What to do |
 |---|---|---|
 | 1.4.2, drug dosage calculators | They must come from an approved body, such as a drug manufacturer, hospital or pharmacy | Reply with the converter notes above. If they still refuse, submit the version without it (`npm run native:sync:no-converter`) |
-| 1.4.1, medical information | Reviewers may want a source for each claim. The library links to searches of official databases, not to individual papers, and every entry links to "How the library is written and checked", which says who has and hasn't reviewed it | Add references to each entry before submitting, starting with the approved medicines |
+| 1.4.1, medical information | Reviewers may want a source for each claim. Every library entry has a **Sources** section, straight after the evidence, with links to the official labels, regulators and studies its main facts were checked against, plus the month of the check. "How the library is written and checked" says no doctor or pharmacist has reviewed it | Open a few source links on the day you submit, in case a page has moved |
 | 5.1.1(ix), regulated fields | Healthcare apps should come from a company, not a person | Use a company developer account |

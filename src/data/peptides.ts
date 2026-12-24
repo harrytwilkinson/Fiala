@@ -337,7 +337,7 @@ export const PEPTIDES: Peptide[] = [
     commonUses: ["Skin firmness, fine lines and wound healing (topical)", "Hair growth (topical, limited evidence)"],
     mechanism:
       "GHK is found naturally in blood plasma and declines with age. Bound to copper, it is thought to stimulate collagen and elastin production, support skin remodelling and have antioxidant and anti-inflammatory effects.",
-    evidence: "Moderate for topical cosmetic use in small studies; very limited for injected use.",
+    evidence: "Limited for skin creams: small trials with mixed results, and the better-controlled ones show no clear advantage. There is no good safety data in people for injecting it.",
     regulatory: "Common cosmetic ingredient in topical products. Injectable forms are not approved.",
     sideEffects: ["Skin irritation (topical)", "Injection-site reactions and pain (injected)", "Copper excess is a theoretical concern at high amounts"],
     storage: STANDARD_STORAGE,
@@ -386,7 +386,8 @@ export const PEPTIDES: Peptide[] = [
       "Nausea, flushing, reduced appetite",
       "New or darkening moles — have changing moles checked by a doctor",
       "Spontaneous erections / priapism",
-      "Unknown long-term skin-cancer risk",
+      "Melanoma has been reported in some users; it isn't known whether the injections played a part",
+      "Muscle breakdown and kidney damage (rare reports)",
     ],
     storage: STANDARD_STORAGE,
     route: "Injection under the skin or nasal spray (unofficial use)",
@@ -428,7 +429,7 @@ export const PEPTIDES: Peptide[] = [
     commonUses: ["Anxiety (Russia)", "Stress resilience and focus (popular use)"],
     mechanism:
       "Based on tuftsin, a small immune peptide. It appears to modulate GABA signalling and the breakdown of enkephalins (natural pain/mood peptides), producing calming effects without strong sedation in studies.",
-    evidence: "Limited: mostly small Russian studies.",
+    evidence: "Limited: mostly small Russian studies. The main trial, in 62 people, compared it with another medicine rather than a placebo.",
     regulatory: "Approved in Russia. Not approved in the US or EU.",
     sideEffects: ["Nasal irritation", "Fatigue", "Limited long-term data"],
     route: "Nasal drops or spray",
@@ -707,7 +708,7 @@ export const PEPTIDES: Peptide[] = [
     commonUses: ["Maintaining natural testosterone and fertility during TRT (popular use)", "Testing pituitary function (historic use)"],
     mechanism:
       "Identical to natural GnRH. Given in pulses, it stimulates the pituitary to release LH and FSH. Given continuously, it has the opposite effect: the pituitary becomes desensitised and hormone output falls, which is how longer-acting GnRH drugs are used to suppress hormones.",
-    evidence: "Established physiology; limited trial data for its popular use alongside TRT.",
+    evidence: "Moderate when a pump gives it in pulses for a rare hormone deficiency: several studies, mostly without a comparison group. Little trial data for its popular use alongside testosterone.",
     regulatory: "Previously FDA-approved products were discontinued in the US. Mainly available through compounding pharmacies.",
     sideEffects: ["Injection-site reactions", "Headache, flushing", "Rare allergic reactions"],
     storage: STANDARD_STORAGE,
@@ -730,7 +731,7 @@ export const PEPTIDES: Peptide[] = [
     mechanism:
       "Made in the hypothalamus and released by the pituitary. It makes the uterus contract and triggers milk release. In the brain it acts on circuits involved in trust, bonding and stress.",
     evidence: "Strong for obstetric uses; mixed and mostly disappointing for psychiatric and social uses in larger trials.",
-    regulatory: "FDA-approved as an IV/IM injection for obstetric use in hospitals. A boxed warning says it isn't for starting labor without a medical reason. Nasal sprays are not approved in the US.",
+    regulatory: "FDA-approved as an IV/IM injection for obstetric use in hospitals. Its US label says it isn't for starting labour without a medical reason. Nasal sprays are not approved in the US.",
     sideEffects: ["Excessive uterine contractions (obstetric use)", "Water retention and low sodium at high doses", "Headache, nausea (nasal use)"],
     route: "Drip or injection in hospital; nasal spray in research and unofficial use",
     halfLife: "A few minutes",
@@ -771,7 +772,7 @@ export const PEPTIDES: Peptide[] = [
     commonUses: ["Chronic wounds and leg ulcers (clinical research)", "Infections and immune support (popular use)"],
     mechanism:
       "Produced by white blood cells and skin cells. It can punch holes in bacterial membranes, disrupt biofilms, neutralise bacterial toxins and recruit immune cells. It also promotes wound healing, but too much is linked to inflammatory skin conditions like psoriasis and rosacea.",
-    evidence: "Limited: lab and animal data plus small human trials (e.g. topical use for venous leg ulcers).",
+    evidence: "Limited: lab and animal data, plus small human trials on wounds. The largest, in 148 people with leg ulcers, found no overall benefit over placebo.",
     regulatory: "Not approved.",
     sideEffects: ["Injection-site pain and redness", "Possible worsening of inflammatory skin conditions", "Unknown long-term effects"],
     storage: STANDARD_STORAGE,
@@ -813,8 +814,8 @@ export const PEPTIDES: Peptide[] = [
     commonUses: ["Erectile dysfunction (with phentolamine, some countries)", "Lung inflammation (clinical research)", "Chronic inflammatory response syndrome (compounded nasal spray, popular use)"],
     mechanism:
       "Found throughout the gut, lungs and brain. It widens blood vessels, relaxes smooth muscle in the airways and gut, and dampens inflammatory immune signalling.",
-    evidence: "Limited to moderate depending on use; a large trial in COVID-19 respiratory failure did not lead to approval.",
-    regulatory: "Approved in some European countries in combination with phentolamine for erectile dysfunction. Not approved in the US.",
+    evidence: "Limited to moderate depending on use; a large trial in COVID-19 breathing failure found no benefit.",
+    regulatory: "Approved in some European countries, including the UK, in combination with phentolamine for erectile dysfunction. Not approved in the US.",
     sideEffects: ["Flushing", "Low blood pressure, dizziness", "Diarrhea", "Fast heart rate"],
     storage: STANDARD_STORAGE,
     route: "Drip into a vein, inhaled, or injection",
@@ -834,8 +835,8 @@ export const PEPTIDES: Peptide[] = [
     commonUses: ["Barth syndrome (approved use)", "Mitochondrial disease and heart failure (research)", "Healthy ageing and energy (popular use)"],
     mechanism:
       "A small peptide that travels to the inner membrane of mitochondria, the cell's power plants, and binds cardiolipin, a fat that holds the energy-producing machinery together. This is thought to stabilise that machinery, improve energy production and reduce oxidative stress.",
-    evidence: "Moderate for Barth syndrome (approved on surrogate endpoints); mixed results in other mitochondrial and heart conditions.",
-    regulatory: "FDA-approved (accelerated approval) as Forzinity for Barth syndrome. Other uses are not approved.",
+    evidence: "Limited to moderate for Barth syndrome: its small main trial didn't beat placebo on walking or tiredness, and approval rested on better knee strength. Mixed results in other mitochondrial and heart conditions.",
+    regulatory: "FDA-approved (accelerated approval) as Forzinity for Barth syndrome, in people who weigh at least 30 kg (66 lb). Other uses are not approved.",
     sideEffects: ["Injection-site reactions (very common)", "Headache", "Dizziness"],
     route: "Injection under the skin once daily",
     halfLife: "A few hours",
@@ -957,12 +958,12 @@ export const PEPTIDES: Peptide[] = [
     aliases: ["Symlin"],
     category: "Metabolic & weight",
     status: "approved",
-    summary: "Synthetic version of the hormone amylin, used with mealtime insulin in diabetes.",
+    summary: "Synthetic version of the hormone amylin, once used with mealtime insulin in diabetes; no longer sold in the US.",
     commonUses: ["Type 1 and type 2 diabetes alongside mealtime insulin (approved use)", "Weight management (research interest)"],
     mechanism:
       "Amylin is released with insulin after meals. Pramlintide mimics it: it slows stomach emptying, suppresses glucagon after meals and increases fullness, which smooths blood-sugar spikes and can reduce food intake.",
     evidence: "Moderate: randomised trials showed modest improvements in blood-sugar control and small weight loss.",
-    regulatory: "FDA-approved as Symlin (US) as an add-on to mealtime insulin. Not widely available outside the US.",
+    regulatory: "No longer sold in the US. It was FDA-approved in 2005 as Symlin, as an add-on to mealtime insulin, and has since been discontinued. Not widely available elsewhere.",
     sideEffects: [
       "Boxed warning: severe low blood sugar when used with insulin, especially in type 1 diabetes",
       "Nausea (common)",
@@ -1052,7 +1053,7 @@ export const PEPTIDES: Peptide[] = [
       "Increased hunger",
       "Water retention, swelling and joint pain",
       "Higher blood sugar and reduced insulin sensitivity",
-      "A heart failure signal was reported in one trial in older adults",
+      "Heart failure: a trial in older people recovering from a hip fracture was stopped early because of it",
     ],
     route: "By mouth (capsule or liquid), once daily",
     halfLife: "About 24 hours of effect",
@@ -1076,7 +1077,7 @@ export const PEPTIDES: Peptide[] = [
       "When muscle is stretched or damaged, it produces a variant of IGF-1 whose tail peptide, called MGF, appears to activate muscle stem cells. PEG-MGF has a polyethylene glycol chain attached so it lasts longer in the body.",
     evidence: "Very weak: cell and animal studies only, with mixed results; no human trials.",
     regulatory: "Not approved. Prohibited in sport by WADA (growth factors).",
-    sideEffects: ["Injection-site reactions", "Unknown effects in humans", "Theoretical concern about growth signalling and cancer"],
+    sideEffects: ["Injection-site reactions", "Unknown effects in humans", "Possible cancer concern: part of it made bone cancer cells grow in the lab"],
     storage: STANDARD_STORAGE,
     route: "Injection (popular use)",
     halfLife: "Minutes for MGF; longer for PEG-MGF",
@@ -1144,7 +1145,7 @@ export const PEPTIDES: Peptide[] = [
       "A long-lasting version of alpha-MSH, the hormone that stimulates skin pigment. It activates the MC1R receptor on pigment cells, increasing eumelanin, which helps protect the skin from light.",
     evidence: "Moderate: randomised trials in EPP showed more pain-free time in sunlight.",
     regulatory: "Approved as Scenesse in the EU (2014) and the US (2019) for adults with EPP, given by trained clinicians.",
-    sideEffects: ["Nausea, headache", "Implant-site reactions", "Darkening of skin and moles; skin checks are advised"],
+    sideEffects: ["Nausea, headache", "Implant-site reactions", "Darkening of skin and moles; skin checks are advised", "Serious allergic reactions (rare)"],
     route: "Dissolving implant placed under the skin by a clinician, about every 2 months",
     halfLife: "Released slowly from the implant over weeks",
     avoidIf: [
@@ -1187,7 +1188,7 @@ export const PEPTIDES: Peptide[] = [
       "The active first 34 amino acids of parathyroid hormone. Given in a short daily pulse, it stimulates bone-building cells more than bone-removing cells, increasing bone density and strength.",
     evidence: "Strong: randomised trials showed fewer spine and other fractures.",
     regulatory: "Approved as Forteo (US) and Forsteo (UK/EU), plus biosimilars. Treatment length has traditionally been limited, typically to 2 years.",
-    sideEffects: ["Dizziness or light-headedness after injection", "Leg cramps, nausea", "Raised blood calcium", "Bone cancer (osteosarcoma) in rats; caution in people with bone conditions or past bone radiation"],
+    sideEffects: ["Dizziness or light-headedness after injection", "Leg cramps, nausea", "Raised blood calcium", "Bone cancer (osteosarcoma) was seen in rats. Studies in people haven't found an increase, and the US boxed warning was removed in 2020, but people at higher risk should still avoid it"],
     storage: "Pens: refrigerate; follow the patient leaflet.",
     route: "Prefilled pen, injection under the skin once daily",
     halfLife: "About 1 hour",
@@ -1210,7 +1211,7 @@ export const PEPTIDES: Peptide[] = [
     commonUses: ["Memory, focus and brain ageing (popular use)", "Protecting brain cells (cell and animal research)"],
     mechanism:
       "Part of a family of short peptides developed in Russia that are proposed to enter cells and influence gene activity. Lab studies suggest it may protect brain cells from oxidative stress.",
-    evidence: "Very weak: cell and animal studies, mostly from one research group; no rigorous human trials.",
+    evidence: "Very weak: cell and animal studies, mostly from one research group, plus one small Russian study in people after brain injury, taken by mouth alongside usual treatment.",
     regulatory: "Not approved as a medicine in the US, UK or EU.",
     sideEffects: ["Unknown; little safety data", "Injection-site reactions (injected)"],
     storage: STANDARD_STORAGE,
@@ -1231,9 +1232,9 @@ export const PEPTIDES: Peptide[] = [
     commonUses: ["Stroke recovery (approved in some countries)", "Traumatic brain injury and dementia (approved in some countries)", "Cognition (popular use)"],
     mechanism:
       "A mixture of small peptides and amino acids from purified pig brain protein. It is proposed to act like the brain's own growth factors, supporting nerve-cell survival and repair.",
-    evidence: "Mixed: some trials suggest benefits after stroke or brain injury, but systematic reviews have not found clear evidence of improved recovery.",
+    evidence: "Mixed: some trials suggest benefits after stroke or brain injury, but systematic reviews haven't found clear evidence of better recovery. A 2023 Cochrane review found it doesn't prevent deaths after a stroke.",
     regulatory: "Approved in a number of countries in Europe and Asia; not approved in the US or UK.",
-    sideEffects: ["Dizziness, headache", "Agitation or sleep problems", "Allergic reactions", "Not for people with epilepsy or severe kidney problems"],
+    sideEffects: ["Dizziness, headache", "Agitation or sleep problems", "Allergic reactions", "Not for people with epilepsy or severe kidney problems", "Possibly more serious side effects: a 2023 Cochrane review found a likely rise in non-fatal ones"],
     route: "Injection into a vein or muscle, often as a course",
     halfLife: "Not well defined (it is a mixture)",
     avoidIf: [
@@ -1274,7 +1275,7 @@ export const PEPTIDES: Peptide[] = [
     commonUses: ["Clearing senescent ('zombie') cells for longevity (popular interest)", "Age-related decline (mouse research)"],
     mechanism:
       "Senescent cells stop dividing but don't die, and release inflammatory signals. FOXO4-DRI disrupts a protein interaction (FOXO4 and p53) that keeps them alive, pushing them to self-destruct. It is made of mirror-image amino acids so it resists breakdown.",
-    evidence: "Very weak: one influential mouse study plus lab work; no human trials.",
+    evidence: "Very weak: a handful of mouse studies plus lab work; no human trials.",
     regulatory: "Not approved.",
     sideEffects: ["Unknown in humans", "Theoretical risk of harming healthy cells, as it acts on the p53 pathway"],
     storage: STANDARD_STORAGE,
@@ -1296,7 +1297,7 @@ export const PEPTIDES: Peptide[] = [
     commonUses: ["Small-fibre neuropathy, e.g. in sarcoidosis or diabetes (clinical trials)", "Nerve pain and inflammation (popular use)"],
     mechanism:
       "Mimics the part of EPO that protects tissue. It activates a 'tissue repair' receptor that reduces inflammation and supports nerve repair, without stimulating red blood cell production like EPO does.",
-    evidence: "Limited: small phase 2 trials showed improvements in nerve-fibre measures and symptoms in some patients.",
+    evidence: "Limited: one small phase 2 trial showed better symptoms and nerve measures; a later one improved nerve measures but not symptoms.",
     regulatory: "Not approved; investigational.",
     sideEffects: ["Generally well tolerated in small trials", "Injection-site reactions", "Long-term safety unknown"],
     storage: STANDARD_STORAGE,
@@ -1317,9 +1318,9 @@ export const PEPTIDES: Peptide[] = [
     commonUses: ["Antioxidant and 'detox' (popular use)", "Skin lightening (popular use, mainly injected)", "Liver health (research)"],
     mechanism:
       "A three-amino-acid peptide (glutamate, cysteine and glycine) made by every cell. It neutralises reactive molecules, helps the liver process toxins and drugs, and shifts melanin production towards lighter pigment.",
-    evidence: "Weak: small trials of oral and topical forms show modest effects; little good evidence for injected skin lightening or 'detox' claims.",
+    evidence: "Weak: small trials of oral and topical forms show modest effects; there are no good trials of injected skin lightening or 'detox' claims.",
     regulatory: "Sold as a dietary supplement (oral). Injectable skin-lightening products are not approved, and regulators in several countries have warned against them.",
-    sideEffects: ["Bloating or cramps (oral)", "Allergic reactions and rash", "Serious reactions reported with unregulated injectable products", "Possible wheezing when inhaled by people with asthma"],
+    sideEffects: ["Bloating or cramps (oral)", "Allergic reactions and rash", "Injected for skin lightening: regulators have warned of liver, kidney and nerve damage and severe skin reactions", "Possible wheezing when inhaled by people with asthma"],
     route: "By mouth, under the tongue, injection or IV drip",
     halfLife: "About 10–15 minutes in the blood",
     avoidIf: [

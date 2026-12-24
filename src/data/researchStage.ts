@@ -72,8 +72,8 @@ const STAGES: Record<string, ResearchStage> = {
   // Supplements and cosmetic ingredients
   glutathione: 3,
   "acetyl-hexapeptide-8": 3,
-  "acetyl-octapeptide-3": 1,
-  "acetyl-tetrapeptide-5": 1,
+  "acetyl-octapeptide-3": 3,
+  "acetyl-tetrapeptide-5": 3,
   carnosine: 1,
   "syn-ake": 1,
   "hexapeptide-9": 1,
@@ -84,8 +84,8 @@ const STAGES: Record<string, ResearchStage> = {
   "palmitoyl-tetrapeptide-7": 1,
   "palmitoyl-tripeptide-1": 1,
   "palmitoyl-tripeptide-38": 1,
-  "pentapeptide-18": 1,
-  "tripeptide-10-citrulline": 1,
+  "pentapeptide-18": 3,
+  "tripeptide-10-citrulline": 3,
 };
 
 export function researchStage(p: Pick<Peptide, "id" | "status">): ResearchStage {

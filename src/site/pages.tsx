@@ -16,6 +16,7 @@ import { sortedGlossary } from "../data/glossary";
 import { CHECKED } from "../data/checked";
 import { CATEGORIES, CATEGORY_SHORT, PEPTIDES, type Peptide } from "../data/peptides";
 import { SEQUENCES } from "../data/sequences";
+import { sourcesFor } from "../data/sources";
 import { componentName, type Stack } from "../data/stacks";
 import { VIAL_GUIDES, guidesFor, vialLabel, type VialGuide } from "../data/vialGuides";
 import type { NewsItem } from "../lib/newsFeed";
@@ -212,6 +213,7 @@ export function peptidePage(p: Peptide, all: Peptide[], news: NewsItem[] = []): 
           author: FIALA,
           publisher: FIALA,
           ...(CHECKED[p.id] && { lastReviewed: CHECKED[p.id] }),
+          citation: sourcesFor(p).map((s) => ({ "@type": "CreativeWork", name: s.title, url: s.url })),
           // "Substance", not "Drug": most entries aren't approved medicines.
           about: { "@type": "Substance", name: p.name, ...(p.aliases.length ? { alternateName: p.aliases } : {}) },
         },
@@ -239,7 +241,7 @@ export function peptidePage(p: Peptide, all: Peptide[], news: NewsItem[] = []): 
             </p>
           )}
         </Sec>
-        <PeptideBody peptide={p} named />
+        <PeptideBody peptide={p} sources={sourcesFor(p)} named />
         {news.length > 0 && (
           <Sec title="Latest research & news">
             <NewsList items={news} showPeptides={false} />
@@ -517,8 +519,8 @@ export const helpPages = (): Record<string, string> => ({
     "library-checks.html",
     "How the library is written and checked",
     "About the library",
-    "Who writes Fiala's peptide library, which entries have been checked against outside sources, and what hasn't been reviewed yet.",
-    libraryChecksText.replace("{checked}", String(Object.keys(CHECKED).length)).replace("{entries}", String(PEPTIDES.length)),
+    "Who writes Fiala's peptide library, how its entries are checked against outside sources, and what hasn't been reviewed yet.",
+    libraryChecksText.replace("{entries}", String(PEPTIDES.length)),
     "library",
   ),
   // Nothing is for sale where Plus is left out.
