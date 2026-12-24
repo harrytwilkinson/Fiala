@@ -28,7 +28,7 @@ const MECASERMIN: Row = ["US label for Increlex (mecasermin)", dailymed("d5b2b0e
 const UK_TANNING: Row = ["UK regulator (MHRA) on melanotan products", "https://assets.publishing.service.gov.uk/media/669fbd3aa3c2a28abb50d55a/Final_Redaction_FOI_24_274.pdf"];
 const SKIN_REVIEW: Row = ["Review of anti-ageing skincare peptides (2020)", "https://www.mdpi.com/2079-9284/7/4/91"];
 const SKIN_TRIALS: Row = ["Review of trials of skincare peptides (2017)", "https://www.mdpi.com/2079-9284/4/2/16"];
-const SKIN_REVIEW_2025: Row = ["Review of peptides in skincare (2025)", pmc(11762834)];
+const SKIN_AGEING_REVIEW: Row = ["Review of peptides for skin ageing", pmc(11762834)];
 const SKIN_SAFETY: Row = ["Expert panel safety assessment of palmitoyl peptides (2018)", "https://pure.psu.edu/en/publications/safety-assessment-of-tripeptide-1-hexapeptide-12-their-metal-salt/"];
 
 const SOURCES: Record<string, Row[]> = {
@@ -194,7 +194,7 @@ const SOURCES: Record<string, Row[]> = {
 
   // ---------- Skin & cosmetic ----------
   "ghk-cu": [
-    ["Systematic review of skin products", pmc(13604022)],
+    ["Systematic review of GHK-Cu on the skin", pmc(13604022)],
     ["Review of the evidence and safety gaps", pmc(13610439)],
   ],
   "melanotan-i": [["Australian regulator's warning", "https://www.tga.gov.au/alert/melanotan-illegal-therapeutic-goods"], UK_TANNING],
@@ -238,7 +238,7 @@ const SOURCES: Record<string, Row[]> = {
   "palmitoyl-pentapeptide-4": [SKIN_TRIALS, ["Small trial on crow's feet", pmc(10005804)]],
   "palmitoyl-tetrapeptide-7": [SKIN_REVIEW, SKIN_SAFETY],
   "palmitoyl-tripeptide-1": [SKIN_REVIEW, SKIN_SAFETY],
-  "palmitoyl-tripeptide-38": [SKIN_REVIEW, SKIN_REVIEW_2025],
+  "palmitoyl-tripeptide-38": [SKIN_REVIEW, SKIN_AGEING_REVIEW],
   "pentapeptide-18": [SKIN_TRIALS, ["Review of Argireline and related peptides", pmc(12193160)]],
   "tripeptide-10-citrulline": [
     ["Lab study (2008)", pubmed(18377618)],
@@ -419,7 +419,7 @@ const SOURCES: Record<string, Row[]> = {
   ],
   "foxo4-dri": [
     ["Original mouse study", pmc(5556182)],
-    ["Review, 2026", pmc(13404206)],
+    ["Review of FOXO4 in ageing cells (2026)", pmc(13404206)],
   ],
   trofinetide: [
     ["US label for Daybue", dailymed("67e6f2d9-21f6-466f-9def-826c6a4b8257")],
@@ -430,8 +430,8 @@ const SOURCES: Record<string, Row[]> = {
     ["NeurologyLive on the phase 2 results", "https://www.neurologylive.com/view/published-phase-2-data-highlight-potential-nnz-2591-phelan-mcdermid-syndrome"],
   ],
   davunetide: [
-    ["Review of trials in progressive supranuclear palsy", pmc(5802400)],
-    ["Later analysis of the trial", pubmed(38252447)],
+    ["Review of treatments for progressive supranuclear palsy", pmc(5802400)],
+    ["Later analysis of the trial's data", pubmed(38252447)],
   ],
   ziconotide: [["US label for Prialt", dailymed("b025d8ed-937d-4597-9ad1-0b2f6e0ee5b1")]],
 };
