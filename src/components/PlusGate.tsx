@@ -31,7 +31,7 @@ export function PlusGate({ feature, children, saved }: Props) {
   if (pending)
     return (
       <section className="card plus-upsell">
-        <span className="plus-badge"><PlusMark />Fiala Plus</span>
+        <span className="plus-badge">Fiala Plus<PlusMark /></span>
         <h2>Your purchase hasn't unlocked yet</h2>
         <p className="cal-p">If you've paid, you don't need to pay again.</p>
         <a className="button" href={href("plus")}>
@@ -41,7 +41,7 @@ export function PlusGate({ feature, children, saved }: Props) {
     );
   return (
     <section className="card plus-upsell">
-      <span className="plus-badge"><PlusMark />Fiala Plus</span>
+      <span className="plus-badge">Fiala Plus<PlusMark /></span>
       <h2>{access.trialEnded ? "Your free trial has ended" : `${feature} is part of Fiala Plus`}</h2>
       {access.trialEnded ? (
         <p className="cal-p">
