@@ -3,6 +3,7 @@ import { BackHead } from "../components/Calibre";
 import { Icon, type IconName } from "../components/Icon";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { daysLeftText } from "../components/PlusGate";
+import { PlusMark } from "../components/PlusMark";
 import { formatDateKey } from "../lib/dates";
 import { focusOn } from "../lib/focus";
 import { HALF_LIFE_HOURS } from "../lib/levels";
@@ -89,7 +90,7 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
 
   return (
     <div className="page">
-      <BackHead href={href("tracker")} back="Track" label={plus ? "Unlocked" : access.state === "trial" ? `Trial · ${daysLeftText(access.daysLeft)}` : undefined} title="Fiala Plus" />
+      <BackHead href={href("tracker")} back="Track" label={plus ? "Unlocked" : access.state === "trial" ? `Trial · ${daysLeftText(access.daysLeft)}` : undefined} title={<span className="plus-title"><PlusMark large />Fiala Plus</span>} />
       <p className="cal-p">
         {plus
           ? "Thanks for supporting Fiala. Your Plus features are below."

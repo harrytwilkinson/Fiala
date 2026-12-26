@@ -1010,7 +1010,12 @@ input::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .cal-sec > * + *:not(.cal-sec-h) { margin-top: 0.45rem; } .cal-sec-h + * { margin-top: 0 !important; }
 .lead { font-size: 0.98rem; color: var(--muted); line-height: 1.5; }
 .pusher .icon { width: 15px; height: 15px; }
-.plus-badge { background: none; border: 1px solid var(--accent); color: var(--accent); box-shadow: none; font: 500 0.64rem var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; border-radius: 4px; padding: 0.2rem 0.45rem; }
+.plus-badge { background: none; border: 1px solid var(--border); color: var(--text); display: inline-flex; align-items: center; gap: 0.45em; box-shadow: none; font: 500 0.64rem var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; border-radius: 4px; padding: 0.2rem 0.45rem; }
+.plus-mark { width: 1.05em; height: 1.05em; flex: none; vertical-align: -0.14em; fill: none; stroke-linecap: round; }
+.plus-mark.large { width: 0.98em; height: 0.98em; }
+.plus-mark-lume { stroke: var(--accent); } .plus-mark-hand { stroke: var(--amber); }
+.plus-badge .plus-mark { width: 0.95rem; height: 0.95rem; }
+.plus-title { display: inline-flex; align-items: center; gap: 0.32em; }
 .notice { background: var(--surface); border: 1px solid var(--glass-line); }
 
 /* lists shared by stacks, guides, plus */
