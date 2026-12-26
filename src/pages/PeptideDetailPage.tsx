@@ -15,6 +15,7 @@ import { HALF_LIFE_HOURS } from "../lib/levels";
 import { shareLink } from "../lib/files";
 import { peptidePageUrl } from "../lib/site";
 import { NewsDisclaimer, NewsList } from "../components/NewsList";
+import { PlusMark } from "../components/PlusMark";
 import { filterNews, toggleFollow, useFollowing, useNews } from "../lib/news";
 import { helpHref, href } from "../lib/router";
 import { STATUS_SHORT } from "./LibraryPage";
@@ -258,7 +259,7 @@ export function PeptideDetailPage({ peptide }: { peptide: Peptide }) {
         <PeptideSpecs peptide={peptide} />
         {__PLUS__ && peptide.id in HALF_LIFE_HOURS && (
           <p className="cal-links">
-            <a href={href("plus/levels", { peptide: peptide.id })}>See your estimated level curve ✦</a>
+            <a href={href("plus/levels", { peptide: peptide.id })}>See your estimated level curve <PlusMark /></a>
           </p>
         )}
       </Sec>

@@ -35,9 +35,10 @@ const PLUS = [
   "pages/LevelsPage.tsx",
   "pages/CyclesPage.tsx",
   "components/PlusGate.tsx",
+  "components/PlusMark.tsx",
   "lib/plus.ts",
 ];
-const PLUS_WORDS = /Fiala Plus|✦ Plus|unlock code|buy\.stripe\.com|plus\.getfiala\.com|"plus\//i;
+const PLUS_WORDS = /Fiala Plus|plus-mark|unlock code|buy\.stripe\.com|plus\.getfiala\.com|"plus\//i;
 
 // App stores want tips paid through them, so the link is for the website only.
 const TIPS = "buymeacoffee";

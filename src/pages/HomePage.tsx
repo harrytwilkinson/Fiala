@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ReserveGauge, Sec, VialMark } from "../components/Calibre";
 import { DoseDial } from "../components/DoseDial";
 import { Icon } from "../components/Icon";
+import { PlusMark } from "../components/PlusMark";
 import { ThemeSwitch } from "../components/ThemeSwitch";
 import { backupIsDue, countRecords } from "../lib/backup";
 import { currentData, useLastBackupAt } from "../lib/backupDevice";
@@ -355,7 +356,7 @@ export function HomePage() {
         <a href={href("settings")}>Settings</a>
         <a href={href("backup")}>Backup &amp; restore</a>
         <a href="support.html">Help &amp; support</a>
-        {__PLUS__ && <a href={href("plus")}>Fiala Plus ✦</a>}
+        {__PLUS__ && <a href={href("plus")}>Fiala Plus <PlusMark /></a>}
         <a href="privacy.html">Privacy</a>
         {/* Tip jar on the website only: app stores require their own payment systems for tips. */}
         {__FULL__ && SUPPORT_URL && !isNative && (
