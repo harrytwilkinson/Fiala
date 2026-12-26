@@ -15,7 +15,7 @@ function PlusLink() {
   const plus = usePlusAccess();
   return (
     <a className="plus-link small" href={href("plus")}>
-      <span className="plus-badge"><PlusMark />Plus</span>
+      <span className="plus-badge">Plus<PlusMark /></span>
       {plus.state === "trial" ? `Free trial · ${daysLeftText(plus.daysLeft)}` : plus.state === "locked" && plus.canTry ? `Reports, insights and more: ${TRIAL_DAYS} days free` : "Reports, insights, level curves"}
     </a>
   );

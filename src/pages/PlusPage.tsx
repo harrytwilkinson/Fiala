@@ -90,7 +90,7 @@ export function PlusPage({ sessionId }: { sessionId?: string }) {
 
   return (
     <div className="page">
-      <BackHead href={href("tracker")} back="Track" label={plus ? "Unlocked" : access.state === "trial" ? `Trial · ${daysLeftText(access.daysLeft)}` : undefined} title={<span className="plus-title"><PlusMark large />Fiala Plus</span>} />
+      <BackHead href={href("tracker")} back="Track" label={plus ? "Unlocked" : access.state === "trial" ? `Trial · ${daysLeftText(access.daysLeft)}` : undefined} title={<span className="plus-title">Fiala Plus<PlusMark large /></span>} />
       <p className="cal-p">
         {plus
           ? "Thanks for supporting Fiala. Your Plus features are below."
